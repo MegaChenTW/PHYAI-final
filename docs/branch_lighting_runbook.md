@@ -67,10 +67,50 @@ match the public eval boxes:
 `events.domain_randomize_1` (light) or `_0` (positions) after the base
 `__post_init__`; base defaults remain unchanged.
 
+### Eval-aligned collection profiles (main high-score path)
+
+Other-fork evidence showed position coverage dominates official eval, so
+main own data uses wide eval position boxes plus eval lighting and eval text
+weights (`name 0.5 / color 0.5`; ACT ignores text, metadata only):
+
+| Task id (for `generate.py --task`) | Positions | Intensity | Color temp | Reference weights |
+|---|---|---:|---:|---|
+| `HCIS-CupStacking-EvalAligned-SingleArm-v0` | wide eval boxes | 2500–8000 | 3000–6500 K | 0.5 / 0.5 |
+| `HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0` | wide eval boxes | 2500–3500 | 3000–4000 K | 0.5 / 0.5 |
+| `HCIS-CupStacking-EvalWideLowCool-SingleArm-v0` | wide eval boxes | 2500–3500 | 5500–6500 K | 0.5 / 0.5 |
+| `HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0` | wide eval boxes | 6500–8000 | 3000–4000 K | 0.5 / 0.5 |
+| `HCIS-CupStacking-EvalWideHighCool-SingleArm-v0` | wide eval boxes | 6500–8000 | 5500–6500 K | 0.5 / 0.5 |
+
+The narrow-position `Light*` profiles remain for controlled lighting ablation
+only; `WidePosition` remains for controlled position-only ablation.
+
+### State machine fixes (commit `c84e71b`)
+
+`packages/simulator/src/simulator/datagen/state_machine/cup_stacking.py` was
+fixed for callanges B1–B4:
+
+- success check matches eval: xy ≤ 0.02 m and z offset 0.08–0.10 m
+- release height `_RELEASE_Z_OFFSET` 0.09 → 0.172 m
+- fixed phases `[160, 160, 20, 100, 180, 40, 40, 80]` = 780 steps = 13.0 s
+- new phase 6 opens the gripper in place (40 steps) before phase 7 lifts away
+- new-SM episodes record **775 frames** (5 skipped at start), vs 595 frames
+  for old-SM / PHYAI26-cs; do not mix old-SM and new-SM data without an
+  explicit ablation.  PHYAI26-cs is kept as external baseline/comparison only.
+
+### Attempt log
+
+`scripts/datagen/generate.py` appends one JSONL row per env attempt, including
+failed attempts, to `--attempt_log <path>` (default
+`outputs/datagen/attempts_<task>_<timestamp>.jsonl`).  Fields: task_id, seed,
+round_index, env_id, task_text, start object_position/lighting, timestamp,
+success, reason (`success`/`failed`/`object_fell`), phase_at_end, step_count,
+recorded.
+
 Target counts (to confirm with collected data):
-- lighting corners: 8–10 episodes each → **32–40 episodes total**
-- wide-position: count/settings to be fixed in collection notes (some samples)
-- baseline subset: 80 eps from PHYAI26-cs; replay 16–24 eps for Option B fine-tune
+- main eval-aligned own data: planned **~100–160 episodes** total, combining
+  `EvalAligned` full-range plus `EvalWide*` corner batches (all wide positions)
+- optional controlled ablations: small `Light*` / `WidePosition` batches only
+- PHYAI26-cs subset 80 eps: external baseline/comparison only (old rhythm)
 
 ## 4. Collection commands
 
@@ -95,6 +135,10 @@ python scripts/datagen/generate.py \
   (TurboVNC) — confirm the display with the user's VNC session.
 - `--num_demos` = attempts, not saved successes. The state machine only saves
   successful attempts. Always record the seed and command used.
+- Pass `--attempt_log outputs/datagen/<run>.jsonl` to keep every attempt
+  (including failures) for true success-rate and survivorship analysis.
+- Use `--num_envs 1` for formal collection: a 4-env test recorded 4/4 but took
+  363 s (~91 s/episode) vs ~95–100 s/episode single-env, so no throughput gain.
 - Do **not** `kill -9` a recording process; Ctrl+C / SIGINT only.
 - After collecting, inspect with the dataset visualizer or dump sample frames,
   then run `scripts/store.py ingest` and verify with the V-AUG spec.
@@ -121,6 +165,17 @@ python scripts/datagen/generate.py \
 | 12-19 | README + AGENTS.md written and pushed to `b_B123015003` (`f333822`) |
 | 12-19 | Branch collection profiles added (`f0ac9e1`) |
 | 12-19 | Headless pilot: 1 attempt per profile (seeds 101–105). low-warm, low-cool, high-cool, wide-position all 1/1 success; high-warm 0/1 (attempt failed, no exception). Re-ran high-warm with 2 attempts at seed 103: 1 fail + 1 success (saved 1 episode). |
+| 12-20 | State machine fixed (strict success+z, release 0.172, phase1/4 lengthened, open-in-place); attempt log added; eval-aligned wide-position/wide-light profiles added (`c84e71b`). Verified EvalAligned headless 2/2 success (775 frames each, strict final z offset ~0.092 m, name+color text recorded), attempt log rows OK. `--num_envs 4` test: 4/4 success, 363 s total (~91 s/episode). |
+
+### Throughput / budget note
+
+- `--num_envs 1 --record` takes **~90–100 s per saved episode** wall clock
+  (PNG staging + AV1 encoding dominate).  100 saved episodes ≈ 2.5–3 h;
+  150 ≈ 4–5 h.  Strict success may fail some attempts; budget 1.1–1.5× attempts.
+- ACT training: calibrate with a short smoke run; expect a few hours per run;
+  save checkpoints every 10k–20k and select by dev rollout, not loss.
+- Rollout: official headless eval per seed; use dev seeds first, keep a
+  held-out seed untouched for final numbers.
 
 ### Pilot details (remote `glows@tw-07.access.glows.ai`, logs in `~/pilots/`)
 
@@ -148,11 +203,10 @@ python scripts/datagen/generate.py \
 ## 7. Open items
 
 - [x] Run pilot for all 5 profiles and record outcomes
-- [ ] VNC/GUI visual check of pilot frames (optional; inspect via dataset
-      visualizer or run one non-headless pilot on `DISPLAY=:1`)
-- [ ] Decide final seed list and exact batch counts (lighting + wide-position)
-- [ ] Collect lighting corners and wide-position samples, upload to HF
-- [ ] Finalize V-AUG spec values and run verify
-- [ ] Sample 80 eps from PHYAI26-cs; train baseline ACT
-- [ ] Build fine-tune mix (special lighting + replay + wide position) and run
-- [ ] Official and branch evals, plots, report tables
+- [x] VNC/GUI visual check of pilot frames (contact sheet + GUI preview)
+- [x] Fix state machine, add attempt log, add eval-aligned profiles
+- [ ] Decide final codes/seeds and batch counts (~100–160 eval-aligned eps)
+- [ ] Collect formal own dataset (wide positions), ingest/verify, upload HF
+- [ ] Train ACT on own eval-aligned data (5–10 epochs; checkpoints + dev rollout)
+- [ ] Compare with PHYAI26-cs baseline (external only; old SM rhythm)
+- [ ] Official + branch evals, plots, report tables

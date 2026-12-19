@@ -92,9 +92,12 @@ light range (which the baseline never sees):
 | High light, warm | 6500–8000 | 3000–4000 K | 8–10 |
 | High light, cool | 6500–8000 | 5500–6500 K | 8–10 |
 
-Total lighting-focused own data: **32–40 episodes**. A separate batch provides
-the wide-position samples; positions, lighting and counts for that batch are
-recorded explicitly in the dataset provenance notes.
+After reviewing other forks' reports, the main target is **official eval
+performance**.  Position coverage is the primary bottleneck, so the main own
+dataset is **eval-aligned**: wide public-eval position boxes + eval lighting +
+eval reference weights, targeting ~100–160 episodes (full-range plus lighting
+corners).  The narrow-position lighting-corner profiles remain for controlled
+lighting ablation only.
 
 Collection-ready profiles are implemented in
 `packages/simulator/src/simulator/tasks/cup_stacking/cup_stacking_branch_env_cfg.py`
@@ -103,23 +106,26 @@ untouched):
 
 | Task id (for `scripts/datagen/generate.py --task`) | Condition |
 |---|---|
-| `HCIS-CupStacking-LightLowWarm-SingleArm-v0` | intensity 2500–3500, 3000–4000 K |
-| `HCIS-CupStacking-LightLowCool-SingleArm-v0` | intensity 2500–3500, 5500–6500 K |
-| `HCIS-CupStacking-LightHighWarm-SingleArm-v0` | intensity 6500–8000, 3000–4000 K |
-| `HCIS-CupStacking-LightHighCool-SingleArm-v0` | intensity 6500–8000, 5500–6500 K |
-| `HCIS-CupStacking-WidePosition-SingleArm-v0` | cups sample the public eval position boxes; default light |
+| `HCIS-CupStacking-EvalAligned-SingleArm-v0` | wide eval positions + intensity 2500–8000 / 3000–6500 K + eval reference weights |
+| `HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0` | wide eval positions + 2500–3500 / 3000–4000 K |
+| `HCIS-CupStacking-EvalWideLowCool-SingleArm-v0` | wide eval positions + 2500–3500 / 5500–6500 K |
+| `HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0` | wide eval positions + 6500–8000 / 3000–4000 K |
+| `HCIS-CupStacking-EvalWideHighCool-SingleArm-v0` | wide eval positions + 6500–8000 / 5500–6500 K |
+| `HCIS-CupStacking-WidePosition-SingleArm-v0` | wide eval positions; recording-default light/text (controlled ablation) |
+| `HCIS-CupStacking-Light*` (4 tasks) | recording-default narrow positions; light corners (controlled ablation) |
 
-Full operational notes and collection commands are in
-[`docs/branch_lighting_runbook.md`](docs/branch_lighting_runbook.md).
+The state machine now uses the strict eval success check (xy ≤ 2 cm, z offset
+8–10 cm), release height 0.172 m, longer approach/transfer phases and an
+open-in-place phase before retreat.  New-SM episodes are 775 frames each.
+`generate.py --attempt_log <jsonl>` records every attempt including failures.
+Full operational notes are in [`docs/branch_lighting_runbook.md`](docs/branch_lighting_runbook.md).
 
-### 3. Fine-tuning (Option B)
+### 3. Training
 
-- Start from the baseline ACT checkpoint (`--policy.path=<baseline>/checkpoints/last/pretrained_model`).
-- Fine-tune on the extreme-lighting data **plus baseline replay** (planned
-  16–24 episodes sampled from the 80-episode PHYAI26-cs subset) so that the
-  baseline lighting condition is retained. The wide-position samples are
-  included in the fine-tuning mix; exact mix/counts are recorded with the
-  training run.
+- Main policy: ACT trained on our own eval-aligned dataset (not blended with
+  PHYAI26-cs, whose old-SM 595-frame rhythm differs from our 775-frame data).
+- PHYAI26-cs (80-episode subset) is kept only as an **external baseline for
+  comparison** in the report; provenance is marked in the report and README.
 - No Weights & Biases: training runs use `--wandb.enable=false`; stdout/stats
   logs are stored under `outputs/train/<job_name>/` and plotted locally.
 
@@ -184,10 +190,10 @@ Notes for this repo:
 - [x] Add branch-only lighting (4 corners) and wide-position task profiles
 - [x] Run headless pilots for all 5 profiles (all profiles recorded at least
       one successful episode; high-warm needed a retry)
-- [ ] Confirm sample frames visually (VNC / dataset visualizer)
-- [ ] Collect 32–40 lighting episodes + wide-position samples; verify coverage
-- [ ] Sample 80 episodes from PHYAI26-cs; train baseline ACT
-- [ ] Fine-tune (lighting + replay + wide positions); run official and branch evals
+- [x] Confirm sample frames visually (VNC contact sheet + GUI preview)
+- [x] Fix state machine, add attempt log (including failures), add eval-aligned profiles
+- [ ] Collect eval-aligned own dataset (~100–160 eps; wide positions; verify coverage)
+- [ ] Train ACT on own data; run official + branch evals; compare with PHYAI26-cs baseline
 - [ ] Plots, report figures, HF dataset/checkpoint links, final submission
 
 ## License

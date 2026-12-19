@@ -76,10 +76,17 @@
 - Smoke test 成功：`generate.py --num_demos 2 --seed 42 --headless --enable_cameras
   --record --use_lerobot_recorder` 2/2 成功，資料集寫到
   `datasets/glows/cup-stacking-smoke`，`store.py ingest` 成功。
-- Branch collection profiles 已加入且推上 `b_B123015003`（commit `f0ac9e1`）；
-  5 個 profile headless pilot 已完成，低暖 / 低冷 / 高冷 / wide-position 首輪成功，
-  high-warm 首輪失敗、重跑後 1/2 成功（細節見 `docs/branch_lighting_runbook.md`）。
-  注意 state machine 成功率不是 100%，收正式資料要多留 attempts。尚未收正式資料、尚未訓練。
+- Branch collection profiles 已加入且推上 `b_B123015003`：窄位置四角 `Light*`、`WidePosition`，
+  以及新的 eval-aligned profiles（`EvalAligned` + 四個 `EvalWide*`：wide 位置 + eval 光照 +
+  name/color 0.5/0.5）。
+- Cup Stacking state machine 已修（commit `c84e71b`）：success 對齊 eval（xy ≤2cm、z 8–10cm）、
+  release 高度 0.172、fixed phases `[160,160,20,100,180,40,40,80]`、新增原地開爪階段；
+  每集 775 frames（舊 PHYAI26-cs 是 595 frames，節奏不同，不可隨便混練）。
+- `scripts/datagen/generate.py` 已加入 `--attempt_log`（JSONL，含失敗 attempt 的起始位置/光照/原因）。
+- 實測：`EvalAligned` headless 2/2 成功（strict success、attempt log OK）；`--num_envs 4` 4/4 成功
+  但 4 集花 363s（約 91s/集，和單 env 差不多）→ 正式收集用 `--num_envs 1`。
+- 目前目標：以自收集 eval-aligned 資料為主（規劃 ~100–160 eps），PHYAI26-cs 只當外部 baseline/比較，
+  不混入主訓練。尚未收正式資料、尚未訓練。
 
 ## 2. 環境與常用指令
 
