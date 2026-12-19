@@ -96,6 +96,22 @@ Total lighting-focused own data: **32–40 episodes**. A separate batch provides
 the wide-position samples; positions, lighting and counts for that batch are
 recorded explicitly in the dataset provenance notes.
 
+Collection-ready profiles are implemented in
+`packages/simulator/src/simulator/tasks/cup_stacking/cup_stacking_branch_env_cfg.py`
+and registered as branch-only task ids (the base task and all `eval/` files are
+untouched):
+
+| Task id (for `scripts/datagen/generate.py --task`) | Condition |
+|---|---|
+| `HCIS-CupStacking-LightLowWarm-SingleArm-v0` | intensity 2500–3500, 3000–4000 K |
+| `HCIS-CupStacking-LightLowCool-SingleArm-v0` | intensity 2500–3500, 5500–6500 K |
+| `HCIS-CupStacking-LightHighWarm-SingleArm-v0` | intensity 6500–8000, 3000–4000 K |
+| `HCIS-CupStacking-LightHighCool-SingleArm-v0` | intensity 6500–8000, 5500–6500 K |
+| `HCIS-CupStacking-WidePosition-SingleArm-v0` | cups sample the public eval position boxes; default light |
+
+Full operational notes and collection commands are in
+[`docs/branch_lighting_runbook.md`](docs/branch_lighting_runbook.md).
+
 ### 3. Fine-tuning (Option B)
 
 - Start from the baseline ACT checkpoint (`--policy.path=<baseline>/checkpoints/last/pretrained_model`).
@@ -165,7 +181,10 @@ Notes for this repo:
       passes except one known upstream stale source-string test
 - [x] Smoke test: 2/2 successful headless Cup Stacking episodes recorded;
       LeRobot v3 dataset and `store.py ingest` verified
-- [ ] Finalize lighting / wide-position recording configs and run pilots
+- [x] Add branch-only lighting (4 corners) and wide-position task profiles
+- [x] Run headless pilots for all 5 profiles (all profiles recorded at least
+      one successful episode; high-warm needed a retry)
+- [ ] Confirm sample frames visually (VNC / dataset visualizer)
 - [ ] Collect 32–40 lighting episodes + wide-position samples; verify coverage
 - [ ] Sample 80 episodes from PHYAI26-cs; train baseline ACT
 - [ ] Fine-tune (lighting + replay + wide positions); run official and branch evals

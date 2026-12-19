@@ -43,6 +43,13 @@
 - **另外加一些 wide-position 取樣**（朝向 eval 的 ±0.10 m 位置範圍）；光批本身位置維持
   recording defaults（藍杯 base `(8.95,6.52)`、±0.05；粉杯 base `(9.07,6.43)`、x/y +0.02~+0.05）。
   wide-position 批次的位置/光照/數量要在收集紀錄中明確標示。
+- 收集用 task profiles 已實作在
+  `packages/simulator/src/simulator/tasks/cup_stacking/cup_stacking_branch_env_cfg.py`、
+  註冊在 `cup_stacking/__init__.py`、加入 `scripts/datagen/generate.py` 的 `TASK_REGISTRY`：
+  `HCIS-CupStacking-LightLowWarm-SingleArm-v0`、`...LightLowCool...`、`...LightHighWarm...`、
+  `...LightHighCool...`、`HCIS-CupStacking-WidePosition-SingleArm-v0`。
+  原始 `cup_stacking_env_cfg.py` 與 `eval/*` 不動。詳細設定與收集指令見
+  `docs/branch_lighting_runbook.md`。
 - Fine-tune 採 **選項 B**：從 baseline ACT checkpoint
   （`--policy.path=.../pretrained_model`）開始，fine-tune 資料 = 特殊光照 32–40 eps
   **+ baseline replay（16–24 eps，從 80 eps 子集抽）** + wide-position samples；實際混合比與
@@ -69,7 +76,10 @@
 - Smoke test 成功：`generate.py --num_demos 2 --seed 42 --headless --enable_cameras
   --record --use_lerobot_recorder` 2/2 成功，資料集寫到
   `datasets/glows/cup-stacking-smoke`，`store.py ingest` 成功。
-- 尚未開始改光照 config、尚未收正式資料、尚未訓練。
+- Branch collection profiles 已加入且推上 `b_B123015003`（commit `f0ac9e1`）；
+  5 個 profile headless pilot 已完成，低暖 / 低冷 / 高冷 / wide-position 首輪成功，
+  high-warm 首輪失敗、重跑後 1/2 成功（細節見 `docs/branch_lighting_runbook.md`）。
+  注意 state machine 成功率不是 100%，收正式資料要多留 attempts。尚未收正式資料、尚未訓練。
 
 ## 2. 環境與常用指令
 
