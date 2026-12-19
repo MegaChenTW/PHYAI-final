@@ -1,60 +1,176 @@
-# Robot Learning from Evaluation Feedback
+# Physical AI 2026 Final Project — Cup Stacking (Lighting Branch)
 
-This repository provides a simulation-based learning framework for robot manipulation, covering three pick-and-place tasks. It includes tools for recording demonstrations in Isaac Lab using a provided state machine or keyboard teleoperation, verifying collected datasets, training imitation-learning policies with LeRobot, and evaluating trained policies using a provided rollout script.
+Our repository for the **Robot Learning from Evaluation Feedback** course project
+(NYCU / TAICA Physical AI, Fall 2026), Entry Level.
 
-> **Platform:** Linux with an NVIDIA GPU. Simulation runs on the host in the
-> simulator environment (`make install-sim`, `make launch-sim`), or optionally
-> in a Docker container; training and data verification run in the general
-> environment.
+- **Task:** Cup Stacking — `HCIS-CupStacking-SingleArm-v0`
+- **Evaluation file:** `eval/cup_stacking_eval.py` (graded episode length: 20 s)
+- **Working branch:** `b_B123015003` (shared base branch: `main`)
+- **Repository:** `MegaChenTW/PHYAI-final`
+- **Focus:** lighting-condition generalization with ACT, using the public
+  `etracs14/phyai26-cs` dataset as an external baseline
 
-**Start here: [Getting Started](docs/getting_started.md).** It walks through
-the whole pipeline (setup, recording, verification, training, evaluation, and
-diagnosis) and links to the detailed guides below.
+## Overview
 
-## Python environments
+The course project is an end-to-end robot-learning pipeline:
 
-Two [uv](https://docs.astral.sh/uv/) environments are kept separate, because
-Isaac Sim needs older packages (NumPy 1.26, PyTorch 2.7) than training does.
+```
+record demonstrations → inspect & verify dataset → train policy
+        ↑                                                 ↓
+        └──────── diagnose gaps ← compare with rollout ← evaluate
+```
 
-| | General environment | Simulator environment |
-|---|---|---|
-| Folder | `.venv` | `.venv-sim` (or the Isaac Lab container) |
-| Created by | `make install-gen` | `make install-sim` |
-| Activated by | `make launch-gen` (a new shell; `exit` leaves it), or `source .venv/bin/activate` | `make launch-sim` (a new shell; `exit` leaves it), or `source scripts/sim_env.sh` |
-| Prompt starts with | `general` | `simulator` |
-| Used for | `lerobot-train`, `lerobot-dataset-viz`, `scripts/store.py`, `hf`, `make test` | `scripts/datagen/generate.py`, `scripts/teleop.py`, `scripts/rollout.py`: everything that starts Isaac Sim |
+We use the repository's scripted state machine
+(`scripts/datagen/generate.py`) in headless mode with
+`--enable_cameras --record --use_lerobot_recorder` to collect LeRobot v3
+datasets, verify them with the OWL/SHACL verification store
+(`scripts/store.py`), train an ACT policy with LeRobot (`lerobot-train`), and
+evaluate/roll out with `scripts/rollout.py`.
 
-`uv run` inside the simulator shell still uses the general environment, and
-prints a harmless `VIRTUAL_ENV ... does not match` warning. Setup is described
-in [Getting Started §3](docs/getting_started.md#3-step-0-set-up-the-machine).
+The repository's existing guides remain in `docs/` (setup, data collection,
+verification, training, rollout, and the upstream guides). This README
+describes **our** project and working setup.
 
-## Pipeline
+## Provenance and attribution
 
-| Step | Runs in | Guide |
-|---|---|---|
-| 0. Set up the machine | General and simulator environment | [Getting Started §3](docs/getting_started.md#3-step-0-set-up-the-machine) |
-| 1. Choose a task | – | [Getting Started §4](docs/getting_started.md#4-step-1-choose-a-task) |
-| 2. Record demonstrations | Simulator environment | [Data Collection](docs/data_collection.md) |
-| 3. Inspect and verify the dataset | General environment | [Dataset Visualizer](docs/lerobot_dataset_visualizer.md), [Data Verification](docs/data_verification.md) |
-| 4. Train a policy | General environment | [LeRobot Training](docs/lerobot_training.md) |
-| 5. Evaluate the policy | Simulator environment | [Rollout](docs/rollout.md) |
-| 6. Diagnose and iterate | General environment | [Getting Started §9](docs/getting_started.md#9-step-6-diagnose-and-iterate) |
+- This working copy was imported from the course template
+  [`HCIS-Lab/physical-ai26-course-project`](https://github.com/HCIS-Lab/physical-ai26-course-project)
+  at upstream commit `60e3e6ec4c347115e1da25fcbc75410c79f1bafd`
+  (used under the MIT license, see `LICENSE`).
+- External baseline dataset: **PHYAI26-cs** —
+  [`etracs14/phyai26-cs`](https://huggingface.co/datasets/etracs14/phyai26-cs),
+  revision `95cfff3244942e420df04803f393ba3a6d5db872`. It was uploaded by a
+  third party (not by our team) and has no dataset card or license stated.
+  We use only a fixed subset of it as an **external baseline** and clearly
+  label it as such wherever it appears. We do **not** represent it as our own
+  collected dataset and we cite its source and revision in the report.
+- Our own demonstrations, verification specs, policies, and results are kept
+  separately from PHYAI26-cs.
 
-## Documentation
+## Task setting (Cup Stacking)
 
-| Document | Content |
+| Item | Value |
 |---|---|
-| [Getting Started](docs/getting_started.md) | End-to-end walkthrough, key terms, setup, repository layout |
-| [Data Collection](docs/data_collection.md) | State machine, keyboard teleoperation, adjustable settings, recorder |
-| [LeRobot Dataset Visualizer](docs/lerobot_dataset_visualizer.md) | Inspecting recorded episodes |
-| [Data Verification](docs/data_verification.md) | The verification store and the three generalization axes: writing specs, verifying, comparing rollouts, querying with SPARQL |
-| [Object Poses: Object Position](docs/object_pose.md) | Axis Object Poses: where the objects start |
-| [Image Augmentations: Lighting](docs/image_augmentation.md) | Axis Image Augmentations: light intensity and color temperature |
-| [Object Properties: Referencing Objects by Color](docs/object_property.md) | Axis Object Properties: how the task text names the objects |
-| [LeRobot Training](docs/lerobot_training.md) | Training flags, multi-GPU, checkpoint layout |
-| [Rollout](docs/rollout.md) | Rollout flags, eval files, policy input and output contract |
-| [Adding a New Task](docs/adding_new_task.md) | Writing and registering a self-defined task |
+| Task ID | `HCIS-CupStacking-SingleArm-v0` |
+| Eval file | `eval/cup_stacking_eval.py` |
+| Objects | `blue_cup`, `pink_cup` |
+| Success | Blue cup centered over the pink cup within 2 cm in x and y, and 8–10 cm higher |
+| Graded episode length | 20 s |
+| Recording task text | by-name form 99% / by-color form 1% (repo recording default) |
+| Recording lighting | intensity 4500–5500, color temperature 5300–5900 K (repo recording default) |
+| Evaluation lighting | intensity 2500–8000, color temperature 3000–6500 K |
+| Evaluation reference forms | name 0.5 / color 0.5 |
+
+Rollout 的 observation/action contract 維持不變（front/wrist 640×480 RGB、
+`observation.state` 9 維、`action` 8 維、60 fps），細節見 `docs/rollout.md`。
+
+## Plan: lighting branch
+
+### 1. Baseline policy (external data)
+
+- From `etracs14/phyai26-cs` (381 episodes), sample a fixed **80-episode
+  subset** with a recorded seed and episode-index list (stratified over the
+  dataset's 2×2 lighting bins where possible).
+- Train a baseline **ACT** policy on those 80 episodes.
+- PHYAI26-cs is narrow by construction: all episodes use the upstream
+  recording defaults (narrow positions, narrow light, one by-name task text).
+  Its actual metadata and coverage gaps are documented in our analysis.
+
+### 2. Own demonstrations: extreme lighting + some wide positions
+
+Collect our own demonstrations with the state machine. The main variation is
+**lighting**; additionally include **some wide-position samples** toward the
+evaluation position range (±0.10 m per cup around the evaluation centers).
+
+The lighting collection targets four extreme corners inside the evaluation
+light range (which the baseline never sees):
+
+| Batch | Intensity | Color temperature | Planned episodes |
+|---|---|---:|---:|
+| Low light, warm | 2500–3500 | 3000–4000 K | 8–10 |
+| Low light, cool | 2500–3500 | 5500–6500 K | 8–10 |
+| High light, warm | 6500–8000 | 3000–4000 K | 8–10 |
+| High light, cool | 6500–8000 | 5500–6500 K | 8–10 |
+
+Total lighting-focused own data: **32–40 episodes**. A separate batch provides
+the wide-position samples; positions, lighting and counts for that batch are
+recorded explicitly in the dataset provenance notes.
+
+### 3. Fine-tuning (Option B)
+
+- Start from the baseline ACT checkpoint (`--policy.path=<baseline>/checkpoints/last/pretrained_model`).
+- Fine-tune on the extreme-lighting data **plus baseline replay** (planned
+  16–24 episodes sampled from the 80-episode PHYAI26-cs subset) so that the
+  baseline lighting condition is retained. The wide-position samples are
+  included in the fine-tuning mix; exact mix/counts are recorded with the
+  training run.
+- No Weights & Biases: training runs use `--wandb.enable=false`; stdout/stats
+  logs are stored under `outputs/train/<job_name>/` and plotted locally.
+
+### 4. Evaluation
+
+- **Official public eval:** `eval/cup_stacking_eval.py` via `scripts/rollout.py`
+  (`--seed`, `--eval_rounds`, fixed across compared models).
+- **Branch-specific eval files** (copies/variants kept alongside, never
+  replacing the official file) to separate factors:
+  - lighting-controlled eval (wide lighting, positions/reference fixed);
+  - wide-position eval / lighting × position analysis.
+- Coverage and in/out-of-distribution comparisons through
+  `scripts/store.py verify` / `compare`, with `specs/cup_stacking/*.ttl`
+  filled in copies under our own specs directory (planned: V-AUG lighting
+  axis).
+
+## Setup
+
+The environment follows `docs/getting_started.md`; the short version:
+
+```bash
+# General environment (.venv): training and data verification
+make install-gen
+uv run python scripts/store.py --help
+
+# Simulator environment (.venv-sim): recording and rollout
+make install-sim
+source scripts/sim_env.sh
+python scripts/datagen/generate.py --help
+```
+
+Notes for this repo:
+
+- `--enable_cameras` is required for recording; `--headless` works with the
+  state machine (`generate.py`) and still renders front/wrist camera images.
+  Keyboard teleoperation (`scripts/teleop.py`) requires the GUI.
+- Checkpoints, datasets, `outputs/`, `stores/` and `datasets/` are gitignored;
+  datasets/checkpoints are shared through the Hugging Face Hub
+  (`mega-chen/<name>`).
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `packages/simulator/` | Task configs, Franka template, randomization, state machines, recorder |
+| `packages/data_verification/` | Verification store, ontology, SHACL rules, axis verifiers |
+| `eval/` | Evaluation task files (`cup_stacking_eval.py`, ...) |
+| `specs/<task>/` | Shipped `TODO` specs for Object Poses, Image Augmentations, Object Properties |
+| `scripts/` | `datagen/generate.py`, `teleop.py`, `rollout.py`, `store.py`, env helpers |
+| `docs/` | Upstream guides for setup, collection, verification, training, rollout |
+| `queries/` | Example SPARQL queries over a verification store |
+| `tests/` | General-environment tests (`make test`) |
+| `AGENTS.md` | Working notes and rules for coding agents on this project |
+
+## Status
+
+- [x] Import repository, set up `main` and `b_B123015003`, push to private repo
+- [x] Install `.venv` and `.venv-sim` on the rented L40S host; `make test`
+      passes except one known upstream stale source-string test
+- [x] Smoke test: 2/2 successful headless Cup Stacking episodes recorded;
+      LeRobot v3 dataset and `store.py ingest` verified
+- [ ] Finalize lighting / wide-position recording configs and run pilots
+- [ ] Collect 32–40 lighting episodes + wide-position samples; verify coverage
+- [ ] Sample 80 episodes from PHYAI26-cs; train baseline ACT
+- [ ] Fine-tune (lighting + replay + wide positions); run official and branch evals
+- [ ] Plots, report figures, HF dataset/checkpoint links, final submission
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see `LICENSE` (from the upstream course template).
