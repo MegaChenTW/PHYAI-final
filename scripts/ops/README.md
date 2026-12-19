@@ -88,3 +88,33 @@ Malformed JSON, missing header/episode fields, invalid status/vectors,
 duplicate episode indices, and inconsistent object/light names across episodes
 exit non-zero with `path:line` context on stderr.  Output options `--json` and
 `--markdown` must not point to the same path.
+
+## Dataset QC helpers
+
+CPU-only checks for our Cup Stacking datasets and attempt logs (no Isaac Sim,
+no GPU, no video decoding):
+
+```bash
+# Attempt-log summary (success rate, reasons, lighting/position 4x4 grids)
+python3 scripts/ops/analyze_attempt_log.py outputs/datagen/<run>.jsonl \
+    --json-out /tmp/attempts.json --md-out /tmp/attempts.md --format both
+
+# Per-episode dataset QC (frames, task form, lighting, last-frame eval condition)
+python3 scripts/ops/qc_dataset.py datasets/<repo_name> \
+    --json-out /tmp/qc.json --format text
+
+# Ingest + verify against all three my_specs/*.ttl files (store in /tmp optional)
+scripts/ops/verify_dataset.sh datasets/<repo_name> \
+    --stores /tmp/qc_stores --name <store_name> --no-figures
+```
+
+- `qc_dataset.py` fails (exit 1) on 0 episodes, invalid task text/forms (only
+  Cup Stacking name/color forms pass), task_index changes within an episode,
+  frame/index or NaN problems, missing columns, or last-frame positions outside
+  the eval success condition. Dataset-level errors are included in the summary.
+- `analyze_attempt_log.py` reports malformed JSON, invalid UTF-8 bytes,
+  non-standard NaN/Infinity values, invalid rows, and missing fields without
+  crashing; `--strict` exits 1 on any data-quality issue.
+- Bin edges follow `data_verification.grid` with Decimal arithmetic.
+- `verify_dataset.sh` passes all three specs to one text `verify` call and never
+  passes `--json` (known crash with `image_augmentation`).
