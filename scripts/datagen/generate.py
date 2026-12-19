@@ -73,6 +73,13 @@ from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksColle
 # Maps gym task id → (StateMachineClass, device_type)
 TASK_REGISTRY = {
     "HCIS-CupStacking-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    # Branch-specific Cup Stacking collection profiles
+    # (packages/simulator/src/simulator/tasks/cup_stacking/cup_stacking_branch_env_cfg.py).
+    "HCIS-CupStacking-LightLowWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-LightLowCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-LightHighWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-LightHighCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-WidePosition-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }
