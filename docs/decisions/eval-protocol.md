@@ -22,7 +22,11 @@
 選 B。協定：
 - 官方 eval：`eval/cup_stacking_eval.py` 不改，作為公開基準。
 - Branch eval：新增複製檔（例如 lighting/position controlled），清楚命名，
-  不覆蓋官方檔。
+  不覆蓋官方檔。Branch eval 採「一次只動一個因子」：非受測因子固定在
+  recording defaults（位置 narrow boxes、光照 4500–5500/5300–5900 K、task
+  text reference weights `name 0.99 / color 0.01`），以隔離光照或位置；這與
+  官方 eval（位置寬、光照廣、0.5/0.5）不同，報告中要分開標示，不把 branch
+  eval 當官方分數。
 - Dev seeds（例：42、7）用來選 checkpoint 與推論設定（n_action_steps 100/50/
   20、TE）；最終 hold-out seed（例：2026、2027）不參與調參。
 - 正式評估用 `--num_envs 1`；平行執行要錯開或序列化避免 rollout log 檔名碰撞。
