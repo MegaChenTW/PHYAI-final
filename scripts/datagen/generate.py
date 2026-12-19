@@ -24,6 +24,7 @@ if multiprocessing.get_start_method() != "spawn":
     multiprocessing.set_start_method("spawn", force=True)
 
 import argparse
+import json
 import os
 import signal
 import time
@@ -50,6 +51,12 @@ parser.add_argument("--quality", action="store_true", help="Whether to enable qu
 parser.add_argument("--use_lerobot_recorder", action="store_true", help="Whether to use lerobot recorder.")
 parser.add_argument("--lerobot_dataset_repo_id", type=str, default=None, help="Lerobot Dataset repository ID.")
 parser.add_argument("--lerobot_dataset_fps", type=int, default=60, help="Lerobot Dataset frames per second (one frame per env.step at 60 Hz).")
+parser.add_argument(
+    "--attempt_log",
+    type=str,
+    default=None,
+    help="Optional JSONL path for per-attempt outcomes (including failed attempts). Default: outputs/datagen/attempts_<task>_<timestamp>.jsonl",
+)
 
 AppLauncher.add_app_launcher_args(parser)
 args_cli = parser.parse_args()
@@ -80,6 +87,11 @@ TASK_REGISTRY = {
     "HCIS-CupStacking-LightHighWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-LightHighCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-WidePosition-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalAligned-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalWideLowCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalWideHighCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-ToyBlocksCollection-SingleArm-v0": (ToyBlocksCollectionStateMachine, "keyboard"),
     "HCIS-CutleryArrangement-SingleArm-v0": (CutleryArrangementStateMachine, "keyboard"),
 }
@@ -198,6 +210,71 @@ def _any_object_fell(env, object_names, z_threshold: float) -> bool:
         if torch.any(obj.data.root_pos_w[:, 2] < z_threshold).item():
             return True
     return False
+
+
+def _resolve_attempt_log_path(args_cli) -> str:
+    """Where to append per-attempt JSONL rows (one row per env attempt)."""
+    if args_cli.attempt_log:
+        path = args_cli.attempt_log
+    else:
+        path = os.path.join(
+            "outputs",
+            "datagen",
+            f"attempts_{args_cli.task}_{time.strftime('%Y%m%d_%H%M%S')}.jsonl",
+        )
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    return path
+
+
+def _capture_attempt_factors(env, task_name: str, seed: int, round_index: int) -> list[dict]:
+    """Capture the start factors of the current round, before stepping."""
+    from simulator.utils.scene_factors import light_values
+
+    tracked = list(getattr(env.cfg, "tracked_object_names", []))
+    lights = list(getattr(env.cfg, "recorded_light_names", []))
+    rows = []
+    for env_id in range(env.num_envs):
+        positions: dict[str, list[float] | None] = {}
+        for name in tracked:
+            try:
+                p = env.scene[name].data.root_pos_w[env_id] - env.scene.env_origins[env_id]
+                positions[name] = [round(float(x), 6) for x in p.tolist()]
+            except Exception:
+                positions[name] = None
+        lighting: dict[str, list[float] | None] = {}
+        for name in lights:
+            try:
+                lighting[name] = [round(float(x), 3) for x in light_values(env.scene, name, [env_id])[0]]
+            except Exception:
+                lighting[name] = None
+        try:
+            if hasattr(env.cfg, "task_text"):
+                task_text = env.cfg.task_text(env, env_id)
+            else:
+                task_text = getattr(env.cfg, "task_description", None)
+        except Exception:
+            task_text = getattr(env.cfg, "task_description", None)
+        rows.append(
+            {
+                "task_id": task_name,
+                "seed": int(seed),
+                "round_index": int(round_index),
+                "env_id": int(env_id),
+                "task_text": task_text,
+                "object_position": positions,
+                "lighting": lighting,
+            }
+        )
+    return rows
+
+
+def _append_attempt_log(path: str, rows: list[dict]) -> None:
+    with open(path, "a", encoding="utf-8") as fh:
+        for row in rows:
+            json.dump(row, fh, ensure_ascii=False)
+            fh.write("\n")
 
 
 def _on_episode_done(
@@ -329,8 +406,13 @@ def main():
         return
     next_episode_idx += 1
 
+    attempt_log_path = _resolve_attempt_log_path(args_cli)
+    print(f"[attempt-log] {attempt_log_path}", flush=True)
     start_record_state = False
     interrupted = False
+    round_index = 0
+    pending_attempt_rows: list[dict] | None = None
+    fell_aborted = False
 
     def signal_handler(signum, frame):
         """Handle SIGINT (Ctrl+C) signal."""
@@ -345,6 +427,12 @@ def main():
         while simulation_app.is_running() and not simulation_app.is_exiting() and not interrupted:
             with torch.inference_mode():
                 if sm.is_episode_done:
+                    episode_event = getattr(sm, "_event", None)
+                    episode_step_count = getattr(sm, "_step_count", None)
+                    if pending_attempt_rows is None:
+                        pending_attempt_rows = _capture_attempt_factors(
+                            env, task_name, env_cfg.seed, round_index
+                        )
                     (
                         next_episode_idx,
                         current_recorded_demo_count,
@@ -361,6 +449,24 @@ def main():
                         current_recorded_demo_count,
                         start_record_state,
                     )
+                    log_rows = []
+                    for idx, success in enumerate(successes):
+                        row = dict(pending_attempt_rows[idx]) if idx < len(pending_attempt_rows) else {}
+                        row.update(
+                            {
+                                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                "success": bool(success),
+                                "reason": "success" if success else ("object_fell" if fell_aborted else "failed"),
+                                "phase_at_end": episode_event,
+                                "step_count": episode_step_count,
+                                "recorded": bool(args_cli.record and success),
+                            }
+                        )
+                        log_rows.append(row)
+                    _append_attempt_log(attempt_log_path, log_rows)
+                    pending_attempt_rows = None
+                    fell_aborted = False
+                    round_index += 1
                     for success in successes:
                         if success:
                             print(f"\033[92m[Data Usage]{cnt}/{len(episodes)} success.\033[0m")
@@ -375,6 +481,10 @@ def main():
                         if args_cli.record:
                             print("Start Recording!!!")
                         start_record_state = True
+                    if pending_attempt_rows is None:
+                        pending_attempt_rows = _capture_attempt_factors(
+                            env, task_name, env_cfg.seed, round_index
+                        )
 
                     sm.pre_step(env)
                     actions = sm.get_action(env)
@@ -388,6 +498,7 @@ def main():
                             "[INFO] Task object fell off the table; aborting this "
                             "episode and skipping to next."
                         )
+                        fell_aborted = True
                         sm._episode_done = True
 
                 if rate_limiter:

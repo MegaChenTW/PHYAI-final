@@ -42,13 +42,16 @@ _IK_DLS_LAMBDA = 0.01
 _HOVER_Z_OFFSET = 0.15
 _GRASP_Z_OFFSET = 0.08
 _LIFT_Z_OFFSET = 0.25
-_RELEASE_Z_OFFSET = 0.09
+# Release the blue cup at the hand-over height that leaves its root ~0.09 m above the pink cup:
+# _GRASP_Z_OFFSET (hand above blue root) + ~0.092 m stack height (matches the eval z range 0.08-0.10).
+_RELEASE_Z_OFFSET = 0.172
 _GRIPPER_DOWN_ROLL_W = math.pi
 _GRIPPER_DOWN_PITCH_W = 0.0
 _GRIPPER_DOWN_YAW_OFFSET_RANGE = (-0.15, 0.15)
 
-_SUCCESS_X_RANGE = (-0.05, 0.05)
-_SUCCESS_Y_RANGE = (-0.05, 0.05)
+# Keep these aligned with eval/cup_stacking_eval.py: xy tolerance 2 cm and z offset 8-10 cm.
+_SUCCESS_XY_TOLERANCE = 0.02
+_SUCCESS_Z_RANGE = (0.08, 0.10)
 
 _FRANKA_REST_JOINT_POS = {
     "panda_joint1": 0.0,
@@ -108,7 +111,7 @@ class CupStackingStateMachine(StateMachineBase):
     returning actions.
     """
 
-    MAX_STEPS: int = 720
+    MAX_STEPS: int = 800
 
     def __init__(self) -> None:
         self._step_count: int = 0
@@ -128,14 +131,18 @@ class CupStackingStateMachine(StateMachineBase):
         self._gripper_down_yaw_w: torch.Tensor | None = None
         self._gripper_down_yaw_offset_w: torch.Tensor | None = None
         self._event: int = 0
+        # Fixed-step phases (60 Hz): 780 steps total = 13.0 s, inside the 20 s grading limit.
+        # Phase 1 and 4 are lengthened and releasing is split into open-in-place then
+        # lift-away so far-side cups are fully reached before closing/opening the gripper.
         self._events_dt = [
             160,  # Phase 0: Move above the blue cup
-            80,  # Phase 1: Approach down to the blue cup
+            160,  # Phase 1: Approach down to the blue cup
             20,  # Phase 2: Close gripper to grasp
             100,  # Phase 3: Lift blue cup upward
-            120,  # Phase 4: Move blue cup above the pink cup
-            40,  # Phase 5: Lower/place and release
-            80,  # Phase 6: Move up and away
+            180,  # Phase 4: Move blue cup above the pink cup
+            40,  # Phase 5: Lower to the release height (gripper still closed)
+            40,  # Phase 6: Open gripper in place
+            80,  # Phase 7: Move up and away (gripper open)
         ]
 
     # ------------------------------------------------------------------
@@ -181,11 +188,12 @@ class CupStackingStateMachine(StateMachineBase):
         blue_cup_pos = env.scene[_BLUE_CUP_NAME].data.root_pos_w - env.scene.env_origins
         pink_cup_pos = env.scene[_PINK_CUP_NAME].data.root_pos_w - env.scene.env_origins
 
-        done = torch.ones(env.num_envs, dtype=torch.bool, device=env.device)
-        done = torch.logical_and(done, blue_cup_pos[:, 0] < pink_cup_pos[:, 0] + _SUCCESS_X_RANGE[1])
-        done = torch.logical_and(done, blue_cup_pos[:, 0] > pink_cup_pos[:, 0] + _SUCCESS_X_RANGE[0])
-        done = torch.logical_and(done, blue_cup_pos[:, 1] < pink_cup_pos[:, 1] + _SUCCESS_Y_RANGE[1])
-        done = torch.logical_and(done, blue_cup_pos[:, 1] > pink_cup_pos[:, 1] + _SUCCESS_Y_RANGE[0])
+        done = torch.all(
+            torch.abs(blue_cup_pos[:, :2] - pink_cup_pos[:, :2]) <= _SUCCESS_XY_TOLERANCE, dim=1
+        )
+        z_offset = blue_cup_pos[:, 2] - pink_cup_pos[:, 2]
+        done = torch.logical_and(done, z_offset >= _SUCCESS_Z_RANGE[0])
+        done = torch.logical_and(done, z_offset <= _SUCCESS_Z_RANGE[1])
         return done
 
     def check_success(self, env) -> bool:
@@ -222,6 +230,8 @@ class CupStackingStateMachine(StateMachineBase):
             target_pos_w, gripper_cmd = self._phase_move_above_pink(pink_cup_pos_w, num_envs, device)
         elif self._event == 5:
             target_pos_w, gripper_cmd = self._phase_lower_to_release(pink_cup_pos_w, num_envs, device)
+        elif self._event == 6:
+            target_pos_w, gripper_cmd = self._phase_open_gripper_in_place(pink_cup_pos_w, num_envs, device)
         else:
             target_pos_w, gripper_cmd = self._phase_lift_away(pink_cup_pos_w, num_envs, device)
 
@@ -261,6 +271,11 @@ class CupStackingStateMachine(StateMachineBase):
         target_pos_w[:, 2] += _RELEASE_Z_OFFSET
         #target_pos_w[:, 1] += 0.01 # +y 1cm
         return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_CLOSE)
+
+    def _phase_open_gripper_in_place(self, pink_cup_pos_w, num_envs, device):
+        target_pos_w = pink_cup_pos_w.clone()
+        target_pos_w[:, 2] += _RELEASE_Z_OFFSET
+        return target_pos_w, _constant_gripper(num_envs, device, _GRIPPER_OPEN)
 
     def _phase_lift_away(self, pink_cup_pos_w, num_envs, device):
         target_pos_w = pink_cup_pos_w.clone()

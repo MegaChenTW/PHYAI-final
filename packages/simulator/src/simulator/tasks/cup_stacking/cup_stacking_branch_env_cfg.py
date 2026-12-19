@@ -27,6 +27,7 @@ The four extreme corners are inside the public eval lighting range
 from isaaclab.utils import configclass
 
 from simulator.utils.domain_randomization import (
+    choose_object_reference_forms,
     randomize_light_conditions,
     randomize_objects_apart,
 )
@@ -40,6 +41,16 @@ TASK_ID_LIGHT_LOW_COOL = "HCIS-CupStacking-LightLowCool-SingleArm-v0"
 TASK_ID_LIGHT_HIGH_WARM = "HCIS-CupStacking-LightHighWarm-SingleArm-v0"
 TASK_ID_LIGHT_HIGH_COOL = "HCIS-CupStacking-LightHighCool-SingleArm-v0"
 TASK_ID_WIDE_POSITION = "HCIS-CupStacking-WidePosition-SingleArm-v0"
+TASK_ID_EVAL_ALIGNED = "HCIS-CupStacking-EvalAligned-SingleArm-v0"
+TASK_ID_EVAL_WIDE_LOW_WARM = "HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0"
+TASK_ID_EVAL_WIDE_LOW_COOL = "HCIS-CupStacking-EvalWideLowCool-SingleArm-v0"
+TASK_ID_EVAL_WIDE_HIGH_WARM = "HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0"
+TASK_ID_EVAL_WIDE_HIGH_COOL = "HCIS-CupStacking-EvalWideHighCool-SingleArm-v0"
+
+# Public eval reference_weights are name 0.5 / color 0.5. ACT ignores the
+# instruction text, so this does not change ACT inputs, but keeps the metadata
+# aligned with the evaluation distribution.
+EVAL_ALIGNED_REFERENCE_WEIGHTS = {"name": 0.5, "color": 0.5}
 
 # Offsets from the recording init poses in cup_stacking_env_cfg.py:
 #   blue_cup init (8.95, 6.52) + x[-0.15, 0.05], y[-0.14, 0.06]
@@ -58,6 +69,26 @@ WIDE_POSITION_POSE_RANGES: dict[str, dict[str, tuple[float, float]]] = {
         "z": (0.0, 0.0),
     },
 }
+
+
+def _override_references(cfg: CupStackingEnvCfg, weights: dict[str, float]) -> None:
+    """Replace the base cfg's reset task-text reference-form event (``domain_randomize_2``)."""
+    cfg.reference_weights = dict(weights)
+    cfg.events.domain_randomize_2 = choose_object_reference_forms(dict(weights))
+
+
+def _make_eval_aligned_wide_profile(
+    cfg: CupStackingEnvCfg,
+    intensity_range: tuple[float, float],
+    color_temperature_range: tuple[float, float],
+) -> None:
+    """Use the public eval wide position boxes, given lighting range, and eval reference weights."""
+    cfg.events.domain_randomize_0 = randomize_objects_apart(
+        pose_ranges=WIDE_POSITION_POSE_RANGES,
+        min_distance=0.11,
+    )
+    _override_light(cfg, intensity_range, color_temperature_range)
+    _override_references(cfg, EVAL_ALIGNED_REFERENCE_WEIGHTS)
 
 
 def _override_light(
@@ -129,10 +160,60 @@ class CupStackingWidePositionEnvCfg(CupStackingEnvCfg):
         )
 
 
+@configclass
+class CupStackingEvalAlignedEnvCfg(CupStackingEnvCfg):
+    """Main eval-aligned profile: wide eval position boxes + full eval lighting + eval reference weights."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_wide_profile(self, (2500.0, 8000.0), (3000.0, 6500.0))
+
+
+@configclass
+class CupStackingEvalWideLowWarmEnvCfg(CupStackingEnvCfg):
+    """Eval-aligned wide positions + low/warm lighting corner."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_wide_profile(self, (2500.0, 3500.0), (3000.0, 4000.0))
+
+
+@configclass
+class CupStackingEvalWideLowCoolEnvCfg(CupStackingEnvCfg):
+    """Eval-aligned wide positions + low/cool lighting corner."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_wide_profile(self, (2500.0, 3500.0), (5500.0, 6500.0))
+
+
+@configclass
+class CupStackingEvalWideHighWarmEnvCfg(CupStackingEnvCfg):
+    """Eval-aligned wide positions + high/warm lighting corner."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_wide_profile(self, (6500.0, 8000.0), (3000.0, 4000.0))
+
+
+@configclass
+class CupStackingEvalWideHighCoolEnvCfg(CupStackingEnvCfg):
+    """Eval-aligned wide positions + high/cool lighting corner."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_wide_profile(self, (6500.0, 8000.0), (5500.0, 6500.0))
+
+
 BRANCH_TASK_CFGS = {
     TASK_ID_LIGHT_LOW_WARM: CupStackingLightLowWarmEnvCfg,
     TASK_ID_LIGHT_LOW_COOL: CupStackingLightLowCoolEnvCfg,
     TASK_ID_LIGHT_HIGH_WARM: CupStackingLightHighWarmEnvCfg,
     TASK_ID_LIGHT_HIGH_COOL: CupStackingLightHighCoolEnvCfg,
     TASK_ID_WIDE_POSITION: CupStackingWidePositionEnvCfg,
+    TASK_ID_EVAL_ALIGNED: CupStackingEvalAlignedEnvCfg,
+    TASK_ID_EVAL_WIDE_LOW_WARM: CupStackingEvalWideLowWarmEnvCfg,
+    TASK_ID_EVAL_WIDE_LOW_COOL: CupStackingEvalWideLowCoolEnvCfg,
+    TASK_ID_EVAL_WIDE_HIGH_WARM: CupStackingEvalWideHighWarmEnvCfg,
+    TASK_ID_EVAL_WIDE_HIGH_COOL: CupStackingEvalWideHighCoolEnvCfg,
 }
