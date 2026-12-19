@@ -111,6 +111,9 @@ class CupStackingStateMachine(StateMachineBase):
     returning actions.
     """
 
+    # Nominal episode step budget for the fixed phase timeline (780 steps = 13.0 s).
+    # Episode completion is driven by _events_dt; this constant is kept as a
+    # reference/sanity bound and is not checked in advance().
     MAX_STEPS: int = 800
 
     def __init__(self) -> None:
@@ -425,3 +428,7 @@ class CupStackingStateMachine(StateMachineBase):
     @property
     def step_count(self) -> int:
         return self._step_count
+
+    @property
+    def task_object_names(self) -> tuple[str, ...]:
+        return (_BLUE_CUP_NAME, _PINK_CUP_NAME)

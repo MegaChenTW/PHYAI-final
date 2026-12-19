@@ -200,16 +200,24 @@ def _replace_recorder_manager(env, env_cfg, args_cli):
 _FALL_THRESHOLD_Z: float = 0.0
 
 
-def _any_object_fell(env, object_names, z_threshold: float) -> bool:
-    """Return True if any named scene object has root_pos_w.z below z_threshold."""
+def _object_fell_mask(env, object_names, z_threshold: float) -> list[bool]:
+    """Per-env list: True where any named scene object has root_pos_w.z below z_threshold."""
+    fell = [False] * env.num_envs
     for name in object_names:
         try:
             obj = env.scene[name]
         except KeyError:
             continue
-        if torch.any(obj.data.root_pos_w[:, 2] < z_threshold).item():
-            return True
-    return False
+        below = (obj.data.root_pos_w[:, 2] < z_threshold).tolist()
+        for env_id, is_below in enumerate(below):
+            if bool(is_below):
+                fell[env_id] = True
+    return fell
+
+
+def _any_object_fell(env, object_names, z_threshold: float) -> bool:
+    """Return True if any named scene object has root_pos_w.z below z_threshold."""
+    return any(_object_fell_mask(env, object_names, z_threshold))
 
 
 def _resolve_attempt_log_path(args_cli) -> str:
@@ -407,12 +415,17 @@ def main():
     next_episode_idx += 1
 
     attempt_log_path = _resolve_attempt_log_path(args_cli)
-    print(f"[attempt-log] {attempt_log_path}", flush=True)
+    # Distinguishes rows appended by different executions (e.g. --resume or a
+    # re-run writing to the same attempt log).
+    run_id = f"{time.strftime('%Y%m%dT%H%M%S')}_{time.time_ns() % 1_000_000_000:09d}_{os.getpid()}"
+    print(f"[attempt-log] {attempt_log_path} (run_id={run_id})", flush=True)
     start_record_state = False
     interrupted = False
     round_index = 0
     pending_attempt_rows: list[dict] | None = None
-    fell_aborted = False
+    fell_envs: list[bool] = [False] * env.num_envs
+    # Control steps taken by every env in the current round; envs step in lockstep.
+    round_step_count = 0
 
     def signal_handler(signum, frame):
         """Handle SIGINT (Ctrl+C) signal."""
@@ -428,7 +441,8 @@ def main():
             with torch.inference_mode():
                 if sm.is_episode_done:
                     episode_event = getattr(sm, "_event", None)
-                    episode_step_count = getattr(sm, "_step_count", None)
+                    episode_step_count = round_step_count
+                    round_step_count = 0
                     if pending_attempt_rows is None:
                         pending_attempt_rows = _capture_attempt_factors(
                             env, task_name, env_cfg.seed, round_index
@@ -452,20 +466,30 @@ def main():
                     log_rows = []
                     for idx, success in enumerate(successes):
                         row = dict(pending_attempt_rows[idx]) if idx < len(pending_attempt_rows) else {}
+                        if success:
+                            reason = "success"
+                        elif idx < len(fell_envs) and fell_envs[idx]:
+                            reason = "object_fell"
+                        else:
+                            reason = "failed"
                         row.update(
                             {
+                                "run_id": run_id,
                                 "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                 "success": bool(success),
-                                "reason": "success" if success else ("object_fell" if fell_aborted else "failed"),
+                                "reason": reason,
                                 "phase_at_end": episode_event,
-                                "step_count": episode_step_count,
+                                "step_count": int(episode_step_count),
+                                # Nominal flag: the attempt succeeded with --record on.
+                                # The recorder manager performs the actual export; its
+                                # per-env result is not read back here.
                                 "recorded": bool(args_cli.record and success),
                             }
                         )
                         log_rows.append(row)
                     _append_attempt_log(attempt_log_path, log_rows)
                     pending_attempt_rows = None
-                    fell_aborted = False
+                    fell_envs = [False] * env.num_envs
                     round_index += 1
                     for success in successes:
                         if success:
@@ -489,17 +513,20 @@ def main():
                     sm.pre_step(env)
                     actions = sm.get_action(env)
                     env.step(actions)
+                    round_step_count += 1
                     sm.advance()
 
-                    if fall_check_object_names and _any_object_fell(
-                        env, fall_check_object_names, _FALL_THRESHOLD_Z
-                    ):
-                        print(
-                            "[INFO] Task object fell off the table; aborting this "
-                            "episode and skipping to next."
+                    if fall_check_object_names:
+                        fell_mask = _object_fell_mask(
+                            env, fall_check_object_names, _FALL_THRESHOLD_Z
                         )
-                        fell_aborted = True
-                        sm._episode_done = True
+                        if any(fell_mask):
+                            print(
+                                "[INFO] Task object fell off the table; aborting this "
+                                "episode and skipping to next."
+                            )
+                            fell_envs = fell_mask
+                            sm._episode_done = True
 
                 if rate_limiter:
                     rate_limiter.sleep(env)
