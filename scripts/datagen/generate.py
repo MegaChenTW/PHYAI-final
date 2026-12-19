@@ -88,6 +88,7 @@ TASK_REGISTRY = {
     "HCIS-CupStacking-LightHighCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-WidePosition-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-EvalAligned-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
+    "HCIS-CupStacking-EvalAlignedTopUpBlueCell-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-EvalWideLowCool-SingleArm-v0": (CupStackingStateMachine, "keyboard"),
     "HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0": (CupStackingStateMachine, "keyboard"),

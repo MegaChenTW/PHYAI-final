@@ -84,6 +84,39 @@ weights (`name 0.5 / color 0.5`; ACT ignores text, metadata only):
 The narrow-position `Light*` profiles remain for controlled lighting ablation
 only; `WidePosition` remains for controlled position-only ablation.
 
+### Top-up profile (missing blue-cup `object_pose` cell)
+
+QR verification of `cup-stack-eval-v1` (117 episodes) passed
+`image_augmentation` and `object_property`, but `object_pose` had one empty
+cell: `blue_cup` initial x `[8.95, 9.00]` × y `[6.48, 6.53]` (0 episodes;
+needs at least 2).  `HCIS-CupStacking-EvalAlignedTopUpBlueCell-SingleArm-v0`
+keeps EvalAligned's pink wide box (`x 9.00–9.20`, `y 6.38–6.58`), lighting
+(`2500–8000`, `3000–6500 K`), reference weights (`0.5 / 0.5`) and
+`min_distance=0.11`, and restricts blue-cup offsets from init `(8.95, 6.52)`
+to x `(+0.002, +0.048)`, y `(-0.038, +0.008)` → actual x `8.952–8.998`,
+y `6.482–6.528` (≥2 mm inside every cell edge, so settling does not leave the
+cell).
+
+Append a small batch to the existing dataset on the same repo id:
+
+```bash
+python scripts/datagen/generate.py \
+  --task HCIS-CupStacking-EvalAlignedTopUpBlueCell-SingleArm-v0 \
+  --num_demos 125 --seed <seed> \
+  --device cuda --enable_cameras --headless --num_envs 1 \
+  --record --use_lerobot_recorder --resume \
+  --lerobot_dataset_repo_id mega-chen/cup-stack-eval-v1 \
+  --attempt_log outputs/datagen/cup-stack-eval-v1-attempts.jsonl
+```
+
+`--resume` counts the dataset's existing episodes inside `--num_demos`
+(`scripts/datagen/generate.py:405-416`): `125` = 117 existing + 8 new
+attempts.  Passing `--num_demos 8` to the 117-episode dataset prints
+`Resume count ... nothing to do` and exits, so use `117 + desired new
+attempts` (more if failures are expected).  The attempt log is appended, not
+overwritten (`generate.py:282-286`), and each run gets a fresh `run_id`
+(`generate.py:418-422`).
+
 ### State machine fixes (commit `c84e71b`)
 
 `packages/simulator/src/simulator/datagen/state_machine/cup_stacking.py` was

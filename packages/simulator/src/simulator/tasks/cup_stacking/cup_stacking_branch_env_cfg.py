@@ -19,6 +19,14 @@ Wide positions (lighting and task-text forms stay at the recording defaults):
       boxes (blue x 8.80-9.00, y 6.38-6.58; pink x 9.00-9.20, y 6.38-6.58),
       i.e. offsets from the recording init poses reproduced below.
 
+Eval-aligned profiles (public eval positions, full eval lighting, eval reference
+weights):
+    * EvalAligned / EvalWide* : wide eval position boxes + full / corner lighting.
+    * EvalAlignedTopUpBlueCell : top-up for the missing blue-cup object_pose cell
+      x [8.95, 9.00] x y [6.48, 6.53]; blue is kept inside that cell with a
+      >=2 mm margin, while pink, lighting, weights and min_distance match
+      EvalAligned.
+
 The four extreme corners are inside the public eval lighting range
 (2500-8000, 3000-6500 K) but outside the PHYAI26-cs baseline lighting range
 (4500-5500, 5300-5900 K).
@@ -42,6 +50,7 @@ TASK_ID_LIGHT_HIGH_WARM = "HCIS-CupStacking-LightHighWarm-SingleArm-v0"
 TASK_ID_LIGHT_HIGH_COOL = "HCIS-CupStacking-LightHighCool-SingleArm-v0"
 TASK_ID_WIDE_POSITION = "HCIS-CupStacking-WidePosition-SingleArm-v0"
 TASK_ID_EVAL_ALIGNED = "HCIS-CupStacking-EvalAligned-SingleArm-v0"
+TASK_ID_EVAL_ALIGNED_TOPUP_BLUE_CELL = "HCIS-CupStacking-EvalAlignedTopUpBlueCell-SingleArm-v0"
 TASK_ID_EVAL_WIDE_LOW_WARM = "HCIS-CupStacking-EvalWideLowWarm-SingleArm-v0"
 TASK_ID_EVAL_WIDE_LOW_COOL = "HCIS-CupStacking-EvalWideLowCool-SingleArm-v0"
 TASK_ID_EVAL_WIDE_HIGH_WARM = "HCIS-CupStacking-EvalWideHighWarm-SingleArm-v0"
@@ -70,11 +79,44 @@ WIDE_POSITION_POSE_RANGES: dict[str, dict[str, tuple[float, float]]] = {
     },
 }
 
+# Top-up offsets for the single missing object_pose cell of formal dataset
+# cup-stack-eval-v1: blue_cup x [8.95, 9.00] x y [6.48, 6.53].
+#   blue_cup init (8.95, 6.52) + x[+0.002, +0.048], y[-0.038, +0.008]
+#       -> x 8.952-8.998, y 6.482-6.528  (>=2 mm inside every cell edge)
+#   pink_cup keeps the EvalAligned wide box -> x 9.00-9.20, y 6.38-6.58.
+TOPUP_BLUE_CELL_POSE_RANGES: dict[str, dict[str, tuple[float, float]]] = {
+    "blue_cup": {
+        "x": (0.002, 0.048),
+        "y": (-0.038, 0.008),
+        "z": (0.0, 0.0),
+    },
+    "pink_cup": {
+        "x": (-0.07, 0.13),
+        "y": (-0.05, 0.15),
+        "z": (0.0, 0.0),
+    },
+}
+
 
 def _override_references(cfg: CupStackingEnvCfg, weights: dict[str, float]) -> None:
     """Replace the base cfg's reset task-text reference-form event (``domain_randomize_2``)."""
     cfg.reference_weights = dict(weights)
     cfg.events.domain_randomize_2 = choose_object_reference_forms(dict(weights))
+
+
+def _make_eval_aligned_profile(
+    cfg: CupStackingEnvCfg,
+    pose_ranges: dict[str, dict[str, tuple[float, float]]],
+    intensity_range: tuple[float, float],
+    color_temperature_range: tuple[float, float],
+) -> None:
+    """Use the given position offsets, lighting range, and eval reference weights."""
+    cfg.events.domain_randomize_0 = randomize_objects_apart(
+        pose_ranges=pose_ranges,
+        min_distance=0.11,
+    )
+    _override_light(cfg, intensity_range, color_temperature_range)
+    _override_references(cfg, EVAL_ALIGNED_REFERENCE_WEIGHTS)
 
 
 def _make_eval_aligned_wide_profile(
@@ -83,12 +125,7 @@ def _make_eval_aligned_wide_profile(
     color_temperature_range: tuple[float, float],
 ) -> None:
     """Use the public eval wide position boxes, given lighting range, and eval reference weights."""
-    cfg.events.domain_randomize_0 = randomize_objects_apart(
-        pose_ranges=WIDE_POSITION_POSE_RANGES,
-        min_distance=0.11,
-    )
-    _override_light(cfg, intensity_range, color_temperature_range)
-    _override_references(cfg, EVAL_ALIGNED_REFERENCE_WEIGHTS)
+    _make_eval_aligned_profile(cfg, WIDE_POSITION_POSE_RANGES, intensity_range, color_temperature_range)
 
 
 def _override_light(
@@ -170,6 +207,20 @@ class CupStackingEvalAlignedEnvCfg(CupStackingEnvCfg):
 
 
 @configclass
+class CupStackingEvalAlignedTopUpBlueCellEnvCfg(CupStackingEnvCfg):
+    """Top-up: blue cup strictly inside the missing eval cell; pink/lighting/weights as EvalAligned."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _make_eval_aligned_profile(
+            self,
+            TOPUP_BLUE_CELL_POSE_RANGES,
+            (2500.0, 8000.0),
+            (3000.0, 6500.0),
+        )
+
+
+@configclass
 class CupStackingEvalWideLowWarmEnvCfg(CupStackingEnvCfg):
     """Eval-aligned wide positions + low/warm lighting corner."""
 
@@ -212,6 +263,7 @@ BRANCH_TASK_CFGS = {
     TASK_ID_LIGHT_HIGH_COOL: CupStackingLightHighCoolEnvCfg,
     TASK_ID_WIDE_POSITION: CupStackingWidePositionEnvCfg,
     TASK_ID_EVAL_ALIGNED: CupStackingEvalAlignedEnvCfg,
+    TASK_ID_EVAL_ALIGNED_TOPUP_BLUE_CELL: CupStackingEvalAlignedTopUpBlueCellEnvCfg,
     TASK_ID_EVAL_WIDE_LOW_WARM: CupStackingEvalWideLowWarmEnvCfg,
     TASK_ID_EVAL_WIDE_LOW_COOL: CupStackingEvalWideLowCoolEnvCfg,
     TASK_ID_EVAL_WIDE_HIGH_WARM: CupStackingEvalWideHighWarmEnvCfg,
