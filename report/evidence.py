@@ -161,7 +161,7 @@ def model(key, label):
     cfg = read(directory / "config.json")
     params = read(directory / "train_config.json")
     opts = details["options"]
-    if key in ("e1", "e2", "e3"):
+    if key in ("e1", "e2", "e3", "e5"):
         base = {
             "type": "act",
             "chunk_size": 100,

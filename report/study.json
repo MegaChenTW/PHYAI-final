@@ -2,12 +2,14 @@
   "collections": {
     "e1": "e1",
     "random": "add_random",
-    "target": "add_target"
+    "target": "add_target",
+    "balanced": "e5"
   },
   "models": {
     "e1": "E1 original",
     "e2": "E2 random",
-    "e3": "E3 targeted"
+    "e3": "E3 targeted",
+    "e5": "E5 balanced"
   },
   "trials": {
     "e1": {
@@ -33,6 +35,18 @@
       "model": "e3",
       "horizon": 25,
       "heldout": true
+    },
+    "e5": {
+      "short": "E5 balanced",
+      "model": "e5",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e6": {
+      "short": "E6 shorter",
+      "model": "e5",
+      "horizon": 25,
+      "heldout": true
     }
   },
   "pairs": {
@@ -56,6 +70,26 @@
       [
         "e1",
         "e4"
+      ],
+      [
+        "e1",
+        "e5"
+      ],
+      [
+        "e1",
+        "e6"
+      ],
+      [
+        "e3",
+        "e5"
+      ],
+      [
+        "e5",
+        "e6"
+      ],
+      [
+        "e4",
+        "e6"
       ]
     ],
     "final": [
@@ -78,6 +112,26 @@
       [
         "e1",
         "e4"
+      ],
+      [
+        "e1",
+        "e5"
+      ],
+      [
+        "e1",
+        "e6"
+      ],
+      [
+        "e3",
+        "e5"
+      ],
+      [
+        "e5",
+        "e6"
+      ],
+      [
+        "e4",
+        "e6"
       ]
     ]
   }
