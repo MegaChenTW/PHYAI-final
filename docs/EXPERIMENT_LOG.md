@@ -140,3 +140,16 @@ python3 -m scripts.cup_pipeline.replay --development
 The E2 dataset manifest SHA-256 is `4af0992d7cb9af0f25fbea2ff4d0ad3c22d450f4bb647797634fea7132f9cf9d`. All 100 episodes passed strict final checks and had two gripper transitions each. The original spec is unmet with four violations, five warnings, 13/16 blue cells and 15/16 pink. Lighting has seven violations. There are 57 distinct in-bounds joint cell pairs and only eight repeated pairs. Compared with reset, 33 examples changed at least one first-recorded cell. Keep the same spec. See `outputs/study/e2/{verify,lighting,quality.csv}`.
 
 The first E1 development hit at index 7 occurred on step 476, 7.93 s. Blue minus pink was (13.18, −10.02, 97.12) mm at the simulator's last pre-reset sample. The gap measured 50.3 mm. This counts under the first-hit rule. The evaluation stops before observing a stable post-release stack. Windows replayed the actual 1280 × 480 clip in a second tab. Evidence `outputs/coord/{e1-win-approach,win-e1-dev-hit,win-e1-dev-end}.jpg`, `outputs/coord/development.json` and `outputs/live/rec-development.mp4`.
+
+### E1 development result and E3 feedback · 17:37
+
+The eight-slot development run finished at 17:37:05 (5 min 36 s). Seed 4107, 32 finished, no aborts. The score was 3/32, 9.4% with a Wilson 95% interval of 3.2–24.2%. The inside group was small, 2/3 [20.8%, 93.9%]. The outside result was 1/29 [0.6%, 17.2%]. Blue alone gave 3/14 inside and 0/18 outside, pink 2/4 and 1/28. The V-AUG split gave 1/3 and 2/29. All three hits had a training example within 50 mm of both cups. Of 22 more distant trials, none succeeded. Reset-based membership agreed in 32/32. These are development associations with very few successes. The locked coverage policy now directs collection toward missing cells and observed failures.
+
+The official outcomes matched all 32 pre-reset labels and all 32 terminal geometry checks. Seven trials reached sustained clearance. Of 29 failures, four met the conservative approach rule, one the transport rule and three the alignment rule. Of the remaining 21, twelve showed lateral blue motion without sustained lift, eight lacked a clear grasp diagnosis and one had excessive pink displacement. The three hits at indices 7, 14 and 31 occurred at steps 476, 502 and 442. Gaps were 50.3, 52.0 and 67.6 mm. None had a fully open hand under the 75 mm descriptive threshold. The 93 labeled frames and per-step telemetry are under `outputs/study/e1/dev_trace`. See `outputs/runs/e1_dev/{audit,rollout}.jsonl` and `outputs/study/e1/dev{,_lighting,_proximity}`. Windows played index 7 in the one-policy trial browser. Screenshot `outputs/coord/win-trials-e1.jpg`.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1
+bash scripts/cup_pipeline/sim.sh live add_target 1103 240 4 collect local/cup_target 50 targeted outputs/study/e1/dev/regions.csv
+```
+
+E3 collection started at 17:37:14, revision 6005d0c in tmux `cup-target`. GPU 0, four slots, unchanged scripted timing, original lighting. E2 training on GPU 1 validated the cache against five LeRobot samples from 0 to 59,499.
