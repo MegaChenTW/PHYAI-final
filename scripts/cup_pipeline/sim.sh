@@ -34,9 +34,14 @@ case "$job" in
         args=(scripts/rollout.py --policy_type lerobot-act --policy_checkpoint_path "$out/pretrained_model" --task eval/cup_stacking_eval.py --eval_rounds "$count")
         if [[ -n ${8:-} ]]; then args+=(--policy_action_horizon "$8"); fi
         ;;
-    demo|collect)
+    demo|collect|probe)
         label='State machine'
         args=(scripts/datagen/generate.py --task HCIS-CupStacking-SingleArm-v0 --num_demos "$count")
+        if [[ $job == probe ]]; then
+            label='State machine diagnostic'
+            cp "$7" "$out/starts.json"
+            args+=(--cup_probe "$out/starts.json" --cup_early_descent "$8")
+        fi
         if [[ $job == collect ]]; then
             [[ $7 =~ ^local/[a-zA-Z0-9_-]+$ && ! -e datasets/$7 ]] || exit 2
             args+=(--record --use_lerobot_recorder --lerobot_dataset_repo_id "$7" --dataset_file "$out/placeholder.hdf5")

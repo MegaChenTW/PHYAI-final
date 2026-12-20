@@ -55,7 +55,16 @@ AppLauncher.add_app_launcher_args(parser)
 parser.add_argument("--cup_target", type=int, help="Stop after saving N demonstrations meeting the public final cup geometry (bounded by --num_demos).")
 parser.add_argument("--cup_sampling", choices=("default", "random", "targeted"), default="default")
 parser.add_argument("--cup_feedback", help="E1 development regions.csv for targeted collection")
+parser.add_argument("--cup_probe", help="One batch of fixed starts for a non-training expert diagnostic")
+parser.add_argument("--cup_early_descent", type=int, choices=(0, 15), default=0)
 args_cli = parser.parse_args()
+if args_cli.cup_probe and (
+    args_cli.task != "HCIS-CupStacking-SingleArm-v0" or args_cli.record or args_cli.cup_sampling != "default"
+    or args_cli.num_demos != args_cli.num_envs
+):
+    parser.error("--cup_probe requires a single non-recording batch of Cup Stacking demonstrations")
+if args_cli.cup_early_descent and not args_cli.cup_probe:
+    parser.error("The timing diagnostic requires --cup_probe")
 if args_cli.cup_sampling != "default" and not args_cli.cup_target:
     parser.error("Additional sampling profiles require --cup_target")
 if (args_cli.cup_sampling == "targeted") != bool(args_cli.cup_feedback):
@@ -327,7 +336,7 @@ def main():
     # Same action space, gravity and gripper settings as scripts/rollout.py.
     env_cfg.use_teleop_device(device)
     env_cfg.seed = args_cli.seed if args_cli.seed is not None else int(time.time())
-    if args_cli.cup_sampling != "default":
+    if args_cli.cup_sampling != "default" or args_cli.cup_probe:
         from simulator.utils.cup_sampling import place_cups
 
         event = env_cfg.events.domain_randomize_0
@@ -335,6 +344,8 @@ def main():
             raise ValueError("Expected the cup position reset event")
         event.func = place_cups
         event.params = {"feedback": args_cli.cup_feedback or ""}
+        if args_cli.cup_probe:
+            event.params["probe"] = args_cli.cup_probe
 
     if args_cli.num_demos <= 0:
         raise ValueError("--num_demos must be greater than 0.")
@@ -355,6 +366,12 @@ def main():
 
     # one-time state machine setup (e.g. FK calibration)
     sm = SMClass()
+    if args_cli.cup_probe:
+        if sm._events_dt != [160, 80, 20, 100, 120, 40, 80]:
+            raise ValueError("Unrecognized expert phase durations")
+        sm._events_dt[0] -= args_cli.cup_early_descent
+        sm._events_dt[1] += args_cli.cup_early_descent
+        print(f"[expert diagnostic] phase durations {sm._events_dt}", flush=True)
     sm.setup(env)
     env.reset()
     sm.reset()

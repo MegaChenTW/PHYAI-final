@@ -82,3 +82,23 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs
 ```
 
 Revision b7d5df6. Both commands ran on the CPU in separate sessions, `cup-merge-e2` and `cup-trace-e2`. Independent LeRobot checks passed for 100 episodes, 59,500 frames, 200 camera and action boundary samples and 200 first positions. The E1 files retained all seven hashes. See `outputs/coord/e2-merge.log`, `datasets/local/cup_e2/merge_manifest.json`, `outputs/runs/add_random/collection.json` and `outputs/diagnostics/add_random/episodes.csv`. The general test run at this revision completed with 267 tests passing and four TorchVision warnings in 104.47 s. See `outputs/coord/suite5.log`.
+
+### Parallel recording, batch mode and Windows reset check · 17:11:58–17:17:32
+
+These are engineering checks, excluded from model selection and scores. Both ACT checks use the same ten-step P2 weights, seed 47 and all eight slots in one batch. GPU 0 used about 8.3 GiB with 8-way recording. GPU 1 continued E1 independently. The first command ran at b7d5df6. The remaining simulator commands ran at 92b73f7 after disabling the secondary viewport setup for batch jobs.
+
+```bash
+bash scripts/cup_pipeline/sim.sh record p2_multi 47 8 8 act outputs/train/p2/lerobot/checkpoints/000010/pretrained_model 100
+bash scripts/cup_pipeline/sim.sh batch p2_batch 47 8 8 act outputs/train/p2/lerobot/checkpoints/000010/pretrained_model 100
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval compare --verification outputs/p2/verify --rollout-log outputs/runs/p2_multi/rollout.jsonl --expected-trials 8 --output outputs/p2/parallel
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval compare --verification outputs/p2/verify --rollout-log outputs/runs/p2_batch/rollout.jsonl --expected-trials 8 --output outputs/p2/batch
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/p2/parallel --candidate outputs/p2/batch --output outputs/p2/batch-vs-record
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/p2_multi/audit.jsonl --rollout-log outputs/runs/p2_multi/rollout.jsonl --out-dir outputs/diagnostics/p2_multi --frames
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/p2_batch/audit.jsonl --rollout-log outputs/runs/p2_batch/rollout.jsonl --out-dir outputs/diagnostics/p2_batch
+bash scripts/cup_pipeline/sim.sh record preview 73 3 1 demo
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/preview/audit.jsonl --out-dir outputs/diagnostics/preview --frames
+```
+
+The coordinator edited sim.sh during the recording pilot. Bash encountered an unmatched quote when it resumed reading the changed file after the official rollout had closed its log. The final shell copy did not run. The original `outputs/rollout/20261220-171217.jsonl` contained the expected nine rows. After checking all episodes, we copied that exact file to `outputs/runs/p2_multi/rollout.jsonl`. The byte comparison passed. The archived launch sources have the recorded checksums. Further wrapper edits are made only while idle. The batch run used the new wrapper successfully, skipped the extra Kit windows, kept both 480 × 640 observations, produced no clip and left the preview file untouched.
+
+Both ACT checks had 0/8 successes and 0 aborted episodes. The complete log contents matched after removing only the differing checkpoint directory names. Every outcome agreed with the pre-reset geometry. All 16 traces had 1,201 finger and end-effector samples each and stopped at 20 s. All eight starts were outside P2 coverage and each failure was consistent with an approach miss. Win32 evidence `outputs/coord/win-8pilot.jpg`. The integrated recorded preview (seed 73) repeated all three scripted first hits at steps 516, 517 and 518. Their terminal heights were 92.49, 92.04 and 92.35 mm above pink. The three 12 fps files in `outputs/runs/preview/clips` contain 121 frames each, including reset and final placement. Windows images `outputs/coord/preview-{lift,stack,reset}.jpg`. Separate from the original 30 fps NVENC clip.

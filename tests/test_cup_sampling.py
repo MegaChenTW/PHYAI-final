@@ -119,3 +119,26 @@ def test_replay_sampling_is_sensitive_to_logged_outcomes(tmp_path, use_grid):
     resets[8]["blue_xyz"][0] -= 0.001
     with pytest.raises(ValueError, match="disagrees"):
         replay_positions(header, resets, steps, results, grid)
+
+
+def test_probe_starts_preserve_order_and_check_public_constraints(tmp_path):
+    import json
+    from packages.simulator.src.simulator.utils.cup_sampling import fixed_starts
+
+    path = tmp_path / "test.json"
+    examples = [
+        {"blue_cup": [8.82, 6.56], "pink_cup": [9.01, 6.55]},
+        {"blue_cup": [8.89, 6.53], "pink_cup": [9.08, 6.40]},
+    ]
+    path.write_text(json.dumps(examples))
+    assert fixed_starts(path, 2) == examples
+    with pytest.raises(ValueError, match="one start"):
+        fixed_starts(path, 1)
+    examples[0]["blue_cup"] = [8.99, 6.56]
+    path.write_text(json.dumps(examples))
+    with pytest.raises(ValueError, match="11 cm"):
+        fixed_starts(path, 2)
+    examples[0]["pink_cup"] = [9.3, 6.56]
+    path.write_text(json.dumps(examples))
+    with pytest.raises(ValueError, match="public"):
+        fixed_starts(path, 2)

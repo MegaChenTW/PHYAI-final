@@ -1,6 +1,7 @@
 """Training-only random and coverage-directed resets, using environment-local metres."""
 
 import csv
+import json
 import math
 import random
 from collections import Counter
@@ -125,12 +126,31 @@ class CupSampler:
         return output
 
 
-def place_cups(env, env_ids, feedback: str):
+def fixed_starts(path, count):
+    """One non-training batch with specified initial positions for an expert diagnostic."""
+    poses = json.loads(Path(path).read_text())
+    if len(poses) != count:
+        raise ValueError("Expected one start per environment")
+    for p in poses:
+        if set(p) != set(ORIGINS) or any(
+            len(xy) != 2 or not all(map(math.isfinite, xy)) or cell(k, xy) is None
+            for k, xy in p.items()
+        ):
+            raise ValueError("Expected both cups inside the public rectangle")
+        if math.dist(*p.values()) < 0.11:
+            raise ValueError("The two cups must be at least 11 cm apart")
+    return poses
+
+
+def place_cups(env, env_ids, feedback: str, probe: str = ""):
     import torch
 
-    if not hasattr(env, "_cup_sampler"):
-        env._cup_sampler = CupSampler(env.cfg.seed, feedback)
-    poses = env._cup_sampler.batch(len(env_ids))
+    if probe:
+        poses = fixed_starts(probe, len(env_ids))
+    else:
+        if not hasattr(env, "_cup_sampler"):
+            env._cup_sampler = CupSampler(env.cfg.seed, feedback)
+        poses = env._cup_sampler.batch(len(env_ids))
     for name in ORIGINS:
         obj = env.scene[name]
         root = obj.data.default_root_state[env_ids].clone()
