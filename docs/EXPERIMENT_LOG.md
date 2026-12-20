@@ -281,3 +281,27 @@ bash scripts/cup_pipeline/fit.sh e5
 ```
 
 At c01fad5, GPU 0 began the 32 matched trials with E3 at horizon 100, seed 4107, eight slots and the public 20 s evaluator. GPU 1 began the original training protocol for E5. The data manifest SHA-256 is `477618653a9c9da7c8078a7dc4462c738a1e0b3aca1a980a9175637bb4e784bf`. The store verified 13/16 blue cells, 15/16 pink cells, four pose violations, no warnings and 9/9 lighting cells (8–15 episodes per cell). The lighting requirement passed for the first time. The maximum absolute horizontal offsets at the final recorded step were 16.56 and 15.75 mm. Vertical differences ranged from 91.60 to 92.59 mm. Every episode had a close and reopen command. See `outputs/study/e5/{verify,lighting,quality.csv,local_cup_e5_episode_99.rrd}`.
+
+### E3 development complete · 19:09:33
+
+The simulator ran 19:03:21–19:09:14 (5 min 53 s). All 32 trials matched the official status and first strict pose check, 81 evidence frames, no aborted trials. E3 reached 15/32 (46.9%, Wilson 95% interval 30.9–63.6%). Both cups were inside their official training coverage for 27 trials with 13 successes (48.1%, 30.7–66.0%). The other five trials produced two successes (40.0%, 11.8–76.9%). Blue alone split 13/27 and 2/5. Pink split 15/31 and 0/1. The V-AUG grouping split 1/3 and 14/29, too sparse inside for a reliable lighting conclusion.
+
+Relative to E1, E3 gained twelve placements and lost none. The matched change was +37.5 percentage points, with a descriptive paired bootstrap range of +21.9 to +53.1. Eleven gains were outside E1's coverage, including nine among the 24 newly covered starts. Relative to E2, E3 gained eleven and lost two, a change of +28.1 points (+9.4 to +46.9). Ten of those gains occurred inside E2 coverage. E2 and E3 have equal numbers of demonstrations and equal counts of covered marginal cells, yet differ in local densities, pairings and policy behavior. Generalization must be checked independently of this development comparison.
+
+Median distance to a complete demonstration was 30.1 mm. E3 scored 6/11 on observed cell pairs and 9/21 on unseen ones. There were 17 sustained clearances. Median first-closing distance fell to 14.19 mm. The 0–10, over 10 through 25 and over 25 mm bands yielded 9/11, 4/10 and 2/11. In fifteen of seventeen failures the blue cup moved laterally without sustained lift. Two more cleared the target and came close laterally, but their best maximum horizontal errors in the grading height band were 29.4 and 33.9 mm. All seventeen remain unknown under the conservative stage rules. All fifteen hits had gaps at or below 60 mm at termination. The official score therefore cannot establish that ACT released a stable stack.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e1/dev --candidate outputs/study/e3/dev --output outputs/study/pairs/dev/e1-vs-e3
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e2/dev --candidate outputs/study/e3/dev --output outputs/study/pairs/dev/e2-vs-e3
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3
+```
+
+All 96 local HTTP video responses matched their SHA-256 values and decoded 1280 × 480 first frames. The CPU suite after integration passed 347 tests with seven torchvision warnings, see `outputs/coord/suite9.log`. The E5 cache matched the LeRobot PyAV reference at indices 0, 594, 29750, 58905 and 59499. Its optimizer began at 19:08:46.
+
+### E4 development · 19:09:34 start
+
+Revision 7be0061. The same 32 starts, seed 4107, official evaluator and E3 checkpoint with the query interval shortened from 100 to 25 executed actions. No other policy or environment setting changed.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e4 dev e3 25
+```
