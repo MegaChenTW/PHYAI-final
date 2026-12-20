@@ -1,0 +1,13 @@
+{
+  "source": "state-machine-seed73.mp4",
+  "sha256": "f73714801c5b7436f2b2a67e18c4d73629db9bad542259873fdf18ea2201a737",
+  "controller": "official state machine",
+  "seed": 73,
+  "trial": 1,
+  "fps": 30,
+  "front_frames": [
+    0,
+    191,
+    298
+  ]
+}
