@@ -199,3 +199,16 @@ Before the independent 100-episode collection, used revision 7cd5237, seed 1104 
 bash scripts/cup_pipeline/sim.sh live balanced_check 1104 12 4 collect local/cup_balanced_check 2 balanced 0
 bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/balanced_check datasets/local/cup_balanced_check --balanced
 ```
+
+### E2 verified checkpoint · 18:08:37
+
+The full fitting wrapper took 37 min 08 s from 17:31:29 including the initial data checks. ACT training and reload took 36 min 45 s from 17:31:52. GPU 1 peak CUDA allocation was 7,359,601,664 bytes. We checked all 234 tensors for finite values at each save. The mean losses over the last 500 steps ending at 5,000, 10,000, 15,000 and 20,000 were 0.19951, 0.09199, 0.06376 and 0.05181. The final 50-step mean was 0.04999. Normalization and the finite [1,8] prediction passed. SHA-256 for `outputs/train/e2/lerobot/checkpoints/020000/pretrained_model/model.safetensors` is `92c03fcb05097c8e1c407424ceb1fab061ae7be0d95f2c16204fb0397d90d636`. All 12 dataset files still matched the pre-training manifest. See `outputs/train/e2/{loss.pdf,metrics.csv,run.json,reload.json}`.
+
+### E2 development and E3 fit · 18:08:43–18:08:44 start
+
+Both at revision 4516f78. GPU 0, eight slots, 32 development trials with seed 4107, ACT horizon 100. GPU 1, the frozen 20,000-step protocol. The E3 training manifest SHA-256 is `44674406d2f935aa34757aea45e18ab409eccb04b868b25ce7f08b47d0077d0a`. Its official verification confirmed 13/16 blue and 15/16 pink cells, four violations and one warning. The lighting specification was unmet in seven cells.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e2 dev
+bash scripts/cup_pipeline/fit.sh e3
+```
