@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "tag": "A_official_dev42_16",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v1_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 16,
+      "num_envs": 1,
+      "compare_store": "stores/cup-stack-eval-v1"
+    },
+    {
+      "tag": "B_official_dev42_16",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 16,
+      "num_envs": 1,
+      "compare_store": "stores/cup-stack-eval-v2"
+    },
+    {
+      "tag": "B_capture_dev42_2",
+      "script": "scripts/ops/rollout_capture.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 2,
+      "num_envs": 1,
+      "capture_dir": "outputs/evidence/capture_B_seed42"
+    },
+    {
+      "tag": "B_lighting_dev42_10",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_lighting_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 10,
+      "num_envs": 1
+    },
+    {
+      "tag": "B_widepos_dev42_10",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_widepos_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 10,
+      "num_envs": 1
+    },
+    {
+      "tag": "B_official_held2026_20",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 2026,
+      "rounds": 20,
+      "num_envs": 1,
+      "compare_store": "stores/cup-stack-eval-v2"
+    },
+    {
+      "tag": "B_official_held2027_20",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v2_60k/checkpoints/060000/pretrained_model",
+      "seed": 2027,
+      "rounds": 20,
+      "num_envs": 1,
+      "compare_store": "stores/cup-stack-eval-v2"
+    }
+  ]
+}
