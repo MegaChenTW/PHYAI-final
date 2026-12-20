@@ -212,3 +212,19 @@ Both at revision 4516f78. GPU 0, eight slots, 32 development trials with seed 41
 bash scripts/cup_pipeline/evaluate.sh e2 dev
 bash scripts/cup_pipeline/fit.sh e3
 ```
+
+### E2 development and E5 collection · 18:14
+
+E2 under 4516f78 finished simulating at 18:14:06 (5 min 22 s), with analysis complete by 18:14:27. Of 32 trials, 6 succeeded and none aborted, 18.8% [8.9%, 35.3%]. Inside the E2 training coverage, 4/26 [6.2%, 33.5%]. Outside, 2/6 [9.7%, 70.0%]. The first recorded and reset-based comparisons differed on one membership. Blue alone gave 5/27 inside and 1/5 outside. Pink gave 5/31 and 1/1. Lighting gave 0/3 and 6/29. Median nearest joint distance fell from E1’s 70.5 mm to 35.3 mm. Five successes used a pair of cells absent from training. Coverage membership alone did not predict success reliably in this small sample.
+
+The pre-reset audit and strict terminal geometry each agreed in 32/32 trials. Thirteen trials attained sustained clearance. Of the 26 failures, one met the alignment rule. Of 25 unclassified failures, 18 had lateral blue motion without a clear lift, six reached horizontal alignment but never met all three constraints at once, and one had excessive pink movement. The first closing event occurred at median step 230 with median displacement 16.97 mm. In six trials within 10 mm, five attained clearance and two succeeded. In 14 over 10 through 25 mm, five attained clearance and three succeeded. In 12 further away, three attained clearance and one succeeded. None of the six successes had a gap at least 75 mm. There are 90 labeled images in `outputs/study/e2/dev_trace`. All diagnostic data are separate from the official log in `outputs/runs/e2_dev`.
+
+The 32 starts matched across E1 and E2. E2 gained six but lost all three previous successes. This includes five gains and one loss among the 29 originally outside coverage. In the 23 newly covered trials the count rose from 1 to 3. See `outputs/study/pairs/dev/e1-vs-e2`. The paired trial viewer indexed 64 clips. The independent Linux Chrome test decoded both original 1280 × 480 videos at the same play time on episode 1. See `outputs/coord/e1-e2-dev.jpg`. The Windows tab service was unavailable at this point.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e1/dev --candidate outputs/study/e2/dev --output outputs/study/pairs/dev/e1-vs-e2
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2
+bash scripts/cup_pipeline/sim.sh live e5 1105 360 4 collect local/cup_e5 100 balanced 0
+```
+
+The E5 run began at 18:14:30, revision 18c45cd, `cup-balanced`, GPU 0 alongside the E3 optimizer on GPU 1. Recorded controller phase lengths and light ranges matched the whole-grid decision. C is independently testing support for an optional 100-episode prefix in the append tool.
