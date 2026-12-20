@@ -153,3 +153,7 @@ bash scripts/cup_pipeline/sim.sh live add_target 1103 240 4 collect local/cup_ta
 ```
 
 E3 collection started at 17:37:14, revision 6005d0c in tmux `cup-target`. GPU 0, four slots, unchanged scripted timing, original lighting. E2 training on GPU 1 validated the cache against five LeRobot samples from 0 to 59,499.
+
+### E1 first closing position · 17:43
+
+After inspecting the E1 development traces we added the descriptive check in [the protocol](PROTOCOL.md#first-closing-position--added-after-e1-development-and-before-e2-evaluation). The first measured gap of 60 mm or less following six open readings occurred at median step 224, with a median horizontal end-effector offset of 44.54 mm. All 32 had measurable events. Six were within 10 mm and all six reached sustained clearance, including all three official hits. Of four more than 10 through 25 mm away, none reached clearance. Of 22 above 25 mm, one reached clearance and none hit. The displaced case can involve a later recovery. We did not reclassify failures from this proxy. Summary `outputs/coord/e1-dev-closing.json` and function `report.closing.summarize` on the original `episodes.csv` and `trajectory.csv` under `outputs/study/e1/dev_trace`. The final evidence builder repeats the measurement for every evaluated configuration and hashes the sources.

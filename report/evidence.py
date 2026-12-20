@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.cup_eval.report import rate  # noqa: E402
 from scripts.cup_eval.__main__ import archive  # noqa: E402
+from report.closing import summarize as closing_summary  # noqa: E402
 
 STUDY = ROOT / "outputs/study"
 TRAIN = ROOT / "outputs/train"
@@ -329,6 +330,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
         "Wrong pose spec",
     )
     n, k = v["runs_in_distribution"], v["successes_in_distribution"]
+    remember(trace / "trajectory.csv")
     result = dict(
         groups=s["groups"],
         regions=s["regions"],
@@ -338,6 +340,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
         light_out=rate(c["successes"] - k, expected - n),
         stages=t["failure_stages"],
         hand_at_hit=hit_positions(run, clips),
+        first_closing=closing_summary(clips, trace / "trajectory.csv"),
         evidence_frames=t["evidence_frames"],
         with_clearance=sum(bool(r["first_clearance_step"]) for r in clips),
         with_8cm_rise=sum(float(r["peak_rise_m"] or 0) >= 0.08 for r in clips),
