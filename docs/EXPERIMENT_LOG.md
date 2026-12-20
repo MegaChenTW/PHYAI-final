@@ -377,3 +377,28 @@ Revision 8353640. The same ACT weights and starting conditions as E5, querying e
 ```bash
 bash scripts/cup_pipeline/evaluate.sh e6 dev e5 25
 ```
+
+### E6 development complete · 19:52:52
+
+The simulator ran for 302 s, ending at 19:52:34. All 32 official outcomes and strict verdicts agreed. There were no aborts and 87 evidence frames. E6 scored 9/32 (28.1%, 95% Wilson interval 15.6–45.4%). The rates were 6/22 inside the two-cup pose coverage (27.3%, 13.2–48.2%) and 3/10 outside (30.0%, 10.8–60.3%). Blue alone split 7/24 and 2/8. Pink split 8/30 and 1/2. All 32 were inside lighting coverage. Observed pairs yielded 4/17 and unseen pairs 5/15.
+
+Relative to E5, E6 gained seven and lost five placements. The difference of +6.25 percentage points has a paired range of −15.6 to +28.1 points. Four gains and four losses within coverage yielded an unchanged total. The other three gains and one loss came from the ten starts outside. E4 and E6 tied, with six gains and six losses. Relative to E1 there were eight gains and two losses. Changing the query interval had a different direction on the two checkpoints in development. The comparison does not support choosing 25 as a general default.
+
+The median closing offset fell to 16.19 mm while the median step increased to 278. The three offset bands produced 3/6, 6/19 and 0/7. Eleven trials achieved sustained clearance. One failure met the grasp rule and 22 remained unresolved. In 19 of those blue moved laterally without a sustained lift. Two reached horizontal alignment at another height and one moved the pink cup beyond the diagnostic limit. Of the nine hits, seven had gaps at or below 60 mm and one at least 75 mm.
+
+```bash
+for previous in e1 e4 e5; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/dev --candidate outputs/study/e6/dev --output outputs/study/pairs/dev/$previous-vs-e6
+done
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6
+```
+
+All 192 videos passed HTTP byte and first-frame checks. The browser matched all 70 common groups in ten development pair archives including the empty groups and the 95% intervals.
+
+### E7 control collection · 19:52:56 start
+
+Revision bd3e32b. The two additions follow the [conditional protocol](PROTOCOL.md#conditional-second-feedback-round--during-e5-collection-before-e3-development). The control arm uses the original controller throughout. The second changes only the descent and retreat durations for blue-gap batches. The common experimental unit here is the attempted starting configuration. Only the first 50 accepted episodes from each set are used in the associated fit. Equal numbers of proposals are unnecessary once one arm fills its quota.
+
+```bash
+bash scripts/cup_pipeline/sim.sh live add_standard 1107 288 4 collect local/cup_standard 50 recovery outputs/study/e5/dev/regions.csv 0
+```

@@ -11,8 +11,23 @@ Orca run `run_059ac62e47fa` on host `ai`. The coordinator owns GPU scheduling, e
 - **P0 verified** · Ubuntu 24.04, 24 cores / 48 threads, 503 GiB RAM. 244 GiB free on a 97% full shared volume at intake. Two initially idle RTX PRO 6000 Blackwell Max-Q GPUs, 97,887 MiB each. Driver 580.196.07. No existing course dataset or checkpoint found in this checkout. Preserve pre-existing edits to scripts/install_sim_host.sh and scripts/sim_env.sh.
 - **P1 verified on Windows Orca** · Official scripted controller. Saved Win32 Electron screenshots in `outputs/coord/orca-shot{,2,3}.jpg`, server log in `outputs/coord/first.log`, NVENC video in `outputs/coord/state-machine-seed73.mp4`. Camera delivery via loopback HTTP through the Orca/SSH connection. No raw WebRTC listener. Three completed attempts met the public position test, then the preview stopped during attempt four to start recording. No ACT score inferred.
 - **P2 verified** · Seven of eight demonstrations, both poses covered 2/16 grids each, 10-step GPU ACT reload and two official 20-second timeouts. Comparison, videos and logs archived. See outputs/p2/compare/report.md. Windows ACT evidence at outputs/coord/orca-shot-act.jpg.
-- **P3 in progress** · E1 saved 50/72 attempts and scored 3/32, with 2/3 inside pose coverage and 1/29 outside. E2 added 50/76 random attempts and E3 added 50/132 targeted attempts to the same prefix. Both cover 13/16 blue and 15/16 pink cells but differ in cell membership and joint coverage. E2 reached 6/32 (4/26 inside and 2/6 outside). E3 reached 15/32 (13/27 and 2/5). E4 queried E3 every 25 actions and scored 9/32 (8/27 and 1/5). The first four fits passed their 20,000-step reloads. E5 saved 100/292 attempts with 100 different pairs of cells and reached 7/32 on development (6/22 and 1/10). E6 is testing the same weights at a 25-action interval. It passed all nine lighting cells but missed three blue and one pink cell. This triggered the E7/E8 additions. Whole-grid expert probes produced 19/32 original and 17/32 delayed terminal hits. E5 therefore keeps the original timing. No probes enter training or policy scoring. Seed 95173 remains reserved.
+- **P3 in progress** · Four independent 20,000-step fits have passed the reload checks. E5's three blue and one pink pose violations triggered the E7/E8 additions. GPU 0 is collecting 50 E7 control episodes using E5's development grid. Both additions use seed 1107. The timing tests are excluded from all fits and scores. Seed 95173 remains reserved for 100 final trials per configuration.
 - **P4 in progress** · English report requires seven ordered sections and at most 15 pages including appendices and references. Preserve official visualizer evidence, training curves, coverage and violations, per-trial results, screenshots, before/after comparisons and limitations. Leave group ID, contributions, institution-specific requirements and public links pending. ZIP root must contain report.pdf and only if required video.mp4.
+
+## Development outcomes
+
+The same 32 starting configurations use seed 4107 and eight slots. In and out refer to each training set's own VB-POSE coverage. The [trial viewer](http://127.0.0.1:8765/trials#dev) can also compare both policies on the same subset. The grouped rates include Wilson intervals in the viewer.
+
+| ID | Training data | Actions per query | Overall | Inside | Outside |
+| --- | --- | ---: | ---: | ---: | ---: |
+| E1 | 50 original, 72 attempts | 100 | 3/32 | 2/3 | 1/29 |
+| E2 | E1 plus 50 random, 76 extra attempts | 100 | 6/32 | 4/26 | 2/6 |
+| E3 | E1 plus 50 targeted, 132 extra attempts | 100 | 15/32 | 13/27 | 2/5 |
+| E4 | E3 weights | 25 | 9/32 | 8/27 | 1/5 |
+| E5 | 100 broad starts, 292 attempts | 100 | 7/32 | 6/22 | 1/10 |
+| E6 | E5 weights | 25 | 9/32 | 6/22 | 3/10 |
+
+E2, E3 and E5 each cover 13/16 blue and 15/16 pink cells. They differ in cell membership, density and joint coverage. E5 contains 100 different cell pairs and satisfies the nine lighting requirements. The whole-grid script probe produced 19/32 terminal hits for the original schedule and 17/32 for the delay, so E5 used the original timing. E8 restricts the delay to under-covered blue positions.
 
 ## Access and remaining decisions
 
