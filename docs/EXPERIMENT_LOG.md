@@ -163,3 +163,12 @@ After inspecting the E1 development traces we added the descriptive check in [th
 The [extension](PROTOCOL.md#independent-extension--during-e3-collection-before-e2-development) was fixed at ac09688 during E3 collection, after 19 of 60 slots had been accepted. The far two blue cells still had zero accepted of 20. The staged sampler replayed all 76 E2 proposals within 0.00144 mm per axis and the first 60 E3 proposals within 0.00142 mm. The synthetic all-pass check for seed 1105 produced 100 distinct pairs in 100 slots. This is a sampler test only. The real collection will have rejected attempts and settling motion.
 
 We used `report.acquisition.audit_acquisition` to verify the first 100 distinct demonstration fingerprints and the E1 prefix of E2. Replaying the generator's RectLight draws, including RGB and discarded attempts, reproduced every saved intensity and color temperature value exactly at float32 precision. All 59,500 frame annotations matched. This check applies to every collection before model selection. It checks logged factors, not the photometric accuracy of rendered images.
+
+### Integrated checks and Windows report access · 17:55–17:57
+
+At bd35853 the integrated suite passed 285 tests in 105.87 s with four torchvision video-API deprecation warnings. See `outputs/coord/suite7.log`. Six further isolated tests checked the reserved-split launcher against mismatched identities, horizons, weights and development logs with a fake simulator. No reserved episode ran. D completed native follow-up task `task_c726b1f84539`, dependent on the camera viewer, in commit e2ae33b. The coordinator integrated the four files at 0847555 and reran 35 browser-service and artifact tests with warnings as errors. The separate local Chrome fixture also passed. Logs `outputs/coord/d-report-test.log` and `outputs/coord/d-final-viewer-fixtures.log`. The Windows service exposes fixed read-only routes for the checked draft after the preview manifest is staged. A pending page does not count as final report acceptance.
+
+```bash
+env CUDA_VISIBLE_DEVICES='' bash scripts/cup_pipeline/general.sh python -m pytest -W error -q tests/test_cup_view.py tests/test_cup_view_report.py tests/test_cup_preview.py
+node tests/cup_view_trials.mjs "$HOME/.local/share/phyai-tools/bin/ffmpeg" /usr/bin/google-chrome
+```
