@@ -339,3 +339,41 @@ done
 ```
 
 The original schedule ran 19:15:16–19:18:42 (206 s). It retained six of 20 attempts, with 13 rejected and one unused. The other schedule ran 19:18:46–19:21:20 (154 s). It retained six of 12 attempts, with five rejected and one unused. The first 12 proposals matched in both runs. Terminal hits rose from 0/4 to 2/4 on the affected blue starts and stayed at 5/8 elsewhere. The end times include shutdown. Both processes warned about one semaphore during exit. The files were complete. Both datasets passed the 12 boundary samples, camera decoding and 3,570 lighting checks each. All 32 attempted slots matched the phase schedule over all 600 control steps, with no first-recorded cell changes. See `outputs/runs/check_{standard,delayed}/{collection.json,recovery.jsonl,audit.jsonl}`. This check supports using the prescribed comparison with E5's grid and seed 1107. It does not estimate ACT performance.
+
+### E5 fit complete · 19:42:05
+
+Training at c01fad5 used the 100-episode E5 collection and the original 20,000 updates. Validation, cache, training and reload took 38 min 44 s from 19:03:21. The training wrapper alone took 2,302 s from 19:03:43. Peak allocated CUDA memory reached 7,358,375,936 bytes. The final 500-update means at steps 5,000, 10,000, 15,000 and 20,000 were 0.200886, 0.088285, 0.060774 and 0.049984. All four checks found 234 finite tensors. The verified final model in `outputs/train/e5/lerobot/checkpoints/020000/pretrained_model` has SHA-256 `cdbf02cce82222b55f0911428d5d739fbd39a961c56f592475d5633d4ccb6627`. Reload passed normalization and an eight-component action. All dataset file hashes still matched. See `outputs/train/e5/{metrics.csv,run.json,reload.json}`, `outputs/study/e5/process.log` and `outputs/coord/e5-*.sha256`.
+
+During training, two single-environment live preview commands passed the transport and video checks. See [streaming validation](STREAMING.md#quick-launcher-validation--20-december-2026). They do not enter the experimental split. After adding the aggregate table downloads the CPU suite passed 350 tests with seven torchvision deprecation warnings in 100.26 s. See `outputs/coord/suite10.log`.
+
+### E5 development · 19:42 start
+
+At 8353640, launch the 32 matched starts at seed 4107, eight slots and horizon 100 with the same public 20 s evaluator. E5 simultaneously changes the distribution of positions and the lighting range. We compare the combined intervention with E3. The follow-up E6 uses identical weights with 25 executed actions.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e5 dev
+```
+
+### E5 development complete · 19:47:28
+
+The simulator ran 19:42:08–19:47:10 (302 s). All 32 official outcomes and strict verdicts matched, with 89 evidence frames and no aborts. E5 reached 7/32 (21.9%, Wilson 95% interval 11.0–38.8%). Inside its pose coverage it reached 6/22 (27.3%, 13.2–48.2%) and outside 1/10 (10.0%, 1.8–40.4%). Blue alone split 7/24 and 0/8. Pink split 6/30 and 1/2. All 32 starts were inside its verified lighting coverage. Lighting beyond coverage is N/A.
+
+Compared with E1, E5 gained seven and lost three placements (+12.5 percentage points, paired range −6.25 to +31.25). Compared with E3, it gained two and lost ten (−25.0 points, −43.75 to −6.25). The same marginal coverage counts hide different cells and trial memberships. Five of 17 observed pairs and two of 15 unseen pairs succeeded. The median distance to the closest complete demonstration was 31.0 mm. A larger number of observed cell pairs alone did not ensure better control.
+
+The first closure occurred at median step 236 with median offset 20.92 mm. The three increasing bands scored 4/5, 3/22 and 0/5. Only nine trials reached sustained clearance. All 25 failures remained uncertain. In 23 cases blue moved laterally without sustained lift. In two it reached horizontal alignment outside the grading height band. Six hits ended at gaps of 60 mm or less. Trial 11 had an 80.0 mm gap, but the initial success alone cannot establish stability.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e1/dev --candidate outputs/study/e5/dev --output outputs/study/pairs/dev/e1-vs-e5
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e3/dev --candidate outputs/study/e5/dev --output outputs/study/pairs/dev/e3-vs-e5
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5
+```
+
+The E7 and E8 reference `outputs/study/e5/dev/regions.csv` has SHA-256 `f7e90f7a168ac35324f05174495c1ae9697f57affefc85f52d7cf592485b0018`. The three under-covered blue cells had 0/0, 0/3 and 0/5 development placements in order of increasing x. The first is N/A. The under-covered pink cell had 1/2. A dry replay of the entire seed-1107 proposal budget reproduced all 288 positions twice, with 32 proposals in each of the three blue gaps and 96 for the pink gap. The minimum separation was 111.58 mm. The actual runs stop after retaining 50 each.
+
+### E6 development · 19:47:32 start
+
+Revision 8353640. The same ACT weights and starting conditions as E5, querying every 25 executed actions. No training or change to the grading rule.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e6 dev e5 25
+```
