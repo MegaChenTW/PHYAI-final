@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 id=$1
 case "$id" in
     e1) count=50;;
-    e2|e3) count=100;;
+    e2|e3|e5) count=100;;
     *) exit 2;;
 esac
 dataset="datasets/local/cup_$id"
