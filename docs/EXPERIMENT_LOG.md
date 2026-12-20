@@ -305,3 +305,37 @@ Revision 7be0061. The same 32 starts, seed 4107, official evaluator and E3 check
 ```bash
 bash scripts/cup_pipeline/evaluate.sh e4 dev e3 25
 ```
+
+### E4 development complete · 19:15:16
+
+The simulator ended at 19:14:56 after 5 min 22 s. ACT used the identical E3 model and configuration files. Only the number of actions executed per inference changed. All 32 official statuses matched the first valid pose or timeout, with 87 evidence frames and no aborted trials. E4 scored 9/32 (28.1%, Wilson 95% interval 15.6–45.4%). It scored 8/27 when both cups were covered (29.6%, 15.9–48.5%) and 1/5 elsewhere (20.0%, 3.6–62.4%). The blue-only counts were identical. Pink split 9/31 and 0/1. Lighting split 0/3 and 9/29.
+
+E4 gained two and lost eight placements relative to E3, a difference of −18.75 percentage points (paired bootstrap range −37.5 to 0.0). It gained nine and lost three versus E1. Median first closure shifted from step 234.5 to 303 while the median offset was similar at 14.6 mm. E4 succeeded in 5/9, 4/12 and 0/11 trials in the three increasing offset bands. Fifteen trials cleared the target for a sustained interval, compared with seventeen in E3. Two failures met the alignment rule. Of the 21 unresolved failures, 16 involved lateral blue motion without sustained lift, four reached horizontal alignment at another height and one had no observed lift. All nine hits ended with measured gaps at or below 60 mm. More frequent inference did not improve this checkpoint on development starts. E3 remains the provisional leader.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e1/dev --candidate outputs/study/e4/dev --output outputs/study/pairs/dev/e1-vs-e4
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e3/dev --candidate outputs/study/e4/dev --output outputs/study/pairs/dev/e3-vs-e4
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4
+```
+
+All 128 clips passed the local HTTP hash and first-frame decoding check. The report preflight read the original comparison and trace files and reproduced all four measured development totals.
+
+### Recovery sampler check · 19:15:16 start
+
+Two small collections at 01fcfae use seed 1106, the E2 development table, four slots and a six-episode target. They check the implementation only. Neither dataset enters training, feedback, selection or evaluation. E5's step 5,000 checkpoint passed all 234 tensor finiteness checks at 19:17:06 (mean loss 0.200886 over the last 500 steps).
+
+```bash
+bash scripts/cup_pipeline/sim.sh live check_standard 1106 40 4 collect local/cup_check_standard 6 recovery outputs/study/e2/dev/regions.csv 0
+bash scripts/cup_pipeline/sim.sh live check_delayed 1106 40 4 collect local/cup_check_delayed 6 recovery outputs/study/e2/dev/regions.csv 15
+for arm in standard delayed; do
+    delay=0
+    if [[ $arm == delayed ]]; then delay=15; fi
+    run=outputs/runs/check_$arm
+    data=datasets/local/cup_check_$arm
+    bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py "$run" "$data" --recovery
+    bash scripts/cup_pipeline/general.sh python -m report.recovery "$run" outputs/study/e2/dev/regions.csv "$delay" --seed 1106 --target 6 --limit 40
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_merge check --dataset "$data"
+done
+```
+
+The original schedule ran 19:15:16–19:18:42 (206 s). It retained six of 20 attempts, with 13 rejected and one unused. The other schedule ran 19:18:46–19:21:20 (154 s). It retained six of 12 attempts, with five rejected and one unused. The first 12 proposals matched in both runs. Terminal hits rose from 0/4 to 2/4 on the affected blue starts and stayed at 5/8 elsewhere. The end times include shutdown. Both processes warned about one semaphore during exit. The files were complete. Both datasets passed the 12 boundary samples, camera decoding and 3,570 lighting checks each. All 32 attempted slots matched the phase schedule over all 600 control steps, with no first-recorded cell changes. See `outputs/runs/check_{standard,delayed}/{collection.json,recovery.jsonl,audit.jsonl}`. This check supports using the prescribed comparison with E5's grid and seed 1107. It does not estimate ACT performance.
