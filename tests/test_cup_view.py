@@ -212,3 +212,34 @@ def test_bad_paths_do_not_leak_descriptors(tmp_path, server):
     # Linux closes both descriptors even when opening a directory fails.
     descriptors = Path("/proc/self/fd")
     assert not any(fd.resolve() in (path, label) for fd in descriptors.iterdir())
+
+
+def test_explicit_recording_slots_are_separate_from_live(viewer):
+    address, path = viewer
+    saved = path.with_name("rec-scripted.mp4")
+    label = saved.with_suffix(".txt")
+    body = b"\x00\x00\x00\x18ftypisom" + bytes(120)
+    saved.write_bytes(body)
+    with get(address, "/recordings.json") as response:
+        assert json.load(response) == {}
+    label.write_text("State machine | seed 73\n")
+    with get(address, "/recordings") as response:
+        assert b"Recorded" in response.read()
+    with get(address, "/recordings.json") as response:
+        assert json.load(response) == {"scripted": "State machine | seed 73"}
+    with get(address, "/recordings/scripted.mp4") as response:
+        assert response.getheader("Content-Type") == "video/mp4"
+        assert response.read() == body
+    assert status(address)["state"] == "waiting"
+    for key in ("../scripted", "private", "%2fscripted", "", "scripted.mp4"):
+        with get(address, "/recordings/" + key + ".mp4") as response:
+            assert response.status == 404
+    link = path.with_name("rec-failure.mp4")
+    link.with_suffix(".txt").write_text("Saved")
+    link.symlink_to(saved)
+    with get(address, "/recordings/failure.mp4") as response:
+        assert response.status == 404
+    saved.write_bytes(b"invalid video data")
+    with get(address, "/recordings/scripted.mp4") as response:
+        assert response.status == 404
+    assert status(address)["state"] == "waiting"

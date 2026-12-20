@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cup stacking · Saved trials</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #10151c; color: #f0f4fa; font: 16px system-ui, sans-serif; }
+  main { width: min(100%, 1440px); margin: auto; padding: 1.25rem; }
+  header, nav { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; }
+  header { justify-content: space-between; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  a, a:visited { color: #8aceff; text-underline-offset: .2em; }
+  button { border: 1px solid #516070; color: #bdcbdc; font: inherit; cursor: pointer;
+           border-radius: .4rem; background: #171e28; padding: .5rem .9rem; }
+  button[aria-pressed=true] { background: #dceeff; color: #0d1c2e; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #8aceff; outline-offset: 3px; }
+  nav { margin: 1.5rem 0 .75rem; }
+  video { width: 100%; max-height: calc(100vh - 15rem); aspect-ratio: 8/3; background: #080b10; border-radius: .5rem; }
+  #caption { color: #d1deef; min-height: 1.5em; }
+  footer { font-size: .875rem; color: #9baec5; text-align: center; margin-top: .75rem; }
+  #state { color: #f5c66a; font-weight: 600; font-size: .9rem; }
+</style>
+<main>
+  <header>
+    <h1>Cup stacking · Saved trials</h1>
+    <span id="state">Recorded</span>
+    <a href="/">Return to live cameras</a>
+  </header>
+  <nav aria-label="Saved trials"></nav>
+  <p id="caption" role="status">Looking for available recordings…</p>
+  <video muted playsinline controls aria-describedby="caption"></video>
+  <footer>Front camera on the left &middot; Wrist camera on the right &middot; Playback follows simulation time</footer>
+</main>
+<script>
+  const nav = document.querySelector('nav');
+  const caption = document.querySelector('#caption');
+  const player = document.querySelector('video');
+  const titles = {scripted: 'State machine', smoke: 'ACT smoke test', baseline: 'ACT baseline',
+                  selected: 'Selected ACT', failure: 'Failure analysis'};
+  let videoURL = '', loading = null;
+  async function select(slot, label) {
+    if (loading) loading.abort();
+    const request = loading = new AbortController();
+    for (const button of nav.children) button.setAttribute('aria-pressed', button.value === slot);
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    if (videoURL) URL.revokeObjectURL(videoURL);
+    caption.textContent = 'Loading ' + label;
+    try {
+      const result = await fetch('/recordings/' + slot + '.mp4', {signal: request.signal});
+      if (!result.ok) throw Error();
+      const movie = await result.blob();
+      if (request !== loading) return;
+      videoURL = URL.createObjectURL(movie);
+      player.src = videoURL;
+      caption.textContent = label;
+      history.replaceState(null, '', '#' + slot);
+      player.play().catch(() => {});
+    } catch (err) {
+      if (err.name !== 'AbortError') caption.textContent = 'Recording unavailable. Try another trial or reload the page.';
+    }
+  }
+  player.onerror = () => {
+    if (player.hasAttribute('src')) caption.textContent = 'This browser could not play the recording. Open the viewer in Edge or Chrome.';
+  };
+  async function init() {
+    try {
+      const result = await fetch('/recordings.json');
+      if (!result.ok) throw Error();
+      const labels = await result.json();
+      for (const [slot, label] of Object.entries(labels)) {
+        if (!Object.hasOwn(titles, slot)) continue;
+        const button = document.createElement('button');
+        button.textContent = titles[slot];
+        button.value = slot;
+        button.onclick = () => select(slot, label);
+        nav.append(button);
+      }
+      if (!nav.children.length) {
+        caption.textContent = 'No saved trials are available yet.';
+        return;
+      }
+      const chosen = Array.from(nav.children).find(b => b.value === location.hash.slice(1));
+      (chosen || nav.firstElementChild).click();
+    } catch {
+      caption.textContent = 'Could not load the list of recordings. Check the SSH tunnel and reload the page.';
+    }
+  }
+  init();
+</script>
+</html>

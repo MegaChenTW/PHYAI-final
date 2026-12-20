@@ -19,6 +19,7 @@
   p, footer { color: #bdcbdc; text-align: center; }
   p { padding: 1rem; }
   footer { font-size: .875rem; }
+  a { color: #8aceff; text-underline-offset: .2em; }
 </style>
 <main>
   <header>
@@ -30,7 +31,8 @@
     <img hidden alt="Cup stacking camera feed">
     <p id="message">Waiting for the camera. Enable JavaScript for live updates.</p>
   </section>
-  <footer>Read-only camera &middot; <span id="age">Checking for frames</span></footer>
+  <footer>Read-only camera &middot; <span id="age">Checking for frames</span>
+    &nbsp; &nbsp; <a href="/recordings">Watch saved trials</a></footer>
 </main>
 <script>
   const camera = document.querySelector('img');

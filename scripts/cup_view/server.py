@@ -14,6 +14,9 @@ PORT = 8765
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "outputs/live/current.jpg"
 MAX_BYTES = 8 * 1024 * 1024
 PAGE = Path(__file__).with_name("index.html").read_bytes()
+RECORDINGS = Path(__file__).with_name("recordings.html").read_bytes()
+SLOTS = ("scripted", "smoke", "baseline", "selected", "failure")
+MAX_VIDEO = 24 * 1024 * 1024
 
 
 def live_path() -> Path:
@@ -42,16 +45,43 @@ class ViewerServer(ThreadingHTTPServer):
 
     def controller(self) -> str:
         # The optional sidecar is a short, plain-text label from the producer.
+        return self.label(self.path.with_suffix(".txt"))
+
+    @staticmethod
+    def label(path):
         try:
-            with open(
-                self.path.with_suffix(".txt"), "rb", opener=open_local_file
-            ) as source:
+            with open(path, "rb", opener=open_local_file) as source:
                 if stat.S_ISREG(os.fstat(source.fileno()).st_mode):
                     line = source.readline(512)
                     return line.decode("utf-8", errors="replace").strip()
         except (OSError, ValueError):
             pass
         return ""
+
+    def recording(self, slot, *, read=False):
+        if slot not in SLOTS:
+            return None
+        path = self.path.with_name("rec-" + slot + ".mp4")
+        label = self.label(path.with_suffix(".txt"))
+        if not label:
+            return None
+        try:
+            with open(path, "rb", opener=open_local_file) as source:
+                info = os.fstat(source.fileno())
+                if (
+                    not stat.S_ISREG(info.st_mode)
+                    or not 12 <= info.st_size <= MAX_VIDEO
+                ):
+                    return None
+                if source.read(12)[4:8] != b"ftyp":
+                    return None
+                if not read:
+                    return label
+                source.seek(0)
+                data = source.read(info.st_size + 1)
+                return data if len(data) == info.st_size else None
+        except (OSError, ValueError):
+            return None
 
     def frame(self, previous: Frame | None = None) -> Frame:
         # An atomic replacement may happen between any two calls. Check the
@@ -129,6 +159,24 @@ class ViewerHandler(BaseHTTPRequestHandler):
         route = self.path.partition("?")[0]
         if route == "/":
             self.reply(200, "text/html; charset=utf-8", PAGE)
+            return
+        if route == "/recordings":
+            self.reply(200, "text/html; charset=utf-8", RECORDINGS)
+            return
+        if route == "/recordings.json":
+            slots = {
+                slot: label
+                for slot in SLOTS
+                if (label := self.server.recording(slot)) is not None
+            }
+            self.reply(200, "application/json", json.dumps(slots).encode())
+            return
+        if route.startswith("/recordings/") and route.endswith(".mp4"):
+            data = self.server.recording(route[len("/recordings/") : -4], read=True)
+            if data is None:
+                self.send_error(404)
+            else:
+                self.reply(200, "video/mp4", data)
             return
         if route not in ("/status.json", "/current.jpg", "/stream.mjpg"):
             self.send_error(404)

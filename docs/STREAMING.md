@@ -207,3 +207,9 @@ after a server restart. PowerShell 7.4.20 on Linux exercised both launcher
 routes with a mock `ssh.exe`, including a dropped tunnel and Ctrl+C cleanup.
 These checks leave the integrated Windows viewer, Windows OpenSSH login,
 native WebRTC media and real simulator behavior for end-to-end acceptance.
+
+## Integrated acceptance on lab-6000 and Windows
+
+The coordinator subsequently verified both official entry points on Windows in the connected Orca browser. The server binds only to loopback and the renderer remains headless. Consecutive frames show the scene, robot, both cups and moving wrist. The state machine reached the task geometry. The 10-step ACT smoke checkpoint timed out on both trials. Windows screenshots are under `outputs/coord/orca-shot*.jpg` and a 10-second, 300-frame NVENC clip is under `outputs/coord/state-machine-seed73.mp4`. Closing the client leaves the detached producer and server running. Restarting the viewer alone during E1 restored the camera without interrupting collection. Windows OpenSSH outside Orca, an actual VPN route and the native WebRTC client remain unverified.
+
+A separate [saved-trials page](http://127.0.0.1:8765/recordings) plays short, labeled recordings. The Win32 browser decoded both H.264 examples at 1280 × 480, with 10 and 20 seconds of simulation time. The player reports "Recorded" even while the live camera is disconnected. Files are optional and local. Only named recordings with matching captions are served from the same directory as current.jpg. No directory listing, upload or simulator control is provided.

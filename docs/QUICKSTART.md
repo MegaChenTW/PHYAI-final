@@ -12,6 +12,8 @@ ssh.exe -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L 127.0.0.1:8
 
 Without the alias, replace the final argument with `-p 728 shuzen001@140.117.73.162`. Only use the trusted lab SSH host. For an occupied local port, change just the first 8765 to 18765 and browse the corresponding port. As a camera-only alternative, copy the [launcher](../scripts/cup_view/watch.ps1) to Windows and run `.\watch.ps1` or `.\watch.ps1 -Direct`. Stop the tunnel with Ctrl+C. Reconnect using the same command. The SSH client and the simulator have separate lifetimes.
 
+The [recordings page](http://127.0.0.1:8765/recordings) replays saved trials even after the simulator stops. Use **Return to live cameras** to switch back.
+
 **Live** means the simulator is producing frames. Watch the controller label. The two images are the fixed front and moving wrist views. During dataset video encoding the simulation can pause for tens of seconds. A stale indicator will clear when the next round begins. Batch mode has no camera stream. There is no public viewer, remote robot control or direct WebRTC client login. Never forward to 0.0.0.0.
 
 ## Remote Linux · initialize only what is missing
