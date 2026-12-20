@@ -92,3 +92,30 @@ def test_hard_cells_still_get_proposals_without_taking_every_slot(tmp_path):
     for k in ORIGINS:
         assert s.counts[k, hard[k]] == 0
         assert sum(s.counts[k, ij] for ij in CELLS) == 3 * 15 + 48
+
+
+@pytest.mark.parametrize("use_grid", [False, True])
+def test_replay_sampling_is_sensitive_to_logged_outcomes(tmp_path, use_grid):
+    from scripts.cup_pipeline.collection_evidence import replay_positions
+
+    grid = feedback(tmp_path / "feedback.csv") if use_grid else None
+    s = CupSampler(123, grid)
+    header = {"seed": 123, "num_envs": 4}
+    resets, steps, results = {}, {}, {}
+    for start in range(0, 32, 4):
+        for i, pair in enumerate(s.batch(4), start=start):
+            row = {name[:4] + "_xyz": [*xy, 1.0] for name, xy in pair.items()}
+            resets[i] = row
+            steps[i] = row
+            results[i] = {"status": "failed" if i % 3 == 1 else "succeeded"}
+            if grid and results[i]["status"] == "succeeded":
+                s.accept(pair)
+    check = replay_positions(header, resets, steps, results, grid)
+    assert check["replayed"] == 32 and check["max_axis_error_m"] == 0
+    if use_grid:
+        changed = {i: {"status": "failed"} for i in results}
+        with pytest.raises(ValueError, match="disagrees"):
+            replay_positions(header, resets, steps, changed, grid)
+    resets[8]["blue_xyz"][0] -= 0.001
+    with pytest.raises(ValueError, match="disagrees"):
+        replay_positions(header, resets, steps, results, grid)

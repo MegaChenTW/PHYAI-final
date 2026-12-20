@@ -20,7 +20,7 @@ sys.path.insert(
     0,
     str(Path(__file__).resolve().parents[2] / "packages/simulator/src/simulator/utils"),
 )
-from cup_sampling import cell, ORIGINS  # noqa: E402
+from cup_sampling import cell, CupSampler, ORIGINS  # noqa: E402
 
 
 def attempt_poses(audit):
@@ -54,7 +54,30 @@ def xyz(row, name):
     return np.asarray(row[name.split("_")[0] + "_xyz"])
 
 
-def measure(run, dataset):
+def replay_positions(header, reset, first, results, feedback=None):
+    sampler = CupSampler(header["seed"], feedback)
+    envs = header["num_envs"]
+    if len(reset) % envs or not reset:
+        raise ValueError("Incomplete reset batch")
+    errors = []
+    for start in range(0, len(reset), envs):
+        batch = sampler.batch(envs)
+        for i, proposed in enumerate(batch, start=start):
+            for name, location in proposed.items():
+                observed = xyz(reset[i], name)[:2]
+                errors.append(float(np.max(np.abs(observed - location))))
+            if feedback and results[i]["status"] == "succeeded":
+                sampler.accept({name: xyz(first[i], name)[:2] for name in ORIGINS})
+    if not np.isfinite(errors).all() or max(errors) > 2e-5:
+        raise ValueError("Reset sampler disagrees with the logged initial positions")
+    return {
+        "profile": "targeted" if feedback else "random",
+        "replayed": len(reset),
+        "max_axis_error_m": max(errors),
+    }
+
+
+def measure(run, dataset, *, replay=False, feedback=None):
     header, reset, first, results = attempt_poses(run / "audit.jsonl")
     attempts = list(csv.DictReader((run / "attempts.csv").read_text().splitlines()))
     if len(attempts) != len(results):
@@ -152,6 +175,8 @@ def measure(run, dataset):
             for name, d in drift.items()
         },
     }
+    if replay or feedback:
+        stats["sampling"] = replay_positions(header, reset, first, results, feedback)
     return stats, starts
 
 
@@ -159,8 +184,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
     parser.add_argument("dataset", type=Path)
+    parser.add_argument(
+        "--replay", action="store_true", help="Check wider random resets from seed"
+    )
+    parser.add_argument(
+        "--feedback",
+        type=Path,
+        help="Replay targeted resets with the archived E1 development grid",
+    )
     args = parser.parse_args()
-    summary, starts = measure(args.run, args.dataset)
+    summary, starts = measure(
+        args.run, args.dataset, replay=args.replay, feedback=args.feedback
+    )
     body = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     print(body, end="")
     with (args.run / "starts.csv").open("x", newline="") as f:
