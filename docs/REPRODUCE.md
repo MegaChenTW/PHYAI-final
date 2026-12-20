@@ -18,6 +18,22 @@ bash scripts/cup_pipeline/general.sh python -m pytest -q tests scripts/cup_act s
 
 The general wrapper exposes FFmpeg 7 libraries already shipped in PyAV under the major-version filenames TorchCodec expects, only for the invoked process. The simulator uses the NVIDIA Vulkan ICD. Monitor disk, GPU, completed episodes, loss and measured outcomes with `python3 scripts/cup_pipeline/monitor.py`. [Quick start](QUICKSTART.md) covers the viewer, disconnection, restart, TensorBoard and tmux.
 
+## Course specification and implementation choices
+
+The 23-page English course brief supplied as `Course_Project_Robot_Learning_from_Evaluation_Feedback.pdf` is the source for the Entry requirements. The project brief selects Cup Stacking and ACT. The precise implementation is pinned to the supplied repository and installed packages.
+
+| Subject | Course specification | Decision and evidence |
+| --- | --- | --- |
+| Task and endpoint | Sections 3.5 and 5.7 specify the public evaluation and a 20-second limit. | `eval/cup_stacking_eval.py` matches the stated 2 cm axis tolerances and 8–10 cm height interval. Its SHA-256 is unchanged. Use a positive trial count. |
+| Training environment | Sections 5.1 and 5.6 normally use the general environment for training. | On this host PyTorch 2.7.0+cu126 reports no kernel image for sm_120. The existing cu128 build passed convolution, matrix multiplication and backward on the same GPU. See `outputs/coord/handoffs/check_gpu.venv{,-sim}.log`. ACT uses this build without launching Kit. Verification stays on the CPU. |
+| Demonstration quality | Section 5.4 permits changes to collection. The supplied state machine checks only horizontal offsets under 5 cm. | Save formal episodes only when the script accepts them and they also satisfy all three public geometric constraints at the end. The grader still accepts the first qualifying step. |
+| Actions | Section 5.7 defines seven absolute arm targets in radians and a binary gripper. | The shared template comment only mentions positive/negative. Isaac Lab closes for values below zero and opens otherwise. The recorded command takes values −1 and +1. State entries are seven arm angles followed by two finger positions in metres. |
+| Visualization | Section 5.4.5 recommends the hosted LeRobot dataset visualizer. | Public posting is pending. Use the official local LeRobot visualizer with PyAV, record to Rerun and extract the two original camera streams and synchronized signals. |
+| Evaluation factors | The public file samples a wider pose range, lighting range and different descriptions. | Hold the training light range and description weights constant across the main study. ACT ignores text. V-AUG is a separate diagnostic. The two marginal pose grids define the primary inside/outside groups. |
+| Publication | Sections 6 and 7 require public artifact links, contributions and a flat archive. | Retain local hashes and mark public versions and team data TODO. No login, publication, remote push, submission or claim about private leaderboard performance. |
+
+The 50/100/100 episode budgets, exact 20,000 steps, 32 development trials and 100 held-out trials are experimental choices. The course fixes the task, contract, success test and reporting requirements. See [protocol](PROTOCOL.md).
+
 ## Smoke test
 
 Use new IDs on a nonempty machine. The original first preview and P2 used a temporary camera reader, now replaced by the integrated live hook. Seeds and control settings below match the experiment.
