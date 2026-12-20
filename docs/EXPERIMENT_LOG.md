@@ -259,3 +259,25 @@ Worker D completed `task_c77e454e546a` at e0c2162, integrated as 0f75164. The co
 ### E3 checkpoint verified · 18:44:38
 
 The E3 training wrapper started at 18:09:07 and finished at 18:44:37, 35 min 30 s including cache and reload. The full validation and training session ran from 18:08:43 to 18:44:38. Revision 4516f78, 100 episodes and 59,500 frames, 320,000 training windows and 5.378 equivalent passes. All 100 gripper command sequences contained a close and reopen. Peak allocated device memory was 7,358,375,936 bytes. The last 50 updates averaged 0.050877 loss and the last 500 averaged 0.051167. All 234 tensors were finite, the reloaded policy passed normalization and predicted a finite 1 × 8 action. The post-fit source checksums matched. The weights at `outputs/train/e3/lerobot/checkpoints/020000/pretrained_model` have SHA-256 `ec3cb47f2e6c195c12b5f7e419ba8abf20c6ae6dcc9e113fdb244279c47d1b52`. The final loss provides no policy score. The next step uses the fixed development seed and the same weights at both horizons.
+
+### E5 collection and activation of the second comparison · 19:03:02
+
+At revision 18c45cd, E5 ran for 48 min 32 s (18:14:30–19:03:02). Of 292 scripted attempts, 191 failed the script, one passed after the quota and 100 entered the dataset. The stricter pose criterion held at some point in 114 attempts. Thirteen of those lost it before the final step. The distal blue cells (0,3) and (1,3) produced one retained demonstration in 50 attempts, including failures. The last attempt was followed by the same interpreter shutdown semaphore warning as earlier collections. All saved episode and file checks passed.
+
+```bash
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/e5 datasets/local/cup_e5 --balanced
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/e5/audit.jsonl --out-dir outputs/diagnostics/e5
+```
+
+All 292 proposals matched the sampler within 0.00143 mm per axis. The minimum initial separation was 110.31 mm. No accepted episode changed a cell during settling. All 100 first-recorded cell pairs were different, compared with 57 for E2 and 53 for E3. The distribution is still uneven because rejected attempts never enter training. We verified every saved light record for all 250 distinct training trajectories collected so far. All 59,500 E5 samples matched the seeded broad lighting settings.
+
+The three blue gaps were (0,3) with zero demonstrations, (1,3) with one and (2,3) with one. Pink cell (3,2) contained one demonstration. This triggered the predeclared second comparison. The sampler and paired timing checks were prepared in isolation while E5 was running. The staged sampler replayed all three additional collections before integration at c01fad5. The extra fits are E7 and E8. Their sampling reference will be E5 development. The held-out seed remains closed.
+
+### E3 development and E5 fit · 19:03:21
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e3 dev
+bash scripts/cup_pipeline/fit.sh e5
+```
+
+At c01fad5, GPU 0 began the 32 matched trials with E3 at horizon 100, seed 4107, eight slots and the public 20 s evaluator. GPU 1 began the original training protocol for E5. The data manifest SHA-256 is `477618653a9c9da7c8078a7dc4462c738a1e0b3aca1a980a9175637bb4e784bf`. The store verified 13/16 blue cells, 15/16 pink cells, four pose violations, no warnings and 9/9 lighting cells (8–15 episodes per cell). The lighting requirement passed for the first time. The maximum absolute horizontal offsets at the final recorded step were 16.56 and 15.75 mm. Vertical differences ranged from 91.60 to 92.59 mm. Every episode had a close and reopen command. See `outputs/study/e5/{verify,lighting,quality.csv,local_cup_e5_episode_99.rrd}`.
