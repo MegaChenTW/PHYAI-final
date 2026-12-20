@@ -511,3 +511,44 @@ bash scripts/cup_pipeline/repeat.sh e1 e2 e3 e4 e5 e6
 The audit reread 203 evidence files. Of 56 verdicts, 49 were unchanged. Six changes occurred even in runs with no reported frame discard. Equivalent initial logged factors therefore do not guarantee identical outcomes. The original and repeated settings differ only in trial count and the staging directory for the checkpoint copy. Earlier manifests omit the scene-factor source. Both original revisions gave the same SHA-256 for this file as the later ones. The changed parts of the shell launcher applied only to collection and to listing additional files in the manifest.
 
 The E8 image cache matched PyAV at 0, 594, 44625, 88655 and 89249 before the optimizer started at 20:54:01. All 234 tensors passed the finiteness check at each of the first three checkpoints. Mean losses over the previous 500 steps were 0.200103, 0.089451 and 0.061372. The integrated CPU suite passed 353 tests in 112.87 s with seven torchvision warnings, see `outputs/coord/suite11.log`. A separate three-way test covered agreement, both directions of change, and rejection of invalid or unmatched trials.
+
+### E8 fit complete and final development run · 21:27
+
+The verification and fit for E8 took 34 min 49 s in total, ending at 21:26:57. The fit wrapper took 2,065 s including reload. The trainer reported 2,059.9 s and 7,357,364,224 peak allocated bytes. All 234 tensors were finite in each of the four checkpoints. The 20,000-step checkpoint had a trailing 500-step mean loss of 0.051276. Reload validated normalization and a finite 1 × 8 prediction on GPU 1. The model file at `outputs/train/e8/lerobot/checkpoints/020000/pretrained_model/model.safetensors` has SHA-256 `5bbb8e629beb8e9fe9782ac140ec981ea783c06f4b45428e513ea94f8a375f11`. All source files matched the fixed manifest.
+
+At 21:27:01, revision d65e42b, E8 development started with seed 4107, eight slots and 100 executed actions per query on GPU 0. At 21:28:58 the Windows browser displayed E8 live with both the external camera and the wrist camera. See `outputs/coord/win-e8-development.jpg`.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e8 dev
+```
+
+### E8 development complete · 21:32:14
+
+All 32 official verdicts matched the recorded statuses and the first simultaneous geometry check. The simulator finished at 21:31:55 (294 s). E8 had 14 hits (43.8%, 95% Wilson interval 28.2–60.7%). All 32 initial conditions fell inside both pose grids and lighting coverage. Every outside rate is undefined. The training set has 129 cell pairs. E8 achieved 10/22 for familiar pairs and 4/10 for unseen pairs. The median distance to one complete demonstration was 28.03 mm.
+
+Relative to E1, E8 gained 12 hits and lost one (+34.4 percentage points, paired bootstrap range +15.6 to +53.1). Versus E5 it gained nine and lost two (+21.9, +3.1 to +40.6). On the ten starts outside E5 coverage, E5 achieved one hit and E8 seven. The equal-size comparison with E7 yielded five gains and one loss (+12.5, 0 to +28.1). Only one gain came from E7's three uncovered starts. This limits an explanation based on filling marginal cells alone.
+
+The 32 episodes yielded 5,793 recorded frames and 82 extracted stills. E8 achieved sustained clearance in 22 trials. Of the 18 unclassified failures, ten showed lateral motion without sustained clearance and eight reached horizontal alignment without meeting all three criteria. First closure had medians of 10.38 mm and step 238. The three bands yielded 9/14, 5/13 and 0/5 hits. Twelve hits had gaps of at most 60 mm and two at least 75 mm. The server returned all 256 original development clips with the correct SHA-256 and a decodable 1280 × 480 first frame. Chromium agreed with all 105 matched group summaries.
+
+```bash
+for previous in e1 e5 e7; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/dev --candidate outputs/study/e8/dev --output outputs/study/pairs/dev/$previous-vs-e8
+done
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6 e7 e8
+```
+
+See `outputs/runs/e8_dev/{rollout.jsonl,audit.jsonl,console.log,clips}`, `outputs/study/e8/{dev,dev_lighting,dev_trace,dev_proximity}`, `outputs/coord/e8-dev-closing.json` and `outputs/study/pairs/dev/`. Results remain separate from previews and repeats.
+
+### Development selection · 21:34:07, 20 December 2026
+
+Revision d65e42b. The last separate diagnostic used the first eight E8 starts at 21:31:58–21:33:31. Both launches produced 3/8 and agreed on every outcome. Both showed no discard messages. The comparisons covered 1,515 shared video frames. The full audit of eight configurations used 232 evidence files. Fifty-seven of 64 verdicts agreed, with three gains and four losses. The shared starts number only eight. No repeat supplied any ranking input.
+
+```bash
+bash scripts/cup_pipeline/repeat.sh e8
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 bash scripts/cup_pipeline/general.sh python report/selection.py freeze >outputs/coord/freeze.log 2>&1
+sha256sum report/design.json
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6 e7 e8
+python3 -m scripts.cup_pipeline.watch act --check
+```
+
+The seal verified 319 distinct demonstrations from 350 accepted recordings, six fits, the development logs and 15 pair archives. In E1–E8 order, the original hit totals were 3, 6, 15, 9, 7, 9, 10 and 14, each out of 32. E3 won by one hit over E8. Its 100-action queries, 20,000-step checkpoint and full model hash `ec3cb47f2e6c195c12b5f7e419ba8abf20c6ae6dcc9e113fdb244279c47d1b52` are fixed. The selection file `report/design.json` has SHA-256 `49f6aaa828bf9a42b692113b4fc85ba541649195546adaecc44cf9c52a4a2221`. The viewer index and default preview command both selected E3. No reserved-seed run directory existed at this point. All eight configurations enter the reserved split exactly once.

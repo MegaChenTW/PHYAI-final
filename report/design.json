@@ -1,0 +1,223 @@
+{
+  "collections": {
+    "e1": "e1",
+    "random": "add_random",
+    "target": "add_target",
+    "balanced": "e5",
+    "standard": "add_standard",
+    "delayed": "add_delayed"
+  },
+  "models": {
+    "e1": "E1 original",
+    "e2": "E2 random",
+    "e3": "E3 targeted",
+    "e5": "E5 balanced",
+    "e7": "E7 control",
+    "e8": "E8 delayed"
+  },
+  "trials": {
+    "e1": {
+      "short": "E1 original",
+      "model": "e1",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e2": {
+      "short": "E2 random",
+      "model": "e2",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e3": {
+      "short": "E3 targeted",
+      "model": "e3",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e4": {
+      "short": "E4 shorter",
+      "model": "e3",
+      "horizon": 25,
+      "heldout": true
+    },
+    "e5": {
+      "short": "E5 balanced",
+      "model": "e5",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e6": {
+      "short": "E6 shorter",
+      "model": "e5",
+      "horizon": 25,
+      "heldout": true
+    },
+    "e7": {
+      "short": "E7 control",
+      "model": "e7",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e8": {
+      "short": "E8 delayed",
+      "model": "e8",
+      "horizon": 100,
+      "heldout": true
+    }
+  },
+  "pairs": {
+    "dev": [
+      [
+        "e1",
+        "e2"
+      ],
+      [
+        "e1",
+        "e3"
+      ],
+      [
+        "e2",
+        "e3"
+      ],
+      [
+        "e3",
+        "e4"
+      ],
+      [
+        "e1",
+        "e4"
+      ],
+      [
+        "e1",
+        "e5"
+      ],
+      [
+        "e1",
+        "e6"
+      ],
+      [
+        "e3",
+        "e5"
+      ],
+      [
+        "e5",
+        "e6"
+      ],
+      [
+        "e4",
+        "e6"
+      ],
+      [
+        "e1",
+        "e7"
+      ],
+      [
+        "e1",
+        "e8"
+      ],
+      [
+        "e5",
+        "e7"
+      ],
+      [
+        "e5",
+        "e8"
+      ],
+      [
+        "e7",
+        "e8"
+      ]
+    ],
+    "final": [
+      [
+        "e1",
+        "e2"
+      ],
+      [
+        "e1",
+        "e3"
+      ],
+      [
+        "e2",
+        "e3"
+      ],
+      [
+        "e3",
+        "e4"
+      ],
+      [
+        "e1",
+        "e4"
+      ],
+      [
+        "e1",
+        "e5"
+      ],
+      [
+        "e1",
+        "e6"
+      ],
+      [
+        "e3",
+        "e5"
+      ],
+      [
+        "e5",
+        "e6"
+      ],
+      [
+        "e4",
+        "e6"
+      ],
+      [
+        "e1",
+        "e7"
+      ],
+      [
+        "e1",
+        "e8"
+      ],
+      [
+        "e5",
+        "e7"
+      ],
+      [
+        "e5",
+        "e8"
+      ],
+      [
+        "e7",
+        "e8"
+      ]
+    ]
+  },
+  "selected": "e3",
+  "development_successes": {
+    "e1": 3,
+    "e2": 6,
+    "e3": 15,
+    "e4": 9,
+    "e5": 7,
+    "e6": 9,
+    "e7": 10,
+    "e8": 14
+  },
+  "development_logs": {
+    "e1": "cd14ace10d59a4fd9f7ea71ba78852d97242059386e584d4abda10adb6f60eb1",
+    "e2": "adb47ae1c75fe34b152d216c8f3fa3da5655788697e2429223bca44c48a173b0",
+    "e3": "b6eb123503b07910f6c0573c83f952184bb390a834b77589e3bb05e3dcada767",
+    "e4": "6fd43622771abd6773f95235e17b89a763b438129fa9f24e57b0d5358069048a",
+    "e5": "5cec150a3749f81919ea8b23fc154b0bfb2c8720bbd345e17c9347409206d886",
+    "e6": "f6db17909cf3ce12fbc9a240b15fa04d421ac7f0ee8e0f7d64e4d8eb4e5d684e",
+    "e7": "447187608dadba308dbf2a627e3c6c16ce02b3035a47fbdfbecc8bc009c0ec52",
+    "e8": "bdb1718bf75e7dac8100587949a37f7e93991cc4c70efcc1c88bb36eb95b9f3e"
+  },
+  "weights": {
+    "e1": "0f137d86e00d309acf050a572a4d0db41ec124624d365c3e67246236a41142d6",
+    "e2": "92c03fcb05097c8e1c407424ceb1fab061ae7be0d95f2c16204fb0397d90d636",
+    "e3": "ec3cb47f2e6c195c12b5f7e419ba8abf20c6ae6dcc9e113fdb244279c47d1b52",
+    "e5": "cdbf02cce82222b55f0911428d5d739fbd39a961c56f592475d5633d4ccb6627",
+    "e7": "a25c6e2a545ae0271c6b4a721d33e42be05ca885c08383127462a8c25acaa31a",
+    "e8": "5bbb8e629beb8e9fe9782ac140ec981ea783c06f4b45428e513ea94f8a375f11"
+  }
+}

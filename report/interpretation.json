@@ -1,3 +1,5 @@
 {
-  "timing_notes": "On 20 new starts from the same two cells (seeds 2211 and 2212), delayed closure gained seven final placements and lost none. Finger gaps reached 10 mm or less in 14 original trials and none after the delay. The 95% Wilson intervals for final placement are 0.9–23.6% and 21.9–61.3%. A shorter retreat leaves less time for a late slip, but peak lifts also improved. These results apply to the two far cells only."
+  "timing_notes": "On 20 new starts from the same two cells (seeds 2211 and 2212), delayed closure gained seven final placements and lost none. Finger gaps reached 10 mm or less in 14 original trials and none after the delay. The 95% Wilson intervals for final placement are 0.9–23.6% and 21.9–61.3%. A shorter retreat leaves less time for a late slip, but peak lifts also improved. These results apply to the two far cells only.",
+  "fit_notes": "Loss fell from over 15 to about 0.05 in all six fits. E1 had the lowest mean over the final 500 steps, yet reached the goal only three times in development.",
+  "selection_notes": "E3 led with 15 hits, one more than E8. We retained E3 at 100 actions per query. The first-batch repeats had no role in this choice."
 }
