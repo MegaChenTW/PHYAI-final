@@ -53,3 +53,70 @@ def test_quota_and_failed_slot(tmp_path):
     }
     with (tmp_path / "attempts.csv").open() as fp:
         assert [r["episode"] for r in csv.DictReader(fp)] == ["", "0", ""]
+
+
+def test_measure_settling_and_identity(tmp_path):
+    import pandas as pd
+    from scripts.cup_pipeline.collection_evidence import measure
+
+    (tmp_path / "data").mkdir()
+    (tmp_path / "meta/episodes").mkdir(parents=True)
+    (tmp_path / "meta/info.json").write_text('{"total_episodes":1}')
+    header = dict(
+        type="header",
+        run_id="run",
+        experiment_id="demo",
+        mode="generate",
+        controller="state_machine",
+        seed=17,
+        num_envs=1,
+    )
+    common = dict(run_id="run", episode=0, env_id=0)
+    pink = [9.12, 6.42, 0.964]
+    start = [8.952, 6.511, 0.966]
+    end = [9.123, 6.411, 1.056]
+    rows = [
+        header,
+        dict(
+            **common,
+            type="reset",
+            step=0,
+            blue_xyz=[8.949, 6.511, 1.0],
+            pink_xyz=[9.12, 6.42, 1.0],
+        ),
+        dict(**common, type="step", step=6, blue_xyz=start, pink_xyz=pink),
+        dict(
+            **common,
+            type="result",
+            step=7,
+            blue_xyz=end,
+            pink_xyz=pink,
+            status="succeeded",
+            strict_success=True,
+            reason="state_machine_done",
+            first_strict_step=7,
+        ),
+    ]
+    (tmp_path / "audit.jsonl").write_text(
+        "".join(json.dumps(r, separators=(",", ":")) + "\n" for r in rows)
+    )
+    summarize(tmp_path, tmp_path, 1)
+    df = pd.DataFrame(
+        {
+            "episode_index": [0, 0],
+            "frame_index": [0, 1],
+            "object_position.blue_cup": [start, end],
+            "object_position.pink_cup": [pink, pink],
+        }
+    )
+    file = tmp_path / "data" / "frames.parquet"
+    df.to_parquet(file, index=False)
+    stats, starts = measure(tmp_path, tmp_path)
+    assert stats["changed_either_cell"] == 1
+    assert stats["drift"]["blue_cup"]["median_mm"] == pytest.approx(3)
+    assert stats["drift"]["pink_cup"]["cell_changes"] == 0
+    assert starts[0]["attempt"] == 1 and starts[0]["episode"] == 0
+    df["object_position.blue_cup"] = [end, start]
+    df.to_parquet(file, index=False)
+    with pytest.raises(AssertionError, match="blue_cup in episode 0"):
+        measure(tmp_path, tmp_path)

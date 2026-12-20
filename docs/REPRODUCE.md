@@ -13,7 +13,7 @@ git rev-parse HEAD
 git submodule status
 nvidia-smi --query-gpu=index,uuid,name,memory.free --format=csv
 sha256sum eval/cup_stacking_eval.py outputs/cache/torch/hub/checkpoints/resnet18-f37072fd.pth
-bash scripts/cup_pipeline/general.sh python -m pytest -q tests scripts/cup_act scripts/cup_eval
+bash scripts/cup_pipeline/general.sh python -m pytest -q tests scripts/cup_act scripts/cup_eval scripts/cup_merge scripts/cup_trace
 ```
 
 The general wrapper exposes FFmpeg 7 libraries already shipped in PyAV under the major-version filenames TorchCodec expects, only for the invoked process. The simulator uses the NVIDIA Vulkan ICD. Monitor disk, GPU, completed episodes, loss and measured outcomes with `python3 scripts/cup_pipeline/monitor.py`. [Quick start](QUICKSTART.md) covers the viewer, disconnection, restart, TensorBoard and tmux.
@@ -40,10 +40,17 @@ The [predeclared protocol](PROTOCOL.md) specifies the data, budget and analysis.
 
 ```bash
 bash scripts/cup_pipeline/sim.sh live e1 1101 100 4 collect local/cup_e1 50
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/e1 datasets/local/cup_e1
 bash scripts/cup_pipeline/fit.sh e1
-bash scripts/cup_pipeline/evaluate.sh e1 dev
 bash scripts/cup_pipeline/sim.sh live add_random 1102 200 4 collect local/cup_random 50 random
+bash scripts/cup_pipeline/assemble.sh e2
+bash scripts/cup_pipeline/evaluate.sh e1 dev
+bash scripts/cup_pipeline/fit.sh e2
 bash scripts/cup_pipeline/sim.sh live add_target 1103 240 4 collect local/cup_target 50 targeted outputs/study/e1/dev/regions.csv
+bash scripts/cup_pipeline/assemble.sh e3
+bash scripts/cup_pipeline/evaluate.sh e2 dev
+bash scripts/cup_pipeline/fit.sh e3
+bash scripts/cup_pipeline/evaluate.sh e3 dev
 ```
 
 Random collection may overlap E1 training. The targeted sampler requires the E1 development report. The first four position bins on each axis each span 5 cm. E3 starts from the accepted E1 counts, prioritizes cells below two examples, then prefers lower counts. Attempts add a penalty of 0.15 each and development failures subtract 0.25 each up to three failures. A provisional count within each batch encourages diversity. The sampler rejects separations below 11 cm and leaves 7 mm margins within chosen cells to reduce drift during initial settling. This latter choice affects within-cell diversity. Additional sets use eight background PNG writers with the same AV1 export settings, synchronized before reset. Keep object positions as verification data only.
@@ -51,3 +58,14 @@ Random collection may overlap E1 training. The targeted sampler requires the E1 
 Formal training uses the same official LeRobot training loop, policy, action chunks and preprocessor as the smoke run. A process-local CPU cache decodes immutable videos sequentially, checks presentation timestamps, validates action and image equality against the official reader at boundary and midpoint samples and releases RAM on exit. Budget approximately 51 GiB for 50 episodes or 102 GiB for 100 episodes plus worker buffers. Run only one training job. The uncached train.sh route is available when RAM is limited.
 
 The official configuration patcher may remove training-only fields during inference. Subsequent formal runs copy the model first and record the immutable source and its hashes. Evaluation uses the public 20-second file with eight parallel slots, the same seed sequence and a fixed positive number of trials. Keep seeds reserved until the development choice is locked. A held-out result cannot guide more tuning.
+
+## Inspect the evidence
+
+Each collection saves attempts.csv. The launch version used for E1 predated that check, so the coordinator ran `.venv/bin/python scripts/cup_pipeline/check_collection.py outputs/runs/e1 datasets/local/cup_e1 50` separately. Run it only once. The current launcher already includes it. The supplementary collection check validates the positions of the first and last recorded sample against the accepted slot, and measures the settling displacement before step six. It writes collection.json and starts.csv. See [dataset assembly](../scripts/cup_merge/README.md) for input hashes, duplicate checks, statistics and video references. Compare the two manifests' E1 entries before treating E2 and E3 as a shared-prefix study.
+
+Each evaluate command checks the reloaded checkpoint hash, runs the public evaluator, then invokes [analyze.sh](../scripts/cup_pipeline/analyze.sh) on the completed official log. The VB-POSE comparison uses the preserved training snapshot. V-AUG uses a separate snapshot and the same log. [Trajectory diagnostics](cup_trace.md) check status and strict geometry against every official outcome and extract labeled evidence from the saved clips. The encoder excludes auto-reset frames. The final recorded image can precede task termination by up to five steps.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/p2_act/audit.jsonl --rollout-log outputs/runs/p2_act/rollout.jsonl --out-dir outputs/diagnostics/p2_act --frames
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_merge check --dataset datasets/local/cup_p2
+```

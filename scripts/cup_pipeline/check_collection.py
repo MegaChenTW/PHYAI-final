@@ -15,9 +15,9 @@ def summarize(out, root, target):
     accepted = 0
     with (out / "audit.jsonl").open() as f:
         for line in f:
-            if not line.startswith('{"type":"result"'):
-                continue
             row = json.loads(line)
+            if row["type"] != "result":
+                continue
             if row["episode"] != len(outcomes):
                 raise ValueError("Unexpected attempt sequence")
             tag = row["reason"]
