@@ -463,3 +463,29 @@ E8 is the first dataset that met all three grids. It covered 16/16 blue, 16/16 p
 ### E7 display diagnostic · decision during development
 
 The simulator printed one SyntheticData frame-discard message (`OgnSdOnNewFrame`, renderer frame 259) at 20:52:43 during the first eight-slot round. We retained the original log and all of its scores. Before the end of this development run we chose to repeat the entire first batch once under the same weights, actions per query, public evaluator, seed, cameras and eight slots. This engineering check is excluded from feedback, model ranking, final testing and all aggregate trial denominators. Compare decoded recordings and the per-step pose histories, retaining any differences. The recordings sample every fifth control step and cannot establish that every tensor sent to ACT was identical.
+
+### E7 development complete · 20:57:50
+
+The simulator ran 20:52:11–20:57:29 for 318 s. All 32 official outcomes and first strict pose checks agreed, with no aborts and 86 evidence frames. E7 scored 10/32 (31.25%, 95% Wilson interval 18.0–48.6%). Inside both cups' training coverage it scored 8/29 (27.6%, 14.7–45.7%). Outside it scored 2/3 (66.7%, 20.8–93.9%). Blue membership was identical. All starts fell inside pink and lighting coverage. Three outside trials are too few to conclude that the policy handles unfamiliar positions better.
+
+E7 gained seven placements and lost none versus E1 (+21.9 percentage points, paired range +9.4 to +37.5). It gained five and lost two versus E5 (+9.4 points, −6.25 to +25.0). The seven starts newly covered relative to E5 produced zero hits for E7 and one for E5. E7 succeeded in 7/19 observed and 3/13 unseen cell pairs. It had 119 different demonstration pairs. The median distance to a complete demonstration was 28.03 mm.
+
+Fifteen trials showed sustained clearance. Of the 22 unresolved failures, 17 had lateral blue motion without sustained lift and five achieved horizontal alignment at an unsuitable height. Median first closure was step 237 at 16.34 mm, with 5/7, 5/19 and 0/6 successes in the three bands. Seven hit gaps were at or below 60 mm and one was at least 75 mm.
+
+```bash
+for previous in e1 e5; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/dev --candidate outputs/study/e7/dev --output outputs/study/pairs/dev/$previous-vs-e7
+done
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6 e7
+```
+
+### Separate E7 repeat · 20:57:34–20:59:09
+
+Revision 9b7431b. The frame check below overlapped CPU analysis of the original results. It ran one round of eight cases. The source and repeat had 2/8 and 3/8 successes. Episode 6 changed from timeout to success and the other seven verdicts were unchanged. Every logged initial scene matched. All 1,574 comparable pairs of decoded video frames differed, beginning at frame zero, and all eight position histories differed at step one. The two runs logged one and zero frame discards. The difference in the earliest frames predates the logged event. Camera compression, rendering and dynamics can all introduce differences. We cannot infer a specific cause. See the separate [repeatability design](PROTOCOL.md#repeatability-check--after-e7-development-and-before-e8-development).
+
+```bash
+bash scripts/cup_pipeline/sim.sh record e7_framecheck 4107 8 8 act "$PWD/outputs/train/e7/lerobot/checkpoints/020000/pretrained_model" 100
+.venv/bin/python -m report.repetition outputs/runs/e7_dev outputs/runs/e7_framecheck > outputs/coord/e7-framecheck.json
+```
+
+At 20:59:17, `python3 -m scripts.cup_pipeline.watch act --policy e3 --episodes 12 --record` launched a separate live single-environment preview while GPU 1 trained E8. Only runs with the formal eight-slot setup and the original trial counts enter development or held-out scoring.

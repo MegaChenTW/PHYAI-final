@@ -122,6 +122,8 @@ try {
   assert.equal(await evaluate("$('gains').textContent"), '8 gains');
   assert.equal(await evaluate("$('losses').textContent"), '8 losses');
   assert.match(await evaluate("$('poseStats').innerText"), /A · 8\/32 · 25.0%.*13.3–42.1%/);
+  assert.equal(await evaluate("poseRate(10, 32)"), '10/32 · 31.2% [18.0–48.6%]');
+  assert.equal(await evaluate("poseRate(14, 32)"), '14/32 · 43.8% [28.2–60.7%]');
   assert.equal(await evaluate("document.querySelector('#blue [aria-current=true]').value"), '15');
   assert.equal(await evaluate("document.querySelector('#pink [aria-current=true]').value"), '9');
   await evaluate("$('play').click()");

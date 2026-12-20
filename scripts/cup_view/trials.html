@@ -277,6 +277,10 @@
   const fps = 12;
   const cups = ['blue', 'pink'];
   const origins = {blue: 880, pink: 900};
+  // Keep exact half-way percentages consistent with Python's report formatting.
+  const percentNumber = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 1, maximumFractionDigits: 1, roundingMode: 'halfEven'
+  });
   const selectedCell = {blue: null, pink: null};
   const catalogs = new Map();
   let data, policies, current, matches, clips = [];
@@ -379,7 +383,7 @@
     const centre = wins + z ** 2 / 2, margin = z * Math.sqrt(wins * (1 - p) + z ** 2 / 4);
     const low = wins ? (centre - margin) / (n + z ** 2) : 0;
     const high = wins < n ? (centre + margin) / (n + z ** 2) : 1;
-    const pct = x => (100 * x).toFixed(1);
+    const pct = x => percentNumber.format(100 * x);
     return wins + '/' + n + ' · ' + pct(p) + '% [' + pct(low) + '–' + pct(high) + '%]';
   }
 
@@ -402,7 +406,7 @@
       const wins = outcomes.filter(o => o.win).length;
       const percent = document.createElement('span');
       percent.className = 'sub';
-      percent.textContent = ' ' + (100 * wins / data.trials.length).toFixed(1) + '%';
+      percent.textContent = ' ' + percentNumber.format(100 * wins / data.trials.length) + '%';
       $('wins' + id).replaceChildren(wins + ' / ' + data.trials.length + ' wins', percent);
       $('coverage' + id).textContent = 'Full split wins by coverage · Inside ' + coverageWins(outcomes, true) +
         ' · Outside ' + coverageWins(outcomes, false);
