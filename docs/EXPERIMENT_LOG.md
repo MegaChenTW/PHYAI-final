@@ -418,3 +418,29 @@ bash scripts/cup_pipeline/fit.sh e7
 ```
 
 GPU 1 validation started at 20:14:44, followed by the original training command at 20:15:09. E7 contains 89,250 recorded steps. Its manifest SHA-256 is `30c45cbe006e8110c3d3f7a1822fb93dafbc5b7b3840d428e6ea0de0eea20d6a`. All 150 had close and reopen commands. The largest final horizontal errors were 17.61 and 15.75 mm. Height differences ranged from 91.60 to 92.59 mm. E7 met 14/16 blue and 16/16 pink cells, with two pose violations and no warnings. All nine lighting cells met the minimum, with 12–24 episodes each. See `outputs/study/e7/{verify,lighting,quality.csv,local_cup_e7_episode_149.rrd}` and `outputs/coord/e7-assembly.log`.
+
+### Matched additions verified · 20:32:19
+
+The delayed collection ended at 20:31:31 after 17 min 13 s (revision 534f024). Fifty of 80 attempts were accepted. The script rejected 28 and two more failed terminal geometry. Fifty-eight met the target at least once and eight lost the placement by the final step. All 80 positions replayed within 0.00142 mm on each axis and none of the first recorded cells crossed a boundary. The first 80 positions and the light values matched the control sequence exactly.
+
+| Common proposals | Interpreted terminal pose, control | Interpreted terminal pose, delayed | Gains | Losses |
+| --- | ---: | ---: | ---: | ---: |
+| All | 35/80 | 50/80 | 15 | 0 |
+| Blue gaps | 4/28 | 19/28 | 15 | 0 |
+| Two far blue cells within these gaps | 0/19 | 11/19 | 11 | 0 |
+| Other starts, unchanged timing | 31/52 | 31/52 | 0 | 0 |
+
+The control continued for 36 additional attempts to fill the same 50-episode budget. All 600 phase assignments per attempt matched the prescribed schedule in both arms. E8 retained 3, 8 and 8 demonstrations in the three blue gaps in increasing x order. These counts should fill all three blue gaps when added to E5. Verify the combined dataset independently. The timing change also reduced the number of accepted starts outside the blue gaps from 45 to 31. The two fits cannot isolate the effect of cell coverage from changed motions and sample composition.
+
+```bash
+bash scripts/cup_pipeline/assemble.sh e8
+CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=2 bash scripts/cup_pipeline/general.sh python - <<'PY'
+from report import evidence as e
+runs, audit, timings = e.acquisition(e.read(e.ROOT / 'report/study.json'))
+print(audit['distinct'], len(audit['matched_overlap']), audit['matched'])
+PY
+```
+
+Assembly at ca8f5fb ran 20:31:35–20:31:54. The combined E8 data have 150 episodes, 89,250 frames, 300 boundary samples and 300 cup positions. Across the six source collections, all 208,250 light observations matched their seeded values. The two 50-episode additions shared 31 identical trajectory hashes over states, actions and both cup positions. Each training set has no internal duplicate. There are 350 source episodes and 319 distinct trajectories. The 100-episode E5 prefix is shared intentionally. See `outputs/coord/{e8-assembly.log,checked-collections.json}` and `outputs/runs/add_delayed/{collection.json,audit.jsonl,starts.csv,attempts.csv,recovery.jsonl}`.
+
+The E7 camera cache used 153.21 GiB and matched PyAV at 0, 594, 44625, 88655 and 89249. Its first optimizer loop began at 20:18:59. At 5,000 steps, mean loss for the previous 500 updates was 0.199701. All 234 tensors were finite.
