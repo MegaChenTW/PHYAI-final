@@ -214,3 +214,17 @@ def test_development_tie_breaker_uses_horizon_then_run_id():
     assert rank(configs, {"e4": 2, "e3": 1, "e1": 1}) == "e4"
     with pytest.raises(ValueError, match="Missing"):
         rank(configs, {"e4": 0})
+
+
+def test_review_reuses_files_without_overwriting_slots(tmp_path):
+    from scripts.cup_pipeline.trial_catalog import digest, mount
+
+    for name in ("one", "two"):
+        (tmp_path / name).write_bytes(name.encode())
+    original = tmp_path / "one"
+    for _ in range(2):
+        assert mount(tmp_path, "dev-e1-0", original) == digest(original)
+    with pytest.raises(ValueError, match="Conflicting"):
+        mount(tmp_path, "dev-e1-0", tmp_path / "two")
+    assert (tmp_path / "trial-dev-e1-0.mp4").samefile(original)
+    assert original.read_bytes() == b"one"

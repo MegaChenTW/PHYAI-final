@@ -300,3 +300,52 @@ def test_custom_camera_path_disables_dashboard(viewer):
         assert json.load(response) == {}
     with get(address, "/metrics.json", Host="other.example") as response:
         assert response.status == 403
+
+
+def test_review_catalog_only_serves_verified_clips_in_current_split(viewer):
+    import hashlib
+
+    address, frame = viewer
+    with get(address, "/trials.json") as response:
+        assert json.load(response) == {}
+    index = frame.with_name("trials.json")
+    video = frame.with_name("trial-dev-e1-0.mp4")
+    body = b"0123ftypisom" + bytes(128)
+    video.write_bytes(body)
+    url = "/trials/e1/0.mp4?split=dev"
+    with get(address, url) as response:
+        assert response.status == 404
+    public = {"split": "dev", "seed": 4107, "trials": []}
+    index.write_text(
+        json.dumps(
+            {"data": public, "media": {"dev-e1-0": hashlib.sha256(body).hexdigest()}}
+        )
+    )
+    with get(address, "/trials.json") as response:
+        assert json.load(response) == public
+    with get(address, url) as response:
+        assert response.getheader("Content-Type") == "video/mp4"
+        assert response.read() == body
+    for path in (
+        "/trials/e1/0.mp4?split=final",
+        "/trials/e1/00.mp4?split=dev",
+        "/trials/e2/0.mp4?split=dev",
+        "/trials/e1/0.mp4",
+        "/trials/../0.mp4?split=dev",
+        "/trials/e1/0.mp4?split=dev&x=1",
+        "/trials/e1/0.mp4?split=../",
+    ):
+        with get(address, path) as response:
+            assert response.status == 404
+    video.write_bytes(body + b"!")
+    with get(address, url) as response:
+        assert response.status == 404
+    video.unlink()
+    other = frame.with_name("other.mp4")
+    other.write_bytes(body)
+    video.symlink_to(other)
+    with get(address, url) as response:
+        assert response.status == 404
+    index.write_text("[]")
+    with get(address, "/trials.json") as response:
+        assert json.load(response) == {}

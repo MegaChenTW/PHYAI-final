@@ -1,8 +1,10 @@
 """Read a single atomically replaced JPEG and serve it on IPv4 loopback."""
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import stat
 import time
 from dataclasses import dataclass
@@ -22,6 +24,8 @@ PAGE = Path(__file__).with_name("index.html").read_bytes()
 RECORDINGS = Path(__file__).with_name("recordings.html").read_bytes()
 SLOTS = ("scripted", "smoke", "baseline", "selected", "failure")
 MAX_VIDEO = 24 * 1024 * 1024
+MAX_INDEX = 2 * 1024 * 1024
+TRIAL_URL = re.compile(r"/trials/(e[1-9])/(0|[1-9][0-9]?)\.mp4\?split=(dev|final)")
 
 
 def live_path() -> Path:
@@ -31,6 +35,18 @@ def live_path() -> Path:
 def open_local_file(path: str, flags: int) -> int:
     # Avoid blocking on a FIFO or following a replaced file into another path.
     return os.open(path, flags | os.O_NONBLOCK | os.O_NOFOLLOW)
+
+
+def read_limited(path: Path, limit: int):
+    try:
+        with open(path, "rb", opener=open_local_file) as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit:
+                return None
+            body = source.read(info.st_size + 1)
+            return body if len(body) == info.st_size else None
+    except (OSError, ValueError):
+        return None
 
 
 @dataclass(frozen=True)
@@ -88,6 +104,31 @@ class ViewerServer(ThreadingHTTPServer):
                 return data if len(data) == info.st_size else None
         except (OSError, ValueError):
             return None
+
+    def trial_index(self):
+        data = read_limited(self.path.with_name("trials.json"), MAX_INDEX)
+        try:
+            obj = json.loads(data or b"{}")
+            if isinstance(obj.get("data"), dict) and isinstance(obj.get("media"), dict):
+                return obj["data"], obj["media"]
+        except (ValueError, AttributeError):
+            pass
+        return {}, {}
+
+    def trial(self, match):
+        key, index, split = match.groups()
+        public, media = self.trial_index()
+        slot = f"{split}-{key}-{index}"
+        if public.get("split") != split or slot not in media:
+            return None
+        body = read_limited(self.path.with_name(f"trial-{slot}.mp4"), MAX_VIDEO)
+        if (
+            body
+            and body[4:8] == b"ftyp"
+            and hashlib.sha256(body).hexdigest() == media[slot]
+        ):
+            return body
+        return None
 
     def frame(self, previous: Frame | None = None) -> Frame:
         # An atomic replacement may happen between any two calls. Check the
@@ -168,6 +209,26 @@ class ViewerHandler(BaseHTTPRequestHandler):
             return
         if route == "/recordings":
             self.reply(200, "text/html; charset=utf-8", RECORDINGS)
+            return
+        if route == "/trials":
+            self.reply(
+                200,
+                "text/html; charset=utf-8",
+                Path(__file__).with_name("trials.html").read_bytes(),
+            )
+            return
+        if route == "/trials.json":
+            public, _ = self.server.trial_index()
+            self.reply(
+                200, "application/json", json.dumps(public, allow_nan=False).encode()
+            )
+            return
+        if match := TRIAL_URL.fullmatch(self.path):
+            video = self.server.trial(match)
+            if video is None:
+                self.send_error(404)
+            else:
+                self.reply(200, "video/mp4", video)
             return
         if route == "/metrics.json":
             tracker = self.server.dashboard
