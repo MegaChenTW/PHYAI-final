@@ -352,6 +352,8 @@ def trial(key, details, models):
 
 
 def export(design):
+    from report.timing import timing
+
     settings = read(design)
     runs = {}
     for group, run in settings["collections"].items():
@@ -397,6 +399,7 @@ def export(design):
         models=models,
         trials=experiments,
         pairs=pairs,
+        expert_timing=timing(ROOT, table, read, remember),
         selected=settings["selected"],
         evidence_sha256=dict(sorted(SOURCES.items())),
     )

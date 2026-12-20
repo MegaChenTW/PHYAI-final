@@ -662,6 +662,57 @@ def case_study(doc, facts):
     doc.paragraph(facts["case_notes"])
 
 
+def demonstration_timing(doc, facts):
+    section(doc, 4, "Why some starts yielded no demonstrations", first=False)
+    study = facts["expert_timing"]
+    results = study["groups"]
+    doc.lead(
+        "The random collection produced no valid final placement in ten attempts with blue at x below 8.90 m and y at least 6.53 m. We replayed all ten position pairs with the state machine to investigate the gap."
+    )
+    doc.paragraph(
+        "First we started the descent 15 steps earlier, keeping the original closing time. That changed the approach interpolation but left the lift count unchanged. Next we kept the original approach and allowed 15 additional steps to descend with open fingers. Closure, lift and release moved 0.25 s later. We shortened the final retreat to retain the same ten-second duration."
+    )
+    rows = []
+    for group, label in [
+        ("initial_0", "First 10 · original"),
+        ("initial_15", "First 10 · earlier descent"),
+        ("initial_late", "First 10 · later closure"),
+        ("fresh_0", "New 20 · original"),
+        ("fresh_late", "New 20 · later closure"),
+    ]:
+        r = results[group]
+        rows.append(
+            [
+                label,
+                f"{r['median_xy']:.1f}",
+                f"{r['median_z']:+.1f}",
+                ratio(r["rise"]),
+                ratio(r["any"]),
+                ratio(r["terminal"]),
+            ]
+        )
+    doc.table(
+        ["Scripted attempts", "XY", "Z", "Lift", "Any hit", "Final hit"],
+        rows,
+        [35, 10, 12, 12, 15, 16],
+        numeric=(1, 2, 3, 4, 5),
+        row_height=17,
+        font_size=9.1,
+    )
+    doc.caption(
+        "XY is the median horizontal hand-to-blue distance and Z is the median signed vertical offset just before closing, both in mm. Lift counts peak rises of at least 80 mm. Any hit and final hit use all three geometric thresholds. These are scripted diagnostics, excluded from training and ACT scores."
+    )
+    doc.figure(FIGURES / "timing.pdf", height=229)
+    a, b = study["example"]
+    reason = (
+        "the first gain" if b["terminal"] and not a["terminal"] else "the first trial"
+    )
+    doc.caption(
+        f"Figure 9. Wrist view before the close command and two front views. We show {reason} in the fresh timing comparison, seed {a['seed']}, episode {a['episode']}. The two controllers received the same initial positions."
+    )
+    doc.paragraph(facts["timing_notes"])
+
+
 def discussion(doc, facts):
     section(doc, 5, "What limited the policy?")
     doc.lead(facts["discussion_lead"])
@@ -724,6 +775,7 @@ def build(facts, credits, path):
         spatial,
         fixed_groups,
         case_study,
+        demonstration_timing,
         discussion,
     ):
         part(doc, facts)

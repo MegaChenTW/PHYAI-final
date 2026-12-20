@@ -85,3 +85,53 @@ Each evaluate command checks the reloaded checkpoint hash, runs the public evalu
 bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/p2_act/audit.jsonl --rollout-log outputs/runs/p2_act/rollout.jsonl --out-dir outputs/diagnostics/p2_act --frames
 bash scripts/cup_pipeline/general.sh python -m scripts.cup_merge check --dataset datasets/local/cup_p2
 ```
+
+## Compare individual trials locally
+
+The loopback camera service includes the [paired trial viewer](http://127.0.0.1:8765/trials). Index a completed development split after the analysis command exits. Start with just `e1` if that is the only completed configuration, then rebuild the index with the later configurations. The right-hand policy can be changed without changing the starting conditions. The filters use the official first poses in the rollout log. The stage is a diagnostic label.
+
+```bash
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4
+node tests/cup_view_trials.mjs "$HOME/.local/share/phyai-tools/bin/ffmpeg" /usr/bin/google-chrome
+```
+
+The command checks the original log, archive hashes, factor equality, eight-slot geometry, outcomes, checkpoint and action horizon. It adds hard links to the immutable MP4s on the same filesystem. It only replaces the current index after all checks pass. Reload the page after a split change. The service checks the current split and each clip's hash and never accepts arbitrary filesystem paths. A browser that still has an older split cannot fetch a different split's movie under an old episode ID. The optional browser smoke test serves synthetic H.264 fixtures on a temporary loopback port and starts a clean Chrome profile. It does not create simulation runs or report evidence.
+
+## Separate scripted timing diagnostic
+
+The [protocol](PROTOCOL.md) distinguishes exploratory starts drawn from E2 proposals and the two new confirmation batches. The reproducer below uses the timing options introduced at 91bbaec and a612edb and the matched-start check at 8838b9f. The `probe` job writes camera clips and trajectory diagnostics without writing LeRobot data. It accepts only a complete single batch in the original Cup Stacking scene. Keep the phase changes isolated from E1 through E4.
+
+```bash
+mkdir -p outputs/coord
+.venv/bin/python -m scripts.cup_pipeline.expert_probe outputs/coord/far-starts.json
+for seed in 2210 2211 2212; do
+    variants=(0 late)
+    starts=outputs/coord/far-$seed.json
+    options=(--fresh "$seed")
+    result=outputs/coord/probe-$seed.csv
+    if [[ $seed == 2210 ]]; then
+        variants=(0 15 late)
+        starts=outputs/coord/far-starts.json
+        options=()
+        result=outputs/coord/probe-2210-extended.csv
+    else
+        .venv/bin/python -m scripts.cup_pipeline.expert_probe "$starts" "${options[@]}"
+    fi
+    runs=()
+    for variant in "${variants[@]}"; do
+        id="probe_${seed}_${variant}"
+        early=0
+        delay=0
+        if [[ $variant == 15 ]]; then early=15; fi
+        if [[ $variant == late ]]; then delay=15; fi
+        bash scripts/cup_pipeline/sim.sh record "$id" "$seed" 10 10 probe "$starts" "$early" "$delay"
+        runs+=("outputs/runs/$id")
+        bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace \
+            --audit "outputs/runs/$id/audit.jsonl" --out-dir "outputs/diagnostics/$id" --frames
+    done
+    .venv/bin/python -m scripts.cup_pipeline.expert_probe "$result" "${options[@]}" --runs "${runs[@]}"
+done
+```
+
+Treat the first ten positions as an exploratory subset. They were identified after seeing the collection outcomes. The two 10-start batches sample the same subregion using independent seeds. The hand offset is measured on the final open step. The timing check changes the state-machine timeline only. Each clip contains the first and last frames. Success at the end is a training-quality diagnostic and does not change any ACT outcome.

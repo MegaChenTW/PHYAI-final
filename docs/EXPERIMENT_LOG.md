@@ -102,3 +102,23 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs
 The coordinator edited sim.sh during the recording pilot. Bash encountered an unmatched quote when it resumed reading the changed file after the official rollout had closed its log. The final shell copy did not run. The original `outputs/rollout/20261220-171217.jsonl` contained the expected nine rows. After checking all episodes, we copied that exact file to `outputs/runs/p2_multi/rollout.jsonl`. The byte comparison passed. The archived launch sources have the recorded checksums. Further wrapper edits are made only while idle. The batch run used the new wrapper successfully, skipped the extra Kit windows, kept both 480 × 640 observations, produced no clip and left the preview file untouched.
 
 Both ACT checks had 0/8 successes and 0 aborted episodes. The complete log contents matched after removing only the differing checkpoint directory names. Every outcome agreed with the pre-reset geometry. All 16 traces had 1,201 finger and end-effector samples each and stopped at 20 s. All eight starts were outside P2 coverage and each failure was consistent with an approach miss. Win32 evidence `outputs/coord/win-8pilot.jpg`. The integrated recorded preview (seed 73) repeated all three scripted first hits at steps 516, 517 and 518. Their terminal heights were 92.49, 92.04 and 92.35 mm above pink. The three 12 fps files in `outputs/runs/preview/clips` contain 121 frames each, including reset and final placement. Windows images `outputs/coord/preview-{lift,stack,reset}.jpg`. Separate from the original 30 fps NVENC clip.
+
+### Scripted grasp timing diagnostic · 17:20:03–17:26:57
+
+All ten E2 random attempts with blue reset x below 8.90 m and y at least 6.53 m lost the placement by the end. They were attempts 11, 18, 21, 33, 37, 47, 59, 66, 71 and 76. In nine, the maximum blue rise was less than 10 mm. The hand often reached the cup but the fingers subsequently closed almost completely. See `outputs/diagnostics/add_random/episodes.csv`. We suspected closure occurred before the hand could settle. The scheduled [probe commands](REPRODUCE.md#separate-scripted-timing-diagnostic) were separate from ACT and used no training recorder. The first three rows below re-use ten location pairs selected after observing the collection. The last four are the predeclared independent check. Each hand trajectory was measured at the last open step, then the first geometric hit and final hit were counted. The actual simulator starts matched exactly within each seed.
+
+| Run suffix | Revision | Wall time | Terminal hits | Timing in steps for phases 0, 1 and 6 |
+| --- | --- | --- | --- | --- |
+| 2210_0 | 91bbaec | 50 s | 0/10 | 160, 80, 80 |
+| 2210_15 | 91bbaec | 49 s | 1/10 | 145, 95, 80 |
+| 2210_late | a612edb | 49 s | 6/10 | 160, 95, 65 |
+| 2211_0 | 8838b9f | 48 s | 0/10 | 160, 80, 80 |
+| 2211_late | 8838b9f | 49 s | 5/10 | 160, 95, 65 |
+| 2212_0 | 8838b9f | 49 s | 1/10 | 160, 80, 80 |
+| 2212_late | 8838b9f | 48 s | 3/10 | 160, 95, 65 |
+
+The initial comparison was recorded at 91bbaec with the original two timing options. The later reproducer supports both legacy options and a close delay. No ACT action, parameter or score was used. The original and earlier-descent arms each produced three peak lifts ≥80 mm and seven nearly empty closures. Delaying close raised this to ten lifts with no gap ≤10 mm. Among the 20 new starts (seeds 2211 and 2212), the original schedule gave 6/20 lifts and 1/20 final hits. Delaying closure gave 19/20 lifts and 8/20 final hits. Seven gained and none lost final placement. First-hit counts 1/20 and 10/20. Median horizontal hand error before closing fell from 11.96 to 5.12 mm. The post-release retreat was 15 steps shorter, so the final hit alone does not isolate the reason for the difference. These are state-machine results on two cells, with no estimate of ACT improvement. Evidence under `outputs/runs/probe_<suffix>`, `outputs/diagnostics/probe_<suffix>` and `outputs/coord/probe-{2210-extended,2211,2212}.csv`. Formal collection and evaluation remain unchanged.
+
+### Windows paired viewer · 17:25
+
+D completed a follow-up worktree task with commit 5f3d0b7 (integrated in d3d3e71). The coordinator reran the Chrome H.264 fixture test on Linux with Node 20.20.2 and the project FFmpeg. The single-, two- and four-policy cases passed. See `outputs/coord/viewer-fixtures.log`. The read-only index, split and hash checks are in 08ef394. The loopback page is served at `/trials`. An empty index remains visible until a complete formal analysis is loaded.
