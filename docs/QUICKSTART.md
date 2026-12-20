@@ -1,0 +1,62 @@
+# Cup Stacking · quick start
+
+Start from the existing remote checkout on host `ai` (Windows SSH alias `lab-6000`). No desktop session is required for the two-camera viewer. See [Windows transport](STREAMING.md) for troubleshooting and [capture format](cup_capture.md) for recording details.
+
+## Windows
+
+In the connected Orca workspace, open [the camera](http://127.0.0.1:8765/) or [TensorBoard scalars](http://127.0.0.1:6006/#scalars). Windows Electron displayed the simulator and metrics via localhost. If the ports are not forwarded, open Windows PowerShell and leave one tunnel running.
+
+```powershell
+ssh.exe -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L 127.0.0.1:8765:127.0.0.1:8765 -L 127.0.0.1:6006:127.0.0.1:6006 lab-6000
+```
+
+Without the alias, replace the final argument with `-p 728 shuzen001@140.117.73.162`. Only use the trusted lab SSH host. For an occupied local port, change just the first 8765 to 18765 and browse the corresponding port. As a camera-only alternative, copy the [launcher](../scripts/cup_view/watch.ps1) to Windows and run `.\watch.ps1` or `.\watch.ps1 -Direct`. Stop the tunnel with Ctrl+C. Reconnect using the same command. The SSH client and the simulator have separate lifetimes.
+
+**Live** means the simulator is producing frames. Watch the controller label. The two images are the fixed front and moving wrist views. During dataset video encoding the simulation can pause for tens of seconds. A stale indicator will clear when the next round begins. Batch mode has no camera stream. There is no public viewer, remote robot control or direct WebRTC client login. Never forward to 0.0.0.0.
+
+## Remote Linux · initialize only what is missing
+
+```bash
+cd /home/shuzen001/PHYAI-final
+export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
+tmux ls
+nvidia-smi
+df -h .
+mkdir -p outputs/coord
+tmux has-session -t =cup-web 2>/dev/null || tmux new-session -d -s cup-web 'python3 -u scripts/cup_view/server.py >outputs/coord/web-service.log 2>&1'
+tmux has-session -t =cup-metrics 2>/dev/null || tmux new-session -d -s cup-metrics '.venv-sim/bin/python scripts/cup_pipeline/monitor.py --events --follow'
+tmux has-session -t =cup-board 2>/dev/null || tmux new-session -d -s cup-board 'CUDA_VISIBLE_DEVICES="" .venv-sim/bin/tensorboard --logdir outputs/tb --host 127.0.0.1 --port 6006 --load_fast=false'
+curl -fsS http://127.0.0.1:8765/status.json
+python3 scripts/cup_pipeline/monitor.py
+```
+
+### Run one simulator job at a time
+
+Use a **new ID** for each job. The launcher acquires a lock, preserves both observation cameras, selects card 0 and saves the exact command, timestamps, source hashes, console and audit in `outputs/runs/ID/`. The commands below are separate examples. Let each finish before starting the next. Recording mode adds MP4 clips and keeps the preview active.
+
+```bash
+tmux new-session -d -s cup-demo 'bash scripts/cup_pipeline/sim.sh live demo01 73 12 1 demo'
+tmux attach-session -t cup-demo
+# Detach with Ctrl+B then D. To stop your own demo cleanly use:
+tmux send-keys -t cup-demo C-c
+```
+
+```bash
+bash scripts/cup_pipeline/sim.sh batch practice01 2001 16 2 collect local/cup_practice 8
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/inspect_data.py datasets/local/cup_practice outputs/practice01 --visualize 0
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval verify --dataset datasets/local/cup_practice --output outputs/practice01/verify
+```
+
+### Train and watch ACT
+
+Use a finalized dataset. GPU 1 appears as cuda:0 in its own process. Keep the verified ResNet-18 file in `outputs/cache/torch/hub/checkpoints/`. See [training prerequisites](../scripts/cup_act/README.md). This local smoke example does not upload files.
+
+```bash
+tmux new-session -d -s cup-fit 'bash scripts/cup_pipeline/train.sh datasets/local/cup_p2 practice_fit 10 2 10'
+tail -f outputs/train/practice_fit.log
+# Once reload.json is produced, use the completed model, or the existing P2 checkpoint:
+bash scripts/cup_pipeline/sim.sh record practice_act 47 2 1 act outputs/train/p2/lerobot/checkpoints/000010/pretrained_model
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval compare --verification outputs/p2/verify --rollout-log outputs/runs/practice_act/rollout.jsonl --expected-trials 2 --output outputs/practice_act_compare
+```
+
+The ten-step model is for debugging. [Project status](PROJECT_STATUS.md) tracks formal results. Use `tmux attach-session -t NAME` and Ctrl+B, D to detach. Ctrl+C in a recording session requests a clean stop. Wait for the recorder to finalize. A partial training run must be labeled as such. To stop the UI services alone, run `tmux send-keys -t cup-web C-c`, `tmux send-keys -t cup-board C-c` and `tmux send-keys -t cup-metrics C-c`. Do not kill unrelated sessions.

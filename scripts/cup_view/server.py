@@ -1,0 +1,201 @@
+"""Read a single atomically replaced JPEG and serve it on IPv4 loopback."""
+
+import argparse
+import json
+import os
+import stat
+import time
+from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HOST = "127.0.0.1"
+PORT = 8765
+DEFAULT_PATH = Path(__file__).resolve().parents[2] / "outputs/live/current.jpg"
+MAX_BYTES = 8 * 1024 * 1024
+PAGE = Path(__file__).with_name("index.html").read_bytes()
+
+
+def live_path() -> Path:
+    return Path(os.environ.get("CUP_LIVE_PATH") or DEFAULT_PATH).expanduser().absolute()
+
+
+def open_local_file(path: str, flags: int) -> int:
+    # Avoid blocking on a FIFO or following a replaced file into another path.
+    return os.open(path, flags | os.O_NONBLOCK | os.O_NOFOLLOW)
+
+
+@dataclass(frozen=True)
+class Frame:
+    state: str
+    age_s: float | None = None
+    jpeg: bytes = b""
+    stamp: tuple[int, ...] = ()
+
+
+class ViewerServer(ThreadingHTTPServer):
+    def __init__(self, path: Path, *, port=PORT, fps=15, stale_after=5):
+        self.path = path
+        self.interval = 1 / fps
+        self.stale_after = stale_after
+        super().__init__((HOST, port), ViewerHandler)
+
+    def controller(self) -> str:
+        # The optional sidecar is a short, plain-text label from the producer.
+        try:
+            with open(
+                self.path.with_suffix(".txt"), "rb", opener=open_local_file
+            ) as source:
+                if stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+                    line = source.readline(512)
+                    return line.decode("utf-8", errors="replace").strip()
+        except (OSError, ValueError):
+            pass
+        return ""
+
+    def frame(self, previous: Frame | None = None) -> Frame:
+        # An atomic replacement may happen between any two calls. Check the
+        # metadata and read the bytes from the very same open file descriptor.
+        try:
+            with open(self.path, "rb", opener=open_local_file) as source:
+                info = os.fstat(source.fileno())
+                age = time.time() - info.st_mtime
+                if age < -1:
+                    # A future mtime could make an abandoned frame look live.
+                    return Frame("invalid")
+                age = max(0.0, age)
+                if not stat.S_ISREG(info.st_mode) or not 4 <= info.st_size <= MAX_BYTES:
+                    return Frame("invalid", age)
+                if age >= self.stale_after:
+                    return Frame("stale", age)
+                stamp = (info.st_ino, info.st_mtime_ns, info.st_ctime_ns, info.st_size)
+                if previous and previous.stamp == stamp:
+                    return previous
+                data = source.read(info.st_size + 1)
+        except FileNotFoundError:
+            return Frame("waiting")
+        except OSError:
+            return Frame("unavailable")
+        # Reject incomplete writes without decoding or re-encoding camera data.
+        if (
+            len(data) != info.st_size
+            or not data.startswith(b"\xff\xd8")
+            or not data.endswith(b"\xff\xd9")
+        ):
+            return Frame("invalid", age)
+        return Frame("live", age, data, stamp)
+
+
+class ViewerHandler(BaseHTTPRequestHandler):
+    server: ViewerServer
+    timeout = 5
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionError, TimeoutError):
+            # A closed browser, lost tunnel or slow reader only ends this request.
+            pass
+
+    def log_request(self, code="-", size="-"):
+        # Avoid logging a health check every second in long-running tmux sessions.
+        if getattr(self, "path", "") != "/status.json":
+            super().log_request(code, size)
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("X-Frame-Options", "DENY")
+        super().end_headers()
+
+    def reply(self, code: int, content_type: str, body: bytes):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        if code == 503:
+            self.send_header("Retry-After", "1")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        # Accept an alternate local port on the Windows side of the tunnel.
+        if self.headers.get("Host", "").partition(":")[0].lower() not in (
+            HOST,
+            "localhost",
+        ):
+            self.send_error(403)
+            return
+        route = self.path.partition("?")[0]
+        if route == "/":
+            self.reply(200, "text/html; charset=utf-8", PAGE)
+            return
+        if route not in ("/status.json", "/current.jpg", "/stream.mjpg"):
+            self.send_error(404)
+            return
+
+        frame = self.server.frame()
+        if route == "/status.json":
+            status = {
+                "service": "cup-view",
+                "controller": self.server.controller(),
+                "state": frame.state,
+                "age_s": frame.age_s,
+                "stale_after_s": self.server.stale_after,
+            }
+            self.reply(200, "application/json", json.dumps(status).encode())
+        elif frame.state != "live":
+            self.reply(503, "text/plain", frame.state.encode())
+        elif route == "/current.jpg":
+            self.reply(200, "image/jpeg", frame.jpeg)
+        else:
+            self.stream(frame)
+
+    def stream(self, frame: Frame):
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=cupframe")
+        self.end_headers()
+        previous = None
+        while frame.state == "live":
+            if frame is not previous:
+                self.wfile.write(b"--cupframe\r\nContent-Type: image/jpeg\r\n")
+                self.wfile.write(f"Content-Length: {len(frame.jpeg)}\r\n\r\n".encode())
+                self.wfile.write(frame.jpeg)
+                self.wfile.write(b"\r\n")
+                previous = frame
+            time.sleep(self.server.interval)
+            frame = self.server.frame(previous)
+        self.wfile.write(b"--cupframe--\r\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog=f"Listens only on {HOST}:{PORT}. Set CUP_LIVE_PATH to override {DEFAULT_PATH}.",
+    )
+    parser.add_argument(
+        "--fps", type=int, default=15, help="Maximum send rate (1-60, default 15)"
+    )
+    parser.add_argument(
+        "--stale-after",
+        type=float,
+        default=5,
+        help="Frame expiry in seconds (default 5)",
+    )
+    args = parser.parse_args()
+    if not 1 <= args.fps <= 60 or not 0 < args.stale_after < float("inf"):
+        parser.error("Use 1-60 fps and a finite, positive stale interval.")
+    try:
+        server = ViewerServer(live_path(), fps=args.fps, stale_after=args.stale_after)
+    except OSError as exc:
+        parser.exit(1, f"Cannot listen on {HOST}:{PORT} ({exc}).\n")
+    with server:
+        print(f"Serving {server.path} at http://{HOST}:{PORT}/", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

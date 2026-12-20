@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from decimal import Decimal
 import sys
 from pathlib import Path
 
@@ -69,10 +70,24 @@ def _write_figures(args: argparse.Namespace, store, result, **kinds) -> None:
             print(f"  {path}")
 
 
+def _json_values(value):
+    """Convert RDF decimals and lighting cell keys only at the JSON boundary."""
+    if isinstance(value, Decimal) and value.is_finite():
+        return float(value)
+    if isinstance(value, dict):
+        return {
+            (json.dumps(k) if isinstance(k, tuple) else k): _json_values(v)
+            for k, v in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_json_values(v) for v in value]
+    return value
+
+
 def _write_json(args: argparse.Namespace, result) -> None:
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
-        args.json.write_text(json.dumps(result.to_dict(), indent=2) + "\n")
+        args.json.write_text(json.dumps(_json_values(result.to_dict()), indent=2) + "\n")
 
 
 def _print_reports(args: argparse.Namespace, reports: list[tuple[str, object]]) -> None:

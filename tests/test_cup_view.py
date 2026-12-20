@@ -1,0 +1,214 @@
+"""Exercise the viewer with real JPEGs on an ephemeral loopback port, without Isaac Sim."""
+
+import json
+import os
+import time
+from contextlib import contextmanager
+from http.client import HTTPConnection
+from io import BytesIO
+from pathlib import Path
+from threading import Thread
+
+import pytest
+from PIL import Image
+
+
+@pytest.fixture
+def server(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from cup_view import server
+
+    return server
+
+
+def jpeg(color):
+    buf = BytesIO()
+    Image.new("RGB", (32, 24), color).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def publish(path, data, mtime=None):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_bytes(data)
+    if mtime is not None:
+        os.utime(tmp, (mtime, mtime))
+    tmp.replace(path)
+
+
+@pytest.fixture
+def viewer(tmp_path, server):
+    path = tmp_path / "current.jpg"
+    with server.ViewerServer(path, port=0) as httpd:
+        thread = Thread(target=httpd.serve_forever, args=(0.02,), daemon=True)
+        thread.start()
+        try:
+            yield httpd.server_address, path
+        finally:
+            httpd.shutdown()
+            thread.join(timeout=2)
+
+
+@contextmanager
+def get(address, route, **headers):
+    conn = HTTPConnection(*address, timeout=3)
+    try:
+        conn.request("GET", route, headers=headers)
+        with conn.getresponse() as response:
+            yield response
+    finally:
+        conn.close()
+
+
+def status(address):
+    with get(address, "/status.json") as response:
+        assert response.status == 200
+        assert "no-store" in response.getheader("Cache-Control")
+        data = json.load(response)
+        assert data["service"] == "cup-view"
+        return data
+
+
+def part(response):
+    assert response.readline() == b"--cupframe\r\n"
+    assert response.readline() == b"Content-Type: image/jpeg\r\n"
+    size = int(response.readline().split(b":")[1])
+    assert response.readline() == b"\r\n"
+    data = response.read(size)
+    assert response.read(2) == b"\r\n"
+    return data
+
+
+def test_default_and_override(monkeypatch, tmp_path, server):
+    monkeypatch.delenv("CUP_LIVE_PATH", raising=False)
+    monkeypatch.chdir(tmp_path)
+    assert (
+        server.live_path()
+        == Path(__file__).resolve().parents[1] / "outputs/live/current.jpg"
+    )
+    monkeypatch.setenv("CUP_LIVE_PATH", "other.jpg")
+    assert server.live_path() == tmp_path / "other.jpg"
+    assert server.PORT == 8765
+
+
+def test_loopback_and_routes(viewer):
+    address, path = viewer
+    assert address[0] == "127.0.0.1"
+    with get(address, "/") as response:
+        assert response.status == 200
+        page = response.read()
+        assert b"/stream.mjpg" in page and b"/status.json" in page
+        assert str(path).encode() not in page
+    with get(address, "/../../README.md") as response:
+        assert response.status == 404
+    with get(address, "/status.json", Host="example.org") as response:
+        assert response.status == 403
+
+
+def test_optional_plain_text_controller(viewer):
+    address, path = viewer
+    publish(path, jpeg("blue"))
+    assert status(address)["controller"] == ""
+    label = path.with_suffix(".txt")
+    label.write_text("State machine | test-run\n")
+    assert status(address)["controller"] == "State machine | test-run"
+    label.write_text("ACT | <test>\nignore this line")
+    assert status(address)["controller"] == "ACT | <test>"
+    with get(address, "/") as response:
+        page = response.read()
+        assert b"label.textContent = data.controller" in page
+        assert b"innerHTML" not in page
+    label.unlink()
+    assert status(address)["controller"] == ""
+
+
+@pytest.mark.parametrize(
+    ("data", "age", "state"),
+    [
+        (None, 0, "waiting"),
+        (b"\xff\xd8partial", 0, "invalid"),
+        (jpeg("blue"), 60, "stale"),
+        (jpeg("blue"), -60, "invalid"),
+    ],
+)
+def test_unavailable_then_recovery(viewer, data, age, state):
+    address, path = viewer
+    if data is not None:
+        publish(path, data, time.time() - age)
+    info = status(address)
+    assert info["state"] == state
+    if age > 0:
+        assert info["age_s"] >= age
+    for route in ("/current.jpg", "/stream.mjpg"):
+        with get(address, route) as response:
+            assert response.status == 503
+            assert response.getheader("Retry-After") == "1"
+            assert response.read() != data
+    frame = jpeg("pink")
+    publish(path, frame)
+    assert status(address)["state"] == "live"
+    with get(address, "/current.jpg") as response:
+        assert response.status == 200
+        assert response.getheader("Content-Type") == "image/jpeg"
+        assert response.read() == frame
+
+
+def test_atomic_replacement_stream_and_reconnect(viewer):
+    address, path = viewer
+    first, second = jpeg("blue"), jpeg("pink")
+    now = time.time()
+    publish(path, first, now)
+    with get(address, "/stream.mjpg?retry=1") as response:
+        assert response.status == 200
+        assert (
+            response.getheader("Content-Type")
+            == "multipart/x-mixed-replace; boundary=cupframe"
+        )
+        assert part(response) == first
+        assert status(address)["state"] == "live"
+        # Simulate a slow writer and a file system with coarse time resolution.
+        path.with_suffix(".tmp").write_bytes(second[:20])
+        time.sleep(0.15)
+        publish(path, second, now)
+        assert part(response) == second
+        os.utime(path, (now - 60, now - 60))
+        assert response.read() == b"--cupframe--\r\n"
+    assert status(address)["state"] == "stale"
+    publish(path, first)
+    with get(address, "/stream.mjpg") as response:
+        assert part(response) == first
+    # The browser closed its stream mid-response. Another connection must work.
+    publish(path, second)
+    with get(address, "/stream.mjpg") as response:
+        assert part(response) == second
+        path.unlink()
+        assert response.read() == b"--cupframe--\r\n"
+    assert status(address)["state"] == "waiting"
+
+
+def test_reject_nonregular_and_large_sources(viewer, server):
+    address, path = viewer
+    other = path.with_name("other.jpg")
+    other.write_bytes(jpeg("red"))
+    path.symlink_to(other)
+    assert status(address)["state"] == "unavailable"
+    path.unlink()
+    os.mkfifo(path)
+    assert status(address)["state"] == "invalid"
+    path.unlink()
+    with path.open("wb") as output:
+        output.truncate(server.MAX_BYTES + 1)
+    assert status(address)["state"] == "invalid"
+
+
+def test_bad_paths_do_not_leak_descriptors(tmp_path, server):
+    path = tmp_path / "current.jpg"
+    label = path.with_suffix(".txt")
+    path.mkdir()
+    label.mkdir()
+    with server.ViewerServer(path, port=0) as httpd:
+        for _ in range(5):
+            assert httpd.frame().state == "unavailable"
+            assert httpd.controller() == ""
+    # Linux closes both descriptors even when opening a directory fails.
+    descriptors = Path("/proc/self/fd")
+    assert not any(fd.resolve() in (path, label) for fd in descriptors.iterdir())

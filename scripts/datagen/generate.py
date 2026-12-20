@@ -52,7 +52,19 @@ parser.add_argument("--lerobot_dataset_repo_id", type=str, default=None, help="L
 parser.add_argument("--lerobot_dataset_fps", type=int, default=60, help="Lerobot Dataset frames per second (one frame per env.step at 60 Hz).")
 
 AppLauncher.add_app_launcher_args(parser)
+parser.add_argument("--cup_target", type=int, help="Stop after saving N demonstrations meeting the public final cup geometry (bounded by --num_demos).")
+parser.add_argument("--cup_sampling", choices=("default", "random", "targeted"), default="default")
+parser.add_argument("--cup_feedback", help="E1 development regions.csv for targeted collection")
 args_cli = parser.parse_args()
+if args_cli.cup_sampling != "default" and not args_cli.cup_target:
+    parser.error("Additional sampling profiles require --cup_target")
+if (args_cli.cup_sampling == "targeted") != bool(args_cli.cup_feedback):
+    parser.error("Specify --cup_feedback only and always with targeted sampling")
+if args_cli.cup_target is not None and (
+    args_cli.task != "HCIS-CupStacking-SingleArm-v0" or not args_cli.record or not args_cli.use_lerobot_recorder
+    or args_cli.resume or not 0 < args_cli.cup_target <= args_cli.num_demos
+):
+    parser.error("--cup_target requires a new Cup Stacking LeRobot recording with sufficient attempts")
 
 app_launcher_args = vars(args_cli)
 app_launcher = AppLauncher(app_launcher_args)
@@ -69,6 +81,7 @@ from leisaac.enhance.managers import EnhanceDatasetExportMode, StreamingRecorder
 from simulator.datagen.state_machine.cup_stacking import CupStackingStateMachine
 from simulator.datagen.state_machine.cutlery_arrangement import CutleryArrangementStateMachine
 from simulator.datagen.state_machine.toy_blocks_collection import ToyBlocksCollectionStateMachine
+from simulator.utils.cup_capture import CupCapture
 
 # Maps gym task id → (StateMachineClass, device_type)
 TASK_REGISTRY = {
@@ -170,6 +183,10 @@ def _replace_recorder_manager(env, env_cfg, args_cli):
             fps=args_cli.lerobot_dataset_fps,
         )
         env.recorder_manager = LeRobotRecorderManager(env_cfg.recorders, dataset_cfg, env)
+        if args_cli.cup_sampling != "default":
+            # The additional sets use the same PNG and AV1 settings while overlapping PNG writes.
+            dataset = env.recorder_manager._dataset_file_handler._lerobot_dataset
+            dataset.start_image_writer(num_processes=0, num_threads=8)
     else:
         env.recorder_manager = StreamingRecorderManager(env_cfg.recorders, env)
         env.recorder_manager.flush_steps = 100
@@ -202,6 +219,8 @@ def _on_episode_done(
     resume_recorded_demo_count,
     current_recorded_demo_count,
     start_record_state,
+    capture,
+    end_reason,
 ):
     """Handle end-of-episode logic.
 
@@ -215,8 +234,28 @@ def _on_episode_done(
     except Exception as e:
         print("Success check failed:", e)
         success_mask = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device)
+    reasons = [end_reason] * env.num_envs
+    if args_cli.cup_target is not None:
+        # Apply an additional quality screen only during collection.
+        delta = env.scene["blue_cup"].data.root_pos_w - env.scene["pink_cup"].data.root_pos_w
+        strict = (delta[:, :2].abs() <= 0.02).all(dim=1) & (delta[:, 2] >= 0.08) & (delta[:, 2] <= 0.10)
+        remaining = args_cli.cup_target - current_recorded_demo_count
+        for e, (passed, placed) in enumerate(zip(success_mask.tolist(), strict.tolist())):
+            if not passed:
+                reasons[e] = "script_check_failed" if end_reason == "state_machine_done" else end_reason
+            elif not placed or remaining == 0:
+                success_mask[e] = False
+                reasons[e] = "final_geometry" if not placed else "quota_complete"
+            else:
+                remaining -= 1
     successes = success_mask.tolist()
+    if args_cli.cup_sampling == "targeted":
+        for e, ok in enumerate(successes):
+            if ok:
+                env._cup_sampler.accept(env._cup_recorded_starts[e])
     success = any(successes)
+    for env_id, ok in enumerate(successes):
+        capture.finish(env_id, "succeeded" if ok else "failed", reasons[env_id])
 
     if env.num_envs == 1:
         print("Episode success!" if success else "Episode failed!")
@@ -250,11 +289,17 @@ def _on_episode_done(
     # writer; it does not export an episode that never reached reset.  Always
     # reset here, including after the final attempt, so the final successful
     # episode is flushed to parquet/video before leaving the loop.
+    if args_cli.cup_sampling != "default":
+        # Wait before the recorder can discard or rename any parallel slot's frame directory.
+        env.recorder_manager._dataset_file_handler._lerobot_dataset._wait_image_writer()
     env.reset()
     sm.reset()
     auto_terminate(env, False)
 
     # This round ran episodes next_episode_idx .. next_episode_idx + num_envs - 1.
+    if args_cli.cup_target and current_recorded_demo_count >= args_cli.cup_target:
+        print(f"Reached {args_cli.cup_target} accepted demonstrations.")
+        return next_episode_idx, current_recorded_demo_count, start_record_state, True, successes
     if next_episode_idx + env.num_envs - 1 >= total_episodes:
         print(f"Completed all {total_episodes} episodes. Exiting the app.")
         return next_episode_idx, current_recorded_demo_count, start_record_state, True, successes
@@ -282,6 +327,14 @@ def main():
     # Same action space, gravity and gripper settings as scripts/rollout.py.
     env_cfg.use_teleop_device(device)
     env_cfg.seed = args_cli.seed if args_cli.seed is not None else int(time.time())
+    if args_cli.cup_sampling != "default":
+        from simulator.utils.cup_sampling import place_cups
+
+        event = env_cfg.events.domain_randomize_0
+        if event.func.__name__ != "reset_objects_apart":
+            raise ValueError("Expected the cup position reset event")
+        event.func = place_cups
+        event.params = {"feedback": args_cli.cup_feedback or ""}
 
     if args_cli.num_demos <= 0:
         raise ValueError("--num_demos must be greater than 0.")
@@ -322,6 +375,8 @@ def main():
         return
     next_episode_idx += 1
 
+    capture = CupCapture(env, args_cli)
+    end_reason = "state_machine_done"
     start_record_state = False
     interrupted = False
 
@@ -353,6 +408,8 @@ def main():
                         resume_recorded_demo_count,
                         current_recorded_demo_count,
                         start_record_state,
+                        capture,
+                        end_reason,
                     )
                     for success in successes:
                         if success:
@@ -365,13 +422,26 @@ def main():
                         break
                 else:
                     if not start_record_state:
+                        capture.start_round(next_episode_idx - 1, env.num_envs)
+                        end_reason = "state_machine_done"
                         if args_cli.record:
                             print("Start Recording!!!")
                         start_record_state = True
+                        round_step = 0
 
                     sm.pre_step(env)
                     actions = sm.get_action(env)
                     env.step(actions)
+                    round_step += 1
+                    if args_cli.cup_sampling == "targeted" and round_step == env.recorder_manager._skip_frames + 1:
+                        starts = {
+                            k: (env.scene[k].data.root_pos_w - env.scene.env_origins)[:, :2].tolist()
+                            for k in ("blue_cup", "pink_cup")
+                        }
+                        env._cup_recorded_starts = [
+                            {k: values[i] for k, values in starts.items()} for i in range(env.num_envs)
+                        ]
+                    capture.step(phase=getattr(sm, "_event", None))
                     sm.advance()
 
                     if fall_check_object_names and _any_object_fell(
@@ -381,6 +451,7 @@ def main():
                             "[INFO] Task object fell off the table; aborting this "
                             "episode and skipping to next."
                         )
+                        end_reason = "object_fell"
                         sm._episode_done = True
 
                 if rate_limiter:
@@ -396,6 +467,9 @@ def main():
         print("[INFO] Cleaning up resources...")
     finally:
         signal.signal(signal.SIGINT, original_sigint_handler)
+        capture.close()
+        if args_cli.cup_sampling != "default":
+            env.recorder_manager._dataset_file_handler._lerobot_dataset.stop_image_writer()
         if args_cli.record and hasattr(env.recorder_manager, "finalize"):
             env.recorder_manager.finalize()
         env.close()

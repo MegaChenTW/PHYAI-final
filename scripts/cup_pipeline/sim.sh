@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Usage: bash scripts/cup_pipeline/sim.sh live|batch|record ID SEED COUNT ENVS demo|collect|act [DATASET_ID|CHECKPOINT] [TARGET|HORIZON] [PROFILE] [FEEDBACK]
+set -eo pipefail
+cd "$(dirname "$0")/../.."
+export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
+source scripts/sim_env.sh
+set -u
+mode=$1 id=$2 seed=$3 count=$4 envs=$5 job=$6
+[[ $id =~ ^[a-zA-Z0-9_-]+$ && $seed =~ ^[0-9]+$ && $count =~ ^[1-9][0-9]*$ && $envs =~ ^[1-9][0-9]*$ ]] || exit 2
+mkdir -p outputs/runs outputs/live
+exec 9>outputs/simulation.lock
+flock -n 9 || { echo 'An experiment is already using the simulator'; exit 1; }
+out=outputs/runs/$id
+mkdir "$out"
+exec > >(tee "$out/console.log") 2>&1
+export CUDA_VISIBLE_DEVICES=GPU-dc2faf2a-b0c9-6156-b7bc-6c43b8c18202
+export TORCH_HOME="$PWD/outputs/cache/torch" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
+export PYTHONUNBUFFERED=1 CUP_EXPERIMENT_ID=$id CUP_AUDIT="$PWD/$out/audit.jsonl"
+unset CUP_LIVE_PATH CUP_RECORD_DIR
+case "$mode" in
+    record) export CUP_RECORD_DIR="$PWD/$out/clips" CUP_LIVE_PATH="$PWD/outputs/live/current.jpg";;
+    live) export CUP_LIVE_PATH="$PWD/outputs/live/current.jpg";;
+    batch) ;;
+    *) exit 2;;
+esac
+case "$job" in
+    act)
+        label=ACT
+        test -s "$7/model.safetensors"
+        # The course loader removes training-only fields from config.json in place.
+        realpath "$7" > "$out/checkpoint-source.txt"
+        sha256sum "$7"/{config.json,model.safetensors} > "$out/checkpoint.sha256"
+        cp -rL --reflink=auto "$7" "$out/pretrained_model"
+        args=(scripts/rollout.py --policy_type lerobot-act --policy_checkpoint_path "$out/pretrained_model" --task eval/cup_stacking_eval.py --eval_rounds "$count")
+        if [[ -n ${8:-} ]]; then args+=(--policy_action_horizon "$8"); fi
+        ;;
+    demo|collect)
+        label='State machine'
+        args=(scripts/datagen/generate.py --task HCIS-CupStacking-SingleArm-v0 --num_demos "$count")
+        if [[ $job == collect ]]; then
+            [[ $7 =~ ^local/[a-zA-Z0-9_-]+$ && ! -e datasets/$7 ]] || exit 2
+            args+=(--record --use_lerobot_recorder --lerobot_dataset_repo_id "$7" --dataset_file "$out/placeholder.hdf5")
+            if [[ -n ${8:-} ]]; then args+=(--cup_target "$8"); fi
+            if [[ -n ${9:-} ]]; then args+=(--cup_sampling "$9"); fi
+            if [[ -n ${10:-} ]]; then args+=(--cup_feedback "${10}"); fi
+        fi
+        ;;
+    *) exit 2;;
+esac
+if [[ -n ${CUP_LIVE_PATH:-} ]]; then
+    # Discard only the transient display frame after acquiring the single-simulator lock.
+    rm -f -- "$CUP_LIVE_PATH"
+    printf '%s | %s\n' "$label" "$id" >outputs/live/new.txt
+    mv outputs/live/new.txt outputs/live/current.txt
+fi
+args+=(--device cuda:0 --enable_cameras --headless --livestream 0 --seed "$seed" --num_envs "$envs" '--kit_args=--/renderer/multiGpu/enabled=false --/renderer/activeGpu=0')
+printf '%q ' bash scripts/cup_pipeline/sim.sh "$@" >"$out/command.sh"
+printf '\n' >>"$out/command.sh"
+date -Is
+git rev-parse HEAD
+sha256sum "${args[0]}" eval/cup_stacking_eval.py scripts/cup_pipeline/sim.sh \
+    packages/simulator/src/simulator/utils/{cup_capture,cup_sampling,domain_randomization}.py \
+    packages/simulator/src/simulator/{tasks/cup_stacking/cup_stacking_env_cfg,datagen/state_machine/cup_stacking}.py > "$out/sources.sha256"
+printf '%q ' python "${args[@]}"
+echo
+python "${args[@]}"
+date -Is
+if grep -qE '^Traceback |^\[ERROR\] An error occurred:' "$out/console.log"; then exit 1; fi
+if [[ $job == collect ]]; then
+    python scripts/cup_pipeline/check_collection.py "$out" "datasets/$7" "${8:-0}"
+elif [[ $job == act ]]; then
+    python - "$out" "$count" <<'PY'
+import json,sys,shutil
+from pathlib import Path
+out=Path(sys.argv[1])
+header=json.loads((out/'audit.jsonl').read_text().splitlines()[0])
+src=Path(header['rollout_log'])
+shutil.copy2(src,out/'rollout.jsonl')
+if len(src.read_text().splitlines())!=int(sys.argv[2])+1:
+    raise ValueError('Incomplete rollout')
+PY
+fi

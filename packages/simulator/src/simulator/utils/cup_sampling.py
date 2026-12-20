@@ -1,0 +1,133 @@
+"""Training-only random and coverage-directed resets, using environment-local metres."""
+
+import csv
+import math
+import random
+from collections import Counter
+from pathlib import Path
+
+ORIGINS = {"blue_cup": (8.8, 6.38), "pink_cup": (9.0, 6.38)}
+SIZE = 0.05
+CELLS = [(i, j) for i in range(4) for j in range(4)]
+
+
+def cell(name, xy):
+    x, y = (a - b for a, b in zip(xy, ORIGINS[name]))
+    if min(x, y) < 0 or max(x, y) > SIZE * 4 + 1e-9:
+        return None
+    return min(3, math.floor(x / SIZE + 1e-9)), min(3, math.floor(y / SIZE + 1e-9))
+
+
+class CupSampler:
+    def __init__(self, seed, feedback=None):
+        self.rng = random.Random(seed)
+        self.counts = Counter()
+        self.failures = Counter()
+        self.tries = Counter()
+        self.targeted = bool(feedback)
+        if feedback:
+            with Path(feedback).open() as f:
+                for r in csv.DictReader(f):
+                    if r["in_area"] != "True":
+                        continue
+                    name = r["object"]
+                    ij = int(r["i"]), int(r["j"])
+                    key = name, ij
+                    x, y = ORIGINS[name]
+                    expected = [
+                        x + ij[0] * SIZE,
+                        x + (ij[0] + 1) * SIZE,
+                        y + ij[1] * SIZE,
+                        y + (ij[1] + 1) * SIZE,
+                    ]
+                    if (
+                        key in self.counts
+                        or ij not in CELLS
+                        or int(r["minimum"]) != 2
+                        or any(
+                            not math.isclose(v, float(r[k]))
+                            for v, k in zip(
+                                expected, ["x_min", "x_max", "y_min", "y_max"]
+                            )
+                        )
+                    ):
+                        raise ValueError("Feedback must match the frozen two-cup spec")
+                    self.counts[key] = int(r["episodes"])
+                    self.failures[key] = int(r["trials"]) - int(r["successes"])
+            if len(self.counts) != 32:
+                raise ValueError("Expected the 32 marginal position cells")
+
+    def accept(self, positions):
+        for name, xy in positions.items():
+            ij = cell(name, xy)
+            if ij is not None:
+                self.counts[name, ij] += 1
+
+    def batch(self, n):
+        # Reserve one provisional slot per choice within the current parallel batch.
+        pending = Counter()
+        output = []
+
+        def priority(name, ij):
+            key = name, ij
+            observed = self.counts[key] + pending[key]
+            # Coverage first. Penalize persistent collection failures to avoid starvation.
+            return (
+                int(observed >= 2),
+                observed + 0.15 * self.tries[key] - 0.25 * min(3, self.failures[key]),
+                self.rng.random(),
+            )
+
+        for _ in range(n):
+            if self.targeted:
+                ranked = {
+                    k: sorted(CELLS, key=lambda ij: priority(k, ij)) for k in ORIGINS
+                }
+                pairs = sorted(((a, b) for a in range(16) for b in range(16)), key=sum)
+            else:
+                pairs = [(0, 0)] * 64
+            for a, b in pairs:
+                for _ in range(12 if self.targeted else 1):
+                    pos = {}
+                    for k, rank in zip(ORIGINS, (a, b)):
+                        x, y = ORIGINS[k]
+                        if self.targeted:
+                            i, j = ranked[k][rank]
+                            # Leave room for settling during the recorder's first five steps.
+                            pos[k] = (
+                                x + i * SIZE + self.rng.uniform(0.007, 0.043),
+                                y + j * SIZE + self.rng.uniform(0.007, 0.043),
+                            )
+                        else:
+                            pos[k] = (
+                                x + self.rng.random() * 0.2,
+                                y + self.rng.random() * 0.2,
+                            )
+                    if math.dist(*pos.values()) >= 0.11:
+                        break
+                else:
+                    continue
+                break
+            else:
+                raise RuntimeError("Could not find separated cup positions")
+            for k, xy in pos.items():
+                key = k, cell(k, xy)
+                pending[key] += 1
+                self.tries[key] += 1
+            output.append(pos)
+        return output
+
+
+def place_cups(env, env_ids, feedback: str):
+    import torch
+
+    if not hasattr(env, "_cup_sampler"):
+        env._cup_sampler = CupSampler(env.cfg.seed, feedback)
+    poses = env._cup_sampler.batch(len(env_ids))
+    for name in ORIGINS:
+        obj = env.scene[name]
+        root = obj.data.default_root_state[env_ids].clone()
+        root[:, :2] = torch.tensor([p[name] for p in poses], device=env.device)
+        root[:, :3] += env.scene.env_origins[env_ids]
+        obj.write_root_pose_to_sim(root[:, :7], env_ids=env_ids)
+        obj.write_root_velocity_to_sim(root[:, 7:], env_ids=env_ids)

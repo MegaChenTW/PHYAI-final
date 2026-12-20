@@ -193,6 +193,7 @@ import leisaac  # noqa: F401
 import simulator.tasks  # noqa: F401
 from simulator.tasks.external import resolve_task
 from simulator import FRANKA_JOINT_NAMES
+from simulator.utils.cup_capture import CupCapture
 from simulator.utils.rollout_log import RolloutLogWriter, asset_pose, file_sha256, start_factors
 
 
@@ -682,7 +683,7 @@ def main():
     controller.reset()
 
     setup_dual_viewports()
-
+    capture = CupCapture(env, args_cli, rollout_log=rollout_log.path)
 
     # Parallel evaluation runs `num_envs` episodes per synchronized round. All
     # envs reset together, step in lockstep on a batched policy call, and the
@@ -715,6 +716,7 @@ def main():
         # Initial positions, lighting, and instructions of this round's episodes, right after reset.
         with torch.inference_mode():
             round_factors = start_factors(env.scene, env_cfg, range(batch))
+            capture.start_round(episodes_done, batch)
         language_instruction = instructions()
         for offset, factors in enumerate(round_factors):
             episode_index = episodes_done + offset
@@ -732,26 +734,28 @@ def main():
         # slow/failed extra env cannot keep the round alive or affect results.
         done_mask[batch:] = True
 
-        while simulation_app.is_running():
-            with torch.inference_mode():
-                if controller.reset_state:
-                    controller.reset()
-                    break
+        with capture.observe_resets():
+            while simulation_app.is_running():
+                with torch.inference_mode():
+                    if controller.reset_state:
+                        controller.reset()
+                        break
 
-                policy_obs_dict = preprocess_obs_dict(
-                    obs_dict["policy"], language_instruction
-                )
-                actions = policy.get_action(policy_obs_dict).to(env.device)
-                obs_dict, _, reset_terminated, reset_time_outs, _ = env.step(actions)
+                    policy_obs_dict = preprocess_obs_dict(
+                        obs_dict["policy"], language_instruction
+                    )
+                    actions = policy.get_action(policy_obs_dict).to(env.device)
+                    obs_dict, _, reset_terminated, reset_time_outs, _ = env.step(actions)
 
-                newly_done = (reset_terminated | reset_time_outs) & ~done_mask
-                # A success DoneTerm reports via `terminated`; time out via `truncated`.
-                success_mask |= reset_terminated & newly_done
-                done_mask |= reset_terminated | reset_time_outs
-                if bool(done_mask.all()):
-                    break
-                if rate_limiter:
-                    rate_limiter.sleep(env)
+                    newly_done = (reset_terminated | reset_time_outs) & ~done_mask
+                    # A success DoneTerm reports via `terminated`; time out via `truncated`.
+                    success_mask |= reset_terminated & newly_done
+                    done_mask |= reset_terminated | reset_time_outs
+                    capture.step(newly_done=newly_done, terminated=reset_terminated)
+                    if bool(done_mask.all()):
+                        break
+                    if rate_limiter:
+                        rate_limiter.sleep(env)
 
         for e in range(batch):
             status = "succeeded" if success_mask[e] else "failed" if done_mask[e] else "aborted"
@@ -774,6 +778,7 @@ def main():
             f" [{success_count}/{max_episode_count}]"
         )
 
+    capture.close()
     rollout_log.close()
     print(
         f"[rollout] per-episode log written to {rollout_log.path}; compare it with your dataset's store:"

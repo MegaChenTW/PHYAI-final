@@ -1,0 +1,34 @@
+# Experiment log
+
+## Host and versions · 2026-12-20
+
+Base `0f5a6214860e925da41fee4ad5d2df57d0338907`, branch `b_M144020013`. IsaacLab submodule `4df6560e187f2cc66685b41b21b259f4485d0c22`. Python 3.11.18, Isaac Sim 5.1.0.0, Isaac Lab 0.54.3, LeIsaac 0.4.0, LeRobot 0.4.4. Driver reports maximum CUDA 13.0. The general environment has PyTorch 2.7.0+cu126 and an incompatible TorchCodec runtime. B observed a Blackwell kernel failure there. Use general for CPU verification and PyAV inspection, PyTorch 2.7.0+cu128 from .venv-sim for ACT and simulation, each with one visible GPU. No changes to system packages.
+
+| Purpose | Physical ID | Bus | CUDA UUID | Process mapping |
+| --- | --- | --- | --- | --- |
+| Sim, render and rollout | 0 | C1:00.0 | GPU-dc2faf2a-b0c9-6156-b7bc-6c43b8c18202 | cuda:0 |
+| ACT | 1 | E1:00.0 | GPU-20e6ce9c-a1ad-b1b9-2351-a0983a7e8aed | cuda:0 |
+
+## Live validation · P1 · 16:15–16:17
+
+Command: `bash outputs/coord/start >outputs/coord/first.log 2>&1`. The temporary preview wraps the official generator with camera reads and position checks. Seed 73, headless, single env, no recording to LeRobot. Vulkan reports only GPU 0 active. PID 2816813 had 819 MiB C+G plus an 8 MiB inactive graphics context on card 1 during initialization. With the scene running, GPU totals were 6405 and 20 MiB. NVENC encoded 300 paired images at 30 fps, 10 s simulation time. Attempt 1 met the strict x/y/z test on step 516 with offset (2.54, 0.87, 98.19) mm. Attempts 2 and 3 met it on steps 517 and 518. Attempt 4 stopped with SIGINT. The GUI-free GLFW warnings did not prevent camera rendering. The separate web process stayed alive during simulator replacement. No Windows VPN, system firewall change or public bind.
+
+## Smoke dataset · P2 · 16:17
+
+`bash outputs/p2/start >outputs/p2/collect.log 2>&1`. Seed 2026, eight scheduled attempts, official default state machine and LeRobot v3 recorder. Sampling at 60 Hz with 30 Hz camera refresh and five initial steps skipped. The generator accepts |dx| and |dy| below 5 cm without testing height. We also check |dx| and |dy| at most 2 cm, 8–10 cm above the target and report both any-frame and final-frame counts. A saved episode alone is not evidence of official success.
+
+P2 finished at 16:21:58. Attempts 1–5, 7 and 8 were saved. Attempt 6 failed the scripted completion check, with no observed strict hit. All seven saved demonstrations (4,165 frames) reached and retained the 2 cm / 8–10 cm geometry. Two gripper transitions per episode. Official LeRobot visualizer exports and camera/joint figures for episodes 0 and 6 are under `outputs/p2/` and `outputs/p2/last/`. The exact CLI is in [reproduction](REPRODUCE.md). Dataset hashes: `outputs/p2/dataset.sha256`. Coverage `outputs/p2/verify/report.md` shows 2/16 cells per cup, 28 violations, one warning for a recorded blue x of 9.00386 m. Its first simulator sample was x 8.99915 m. The five skipped steps can move positions across boundaries.
+
+### P2 training and rollout · 16:21:59–16:24:26
+
+`bash scripts/cup_pipeline/train.sh datasets/local/cup_p2 p2 10 2 10`. Seed 1000, batch 2, 10 updates, LR 1e-5, default ACT chunk and horizon 100. Loss dropped from 93.459 to 17.346. Reload passed on GPU 1 with one finite 8-vector. Weights SHA-256 `75dac1ac7c4f393309762a818cfc4f0dc879fe275ee12cdec3c4ece18046ebaf`. The original loader removed use_peft=false from the smoke configuration. Future runs copy it first. `bash scripts/cup_pipeline/sim.sh record p2_act 47 2 1 act outputs/train/p2/lerobot/checkpoints/000010/pretrained_model`. Both trials timed out without lifting. Both were outside the training coverage. In-coverage N/A, out-of-coverage 0/2, Wilson 95% interval 0–65.8%. See `outputs/p2/compare/report.md`, `outputs/runs/p2_act/` and `outputs/coord/orca-shot-act{,2}.jpg`. Windows Electron showed distinct attempts. No model selection used these trials.
+
+### Throughput and tooling
+
+`CUP_CACHE=1 bash scripts/cup_pipeline/train.sh datasets/local/cup_p2 bench 120 16 120 --log-freq 10` ran 16:22:19–16:22:47, overlapping rollout. No training on GPU 0. Sim PID 2895746 used 6932 MiB on GPU 0 and an 8 MiB inactive graphics context on GPU 1. ACT PID 2897030 used 9130 MiB on card 1. Samples at `outputs/coord/parallel{,-dmon}.txt`. P2 cache matched the official PyAV outputs at indices 0, 594, 2082, 3570 and 4164. `CUP_CACHE=1 bash scripts/cup_pipeline/train.sh datasets/local/cup_p2 p2_preflight 20 16 10 --log-freq 5` repeated the latest wrapper with two saves and strict normalization/reload checks. Both checks are excluded from formal comparisons. Win32 TensorBoard evidence: `outputs/coord/tensorboard.jpg`.
+
+Supplementary V-AUG uses a separate store and 3 × 3 grid, 2500–8000 intensity, 3000–6500 K, two demonstrations per cell. Coarse cells test broad changes in illumination while limiting empty categories. P2 covers 1/9. The course JSON writer could not encode Decimal boundaries or tuple indices. The export-only fix keeps numeric values and uses string representations of coordinate arrays as keys. The first three attempts are preserved under `outputs/p2/lighting*`. The successful invocation is `bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.lighting datasets/local/cup_p2 outputs/p2/light --log outputs/runs/p2_act/rollout.jsonl`.
+
+## E1 · started 16:24:27
+
+`bash scripts/cup_pipeline/sim.sh live e1 1101 100 4 collect local/cup_e1 50`. Four synchronized slots, official controller, training-only final placement filter. The source snapshot `outputs/runs/e1/generate-at-launch.py` matches the saved SHA-256. Later additions to the generator affect only the new sampling profiles. Audit rows at this revision use zero-based episode numbers and no hand telemetry. Attempt 4 first met the geometry at step 505, but the placement failed at step 600. Keep it out of the training set while respecting the original first-hit evaluation.

@@ -1,0 +1,14 @@
+# Cup placement study
+
+Frozen before formal training on 20 December 2026. The P2 runs with 7 demonstrations are engineering checks only.
+
+## Question and comparisons
+
+Does low marginal coverage of the initial positions of the two cups predict failures of ACT? Compare E1 (50 accepted default demonstrations), E2 (the same E1 plus 50 random demonstrations), and E3 (the same E1 plus 50 demonstrations directed at gaps). Collect E2 additions uniformly over the public position range so E2 and E3 have the same reachable support. For E3 use the E1 counts and development failures to prioritize undersampled cells. Keep all lighting and scripted control settings constant. Record changes to this plan explicitly. An independent final test follows model selection. The difference between E1 and either addition includes changes in support, episode count and training exposures per episode. The equal-size comparison is E3 against E2.
+
+## Fixed criteria
+
+- Both training grids use the public reset bounds, in metres. Blue x [8.80, 9.00], pink x [9.00, 9.20], both y [6.38, 6.58]. A 4 by 4 grid gives 5 cm resolution. Two demonstrations per cell permit one repeat while requiring at least 32 samples per cup in a balanced design. The two marginal histograms cannot certify joint coverage. Keep the same spec even for failed checks. The first recorded positions follow five unrecorded steps, whereas rollout uses the reset frame. Warn about drift across grid boundaries.
+- Count the generator's attempts. Keep only scripted successes also satisfying the public geometry at the end of the demonstration. Stop at the target number, reporting any unused parallel slots. No changes to official rollout or its 20 s limit. Use the original two cameras and all recorded states. No privileged cup poses for the learner.
+- Fit ACT from scratch except for the ImageNet ResNet-18 backbone. Seed 1000, batch 16, 20,000 optimizer steps, 1e-5 learning rate, 1e-4 weight decay, chunk 100, action steps 100, no temporal ensembling, no image augmentation. Report hardware and wall time. Checkpoint interval 5,000. The P2 timing was about 0.09 s per update at batch 16, so the expected optimizer time is about 31 minutes per model. Fixed step counts give equal total sample budgets.
+- Compare final-step checkpoints on 32 development trials (seed 4107), with identical parallelism. Use development results for feedback only. Optional E4 varies one inference setting on development data. Rank by number of successes with ties favoring the simpler setting and then the earlier experiment. Reserve seed 95173 for the 100 final trials per primary model, never for feedback. Match logged positions, lighting, text and evaluation file before reporting paired differences. Report Wilson 95% intervals, denominators and N/A for empty groups. Treat cell comparisons as exploratory. No inference across training seeds from a single fit.

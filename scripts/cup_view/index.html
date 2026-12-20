@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cup stacking · Camera</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #10151c; color: #f0f4fa; font: 16px system-ui, sans-serif; }
+  main { width: min(100%, 1440px); margin: auto; padding: 1rem; }
+  header { display: flex; gap: .5rem 1rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  h1 { font-size: 1.25rem; margin: 0; }
+  #controller { color: #bdcbdc; overflow-wrap: anywhere; }
+  #status { color: #f5c66a; font-weight: 600; }
+  #status.live { color: #76e1ae; }
+  section { display: grid; place-items: center; background: #080b10; margin: 1rem 0;
+            min-height: 40vh; border-radius: .5rem; overflow: hidden; }
+  img { width: 100%; max-height: calc(100vh - 9rem); object-fit: contain; }
+  p, footer { color: #bdcbdc; text-align: center; }
+  p { padding: 1rem; }
+  footer { font-size: .875rem; }
+</style>
+<main>
+  <header>
+    <h1>Cup stacking</h1>
+    <span id="controller"></span>
+    <span id="status" role="status">Connecting</span>
+  </header>
+  <section>
+    <img hidden alt="Cup stacking camera feed">
+    <p id="message">Waiting for the camera. Enable JavaScript for live updates.</p>
+  </section>
+  <footer>Read-only camera &middot; <span id="age">Checking for frames</span></footer>
+</main>
+<script>
+  const camera = document.querySelector('img');
+  const label = document.querySelector('#controller');
+  const status = document.querySelector('#status');
+  const message = document.querySelector('#message');
+  const age = document.querySelector('#age');
+  let stream = null;
+  let lastFrame = 0;
+
+  function pause(label, reason) {
+    if (stream) stream.abort();
+    stream = null;
+    camera.hidden = true;
+    if (camera.src) URL.revokeObjectURL(camera.src);
+    camera.removeAttribute('src');
+    status.className = '';
+    status.textContent = label;
+    message.hidden = false;
+    message.textContent = reason;
+  }
+
+  camera.onload = () => {
+    if (!camera.hasAttribute('src')) return;
+    lastFrame = performance.now();
+    if (!camera.hidden) return;
+    camera.hidden = false;
+    message.hidden = true;
+    status.className = 'live';
+    status.textContent = 'Live';
+  };
+  camera.onerror = () => pause('Reconnecting', 'The camera stream stopped. Retrying automatically.');
+
+  async function play() {
+    const session = new AbortController();
+    stream = session;
+    lastFrame = performance.now();
+    try {
+      // Chrome fires a native MJPEG <img> load event only once. Read the
+      // server's length-delimited parts to detect a stalled stream separately
+      // from a healthy status endpoint. HTTP chunks can split any header/frame.
+      const response = await fetch('/stream.mjpg', {cache: 'no-store', signal: session.signal});
+      if (!response.ok) throw Error();
+      const reader = response.body.getReader();
+      let header = '', remaining = 0, parts = [];
+      while (stream === session) {
+        const {value, done} = await reader.read();
+        if (done || stream !== session) break;
+        let i = 0;
+        while (i < value.length) {
+          if (remaining === 0) {
+            header += String.fromCharCode(value[i++]);
+            if (header.length > 256) throw Error();
+            if (!header.endsWith('\r\n\r\n')) continue;
+            remaining = Number(header.match(/\r\nContent-Length: (\d+)\r\n/)[1]);
+            if (remaining < 4 || remaining > 8 * 1024 * 1024) throw Error();
+            header = '';
+          }
+          const size = Math.min(remaining, value.length - i);
+          parts.push(value.subarray(i, i + size));
+          remaining -= size;
+          i += size;
+          if (remaining === 0) {
+            const url = URL.createObjectURL(new Blob(parts, {type: 'image/jpeg'}));
+            if (camera.src) URL.revokeObjectURL(camera.src);
+            camera.src = url;
+            parts = [];
+          }
+        }
+      }
+    } catch {
+      // The status poll retries after a dropped connection or decode failure.
+    } finally {
+      if (stream === session) pause('Reconnecting', 'Waiting for the camera to resume.');
+    }
+  }
+
+  async function check() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch('/status.json', {cache: 'no-store', signal: controller.signal});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (data.service !== 'cup-view') throw Error();
+      label.textContent = data.controller || '';
+      age.textContent = data.age_s == null ? 'No frame' : 'Last update ' + data.age_s.toFixed(1) + ' s ago';
+      if (data.state === 'live') {
+        // Recover a silent MJPEG disconnect even if status requests still succeed.
+        if (!stream || performance.now() - lastFrame > (data.stale_after_s + 2) * 1000) {
+          pause('Connecting', 'Opening the camera stream.');
+          play();
+        }
+      } else if (data.state === 'waiting') {
+        pause('Waiting', 'Waiting for the first camera frame.');
+      } else if (data.state === 'stale') {
+        pause('Stale', 'Frames stopped updating. The camera will resume automatically.');
+      } else {
+        pause('Frame unavailable', 'Waiting for a readable, complete JPEG.');
+      }
+    } catch {
+      label.textContent = '';
+      age.textContent = 'No connection';
+      pause('Disconnected', 'Check the SSH tunnel and remote viewer. Retrying automatically.');
+    } finally {
+      clearTimeout(timer);
+      setTimeout(check, 1000);
+    }
+  }
+  check();
+</script>
+</html>

@@ -384,10 +384,12 @@ def test_rollout_log_writer_and_reader_agree() -> None:
 def test_rollout_writes_log_after_each_reset() -> None:
     source = (ROOT / "scripts" / "rollout.py").read_text()
     assert 'os.path.join("outputs", "rollout", f"{time.strftime(' in source, "every rollout writes outputs/rollout/<timestamp>.jsonl"
-    reset = source.index("obs_dict, _ = env.reset()\n        needs_reset = True")
+    first_reset = source.index("obs_dict, _ = reset_rollout_round(env, 0)")
+    reset = source.index("obs_dict, _ = reset_rollout_round(env, episodes_done)")
     capture = source.index("round_factors = start_factors(env.scene")
+    audit = source.index("capture.start_round(episodes_done, batch)")
     step = source.index("env.step(actions)")
-    assert reset < capture < step, "initial positions, lighting and colors must be read after the round's reset and before stepping"
+    assert first_reset < reset < capture < audit < step, "read rollout factors and audit poses after reset and before stepping"
 
 
 def _list_attr(path: Path, name: str) -> list[str]:
