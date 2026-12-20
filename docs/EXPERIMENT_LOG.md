@@ -402,3 +402,19 @@ Revision bd3e32b. The two additions follow the [conditional protocol](PROTOCOL.m
 ```bash
 bash scripts/cup_pipeline/sim.sh live add_standard 1107 288 4 collect local/cup_standard 50 recovery outputs/study/e5/dev/regions.csv 0
 ```
+
+### E7 control collection complete · 20:14:15
+
+The 1,279 s collection retained 50/116 proposals. The script rejected 64 attempts and two more failed terminal geometry. Fifty-seven reached the strict placement geometry at least once and seven no longer satisfied it at the end. All 116 proposals reproduced within 0.00142 mm on either axis, with no settling-related cell changes. Minimum separation was 111.96 mm. Five of the 40 blue-gap proposals were accepted, all at (2,3). The other two gaps together yielded 0/27. The pink gap at (3,2) yielded 19/40. The complete audit is in `outputs/runs/add_standard/`.
+
+### E8 collection and E7 fit · 20:14
+
+At revision 534f024, the delayed arm started at 20:14:18 on GPU 0 with the same reference SHA-256. The original arm's assembly ran 20:14:21–20:14:40. It verified 116 starting positions and lights, 600 phase labels per attempt, 50 terminal hits, the unchanged E5 files, 300 boundary samples and 300 cup positions across 150 episodes. All 300 source trajectories collected through E7 have distinct fingerprints. The seeded light draws agreed at all 178,500 recorded source steps.
+
+```bash
+bash scripts/cup_pipeline/sim.sh live add_delayed 1107 288 4 collect local/cup_delayed 50 recovery outputs/study/e5/dev/regions.csv 15
+bash scripts/cup_pipeline/assemble.sh e7
+bash scripts/cup_pipeline/fit.sh e7
+```
+
+GPU 1 validation started at 20:14:44, followed by the original training command at 20:15:09. E7 contains 89,250 recorded steps. Its manifest SHA-256 is `30c45cbe006e8110c3d3f7a1822fb93dafbc5b7b3840d428e6ea0de0eea20d6a`. All 150 had close and reopen commands. The largest final horizontal errors were 17.61 and 15.75 mm. Height differences ranged from 91.60 to 92.59 mm. E7 met 14/16 blue and 16/16 pink cells, with two pose violations and no warnings. All nine lighting cells met the minimum, with 12–24 episodes each. See `outputs/study/e7/{verify,lighting,quality.csv,local_cup_e7_episode_149.rrd}` and `outputs/coord/e7-assembly.log`.
