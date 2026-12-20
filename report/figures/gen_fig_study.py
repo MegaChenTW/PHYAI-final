@@ -155,7 +155,7 @@ def losses(training, prefix):
 
 
 def rates(evaluations, prefix):
-    fig, ax = plt.subplots(figsize=(7, 0.56 * len(evaluations) + 1.05))
+    fig, ax = plt.subplots(figsize=(7, 0.37 * len(evaluations) + 0.74))
     fig.subplots_adjust(left=0.19, right=0.77, bottom=0.22, top=0.86)
     results = [r["groups"]["overall"] for r in evaluations.values()]
     high = max(r["wilson_high"] for r in results)
@@ -272,6 +272,65 @@ def first_closing(evaluations, prefix):
     save(fig, prefix)
 
 
+def extension(trial, prefix):
+    """Keep the two spatial projections and the separate light factors on their own axes."""
+    fig, axes = plt.subplots(2, 3, figsize=(7, 4.4))
+    fig.subplots_adjust(
+        left=0.105, right=0.985, top=0.925, bottom=0.125, wspace=0.26, hspace=0.22
+    )
+    grids = [matrix(trial["regions"], k) for k in CUPS] + [
+        {(r["i"], r["j"]): r for r in trial["light_regions"]}
+    ]
+    for column, grid in enumerate(grids):
+        size = 3 if column == 2 else 4
+        axes[0, column].set_title(("Blue cup", "Pink cup", "Lighting")[column])
+        for row in range(2):
+            ax = axes[row, column]
+            for (i, j), d in grid.items():
+                if row:
+                    total, wins = d["trials"], d["successes"]
+                    label = f"{wins}/{total}" if total else "–"
+                    share = wins / total if total else 0
+                    bg = plt.cm.Blues(0.16 + 0.82 * share) if total else "#F2F2F2"
+                    fg = "white" if share > 0.52 else INK
+                else:
+                    n = d["episodes"]
+                    label = str(n)
+                    bg = "#FFD4B8" if n < 2 else "#CBEBE0" if n < 5 else "#006B61"
+                    fg = INK if n < 5 else "white"
+                ax.add_patch(
+                    Rectangle((i, j), 1, 1, facecolor=bg, edgecolor="white", lw=1.5)
+                )
+                ax.text(
+                    i + 0.5,
+                    j + 0.5,
+                    label,
+                    ha="center",
+                    va="center",
+                    color=fg,
+                    fontsize=9,
+                )
+            ax.set(xlim=(0, size), ylim=(0, size), aspect="equal")
+            if not column:
+                ax.set_ylabel(
+                    ("Demos", "Hits / trials")[row], labelpad=5, weight="bold"
+                )
+            xt = (
+                [8.8, 9.0]
+                if column == 0
+                else [9.0, 9.2]
+                if column == 1
+                else [2500, 8000]
+            )
+            yt = [6.38, 6.58] if column < 2 else [3000, 6500]
+            ax.set_xticks([0, size], labels=xt if row else ["", ""])
+            ax.set_yticks([0, size], labels=yt if column != 1 else ["", ""])
+            ax.tick_params(length=2, pad=2)
+            if row:
+                ax.set_xlabel("x (m)" if column < 2 else "Intensity", labelpad=2)
+    save(fig, prefix)
+
+
 def build(data, folder):
     models = data["models"]
     primary = ["e1", "e2", "e3"]
@@ -292,6 +351,7 @@ def build(data, folder):
         {t["short"]: t["final"] for t in data["trials"].values() if "final" in t},
         folder / "closing",
     )
+    extension(data["trials"]["e5"]["final"], folder / "extension")
 
 
 if __name__ == "__main__":

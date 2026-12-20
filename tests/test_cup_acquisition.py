@@ -44,3 +44,46 @@ def test_out_of_order_draws_never_pass():
             [{"attempt": "2", "outcome": "accepted", "episode": "0"}],
             np.zeros((595, 2)),
         )
+
+
+def test_illumination_keeps_unobserved_cells_and_axis_order():
+    from report.evidence import light_regions
+
+    v = {
+        "runs": 4,
+        "successes": 1,
+        "runs_in_distribution": 3,
+        "successes_in_distribution": 1,
+        "axes": [
+            {
+                "lights": [
+                    {
+                        "cells": {
+                            "[1, 2]": {
+                                "i": 1,
+                                "j": 2,
+                                "episodes": 3,
+                                "runs": 3,
+                                "successes": 1,
+                            },
+                            "[2, 1]": {
+                                "i": 2,
+                                "j": 1,
+                                "episodes": 1,
+                                "runs": 1,
+                                "successes": 0,
+                            },
+                        }
+                    }
+                ]
+            }
+        ],
+    }
+    training = [[0, 0, 0], [0, 0, 1], [0, 3, 0]]
+    bins = light_regions(v, training)
+    assert len(bins) == 9 and bins[7]["covered"] and not bins[5]["covered"]
+    assert bins[0]["rate"] is None and bins[7]["rate"] == 1 / 3
+    with pytest.raises(ValueError, match="counts"):
+        light_regions(v, list(zip(*training, strict=True)))
+    with pytest.raises(ValueError, match="totals"):
+        light_regions({**v, "runs_in_distribution": 2}, training)

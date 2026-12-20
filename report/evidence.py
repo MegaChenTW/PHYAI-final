@@ -277,6 +277,41 @@ def hit_positions(run, clips):
     }
 
 
+def light_regions(comparison, counts):
+    """Join empty training or test cells to the same axes, in temperature-major order."""
+    (light,) = comparison["axes"][0]["lights"]
+    cells = {(r["i"], r["j"]): r for r in light["cells"].values()}
+    grid = []
+    for j, row in enumerate(counts):
+        for i, demos in enumerate(row):
+            r = cells.pop((i, j), {"runs": 0, "successes": 0, "episodes": demos})
+            require(
+                demos == r["episodes"],
+                "Different V-AUG counts between verification and rollout",
+            )
+            grid.append(
+                dict(
+                    i=i,
+                    j=j,
+                    episodes=demos,
+                    covered=demos >= 2,
+                    **rate(r["successes"], r["runs"]),
+                )
+            )
+    require(
+        len(grid) == 9
+        and not cells
+        and sum(r["trials"] for r in grid) == comparison["runs"]
+        and sum(r["successes"] for r in grid) == comparison["successes"]
+        and sum(r["trials"] for r in grid if r["covered"])
+        == comparison["runs_in_distribution"]
+        and sum(r["successes"] for r in grid if r["covered"])
+        == comparison["successes_in_distribution"],
+        "Unexpected V-AUG grid or rollout totals",
+    )
+    return grid
+
+
 def outcome(root, analysis, light, trace, run, expected, seed):
     archive(analysis, "compare")
     s = read(analysis / "summary.json")
@@ -331,6 +366,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
     )
     n, k = v["runs_in_distribution"], v["successes_in_distribution"]
     remember(trace / "trajectory.csv")
+    light_check = read(root / "lighting/verify.json")["checks"][0]
     result = dict(
         groups=s["groups"],
         regions=s["regions"],
@@ -338,6 +374,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
         envs=header["num_envs"],
         light_in=rate(k, n),
         light_out=rate(c["successes"] - k, expected - n),
+        light_regions=light_regions(v, light_check["axes"][0]["coverage"][0]["counts"]),
         stages=t["failure_stages"],
         hand_at_hit=hit_positions(run, clips),
         first_closing=closing_summary(clips, trace / "trajectory.csv"),

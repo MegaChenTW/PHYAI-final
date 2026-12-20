@@ -90,15 +90,20 @@ def task(doc, facts):
 
 def collection(doc, facts):
     c = facts["collections"]
-    n = sum(r["outcomes"]["accepted"] for r in c.values())
+    n = facts["acquisition_audit"]["distinct"]
     section(doc, 2, "What the robot saw during collection")
     doc.lead(
-        f"The official state machine produced all {n} distinct formal demonstrations. Random and targeted collection changed the reset positions while preserving the controller and both cameras."
+        f"We collected {n} distinct demonstrations with the course state machine. Two additions used identical control settings. A separate extension tested a wider distribution and a timing choice."
     )
     rows = []
     for key, label in zip(
-        ("e1", "random", "target"),
-        ("Original positions", "Random addition", "Targeted addition"),
+        ("e1", "random", "target", "balanced"),
+        (
+            "Original positions",
+            "Random addition",
+            "Targeted addition",
+            "Balanced extension",
+        ),
         strict=True,
     ):
         record = c[key]
@@ -123,14 +128,14 @@ def collection(doc, facts):
     doc.caption(
         "Each round ran four parallel attempts. Unused slots passed after the quota was filled. Brief hits reached the public pose criterion and lost it before the end. These count among rejected trials, so the columns overlap."
     )
-    doc.figure(FIGURES / "visualizer.pdf", height=296)
+    doc.figure(FIGURES / "visualizer.pdf", height=276)
     viz = json.loads((FIGURES / "visualizer.json").read_text())
     doc.caption(
         f"Figure 2. Official LeRobot dataset visualizer recording, E1 episode {viz['episode']} (zero based). The two views correspond to the first saved frame, gripper closure, maximum blue height and final placement. The joint panel compares the measured angle with its target. The gap is the sum of both finger positions."
     )
     doc.heading("Independent quality checks")
     doc.paragraph(
-        "State machine 100%, keyboard teleoperation 0%, custom controller 0%. The seven pilot episodes belong to a separate smoke test. All formal recordings used LeRobot v3. After skipping five steps, the recorder stored 595 samples per episode at 60 Hz. Cameras refresh at 30 Hz, so neighboring samples can share an image."
+        "All training data came from scripted control, with no human teleoperation. We excluded the seven pilot demonstrations and all timing probes. After five skipped steps, LeRobot v3 saved 595 samples per episode at 60 Hz. The 30 Hz cameras can repeat images in adjacent samples."
     )
     doc.paragraph(
         "We checked time alignment, video lengths, finite states and actions, gripper transitions and the final cup offsets. We also read both camera streams and compared all 17 state and action channels in the visualizer export with the original Parquet rows."
@@ -150,7 +155,7 @@ def training(doc, facts):
         "During training, a conditional variational autoencoder infers a latent distribution from the joint state and demonstrated actions. The objective adds a KL penalty to the L1 action error. Padding masks exclude future actions beyond the end of the episode. Inference uses a zero latent vector."
     )
     doc.table(
-        ["Setting", "Value for E1, E2 and E3"],
+        ["Setting", "Shared training configuration"],
         [
             ["Control and horizon", "60 Hz, 100 predicted steps, 100 executed steps"],
             ["Transformer", "Width 512, 8 heads, 4 encoder layers, 1 decoder layer"],
@@ -170,7 +175,7 @@ def training(doc, facts):
     )
     doc.heading("Data and compute budget")
     doc.paragraph(
-        "All three fits draw 320,000 training windows. That is 10.76 passes over E1 and 5.38 over each larger dataset. The fixed number of updates controls compute but changes exposure per example. We train each model independently and share the same ResNet initialization."
+        "Each fit draws 320,000 training windows, or 10.76 passes over E1 and 5.38 over each 100-episode dataset. This controls the number of updates while changing exposure per example. Each model starts from the same ResNet initialization. E4 and E6 reuse weights and only change the policy query interval."
     )
     doc.paragraph(
         "The preprocessor uses ImageNet image statistics and training-set mean and standard deviation for states and actions. The postprocessor converts predictions back to physical units. The official loader can rewrite its configuration during inference, so each evaluation uses a separate checkpoint copy."
@@ -313,7 +318,7 @@ def pose_coverage(doc, facts):
         "Figure 3. Each number counts first recorded poses in the official verification store. Rows show separate marginal grids. A demonstration contributes once per cup unless its first position falls outside the bounds. Colors use the same thresholds in all panels."
     )
     table = []
-    for k in ("e1", "e2", "e3"):
+    for k in facts["models"]:
         m = facts["models"][k]
         table.append(
             [
@@ -340,7 +345,7 @@ def pose_coverage(doc, facts):
 
 
 def acquisition(doc, facts):
-    section(doc, 4, "From failures to two new datasets", first=False)
+    section(doc, 4, "From development failures to new data", first=False)
     base = facts["trials"]["e1"]["dev"]
     doc.lead(
         f"On the 32 development trials, E1 succeeded in {ratio(base['groups']['overall'])}. The official comparison placed {base['groups']['out']['trials']} trials outside its two-cup pose coverage."
@@ -363,9 +368,13 @@ def acquisition(doc, facts):
     doc.paragraph(
         "The sampler used a 7 mm margin inside each chosen cell to reduce boundary drift, then updated the counts from the accepted first recorded positions. This changes the within-cell distribution as well as the allocation. Differences from E2 could reflect either change."
     )
+    doc.heading("Balanced extension · E5")
+    doc.paragraph(
+        "In 20 of the first 60 E3 attempts, blue started in the far two cells. None of those 20 qualified. We designed E5 from scratch to spread both cups across more pairs of cells, widen lighting and test a possible timing fix. We examine this combined change separately."
+    )
     doc.heading("Demonstration quality")
     rows = []
-    for key in ("e1", "e2", "e3"):
+    for key in facts["models"]:
         m = facts["models"][key]
         rows.append(
             [
@@ -382,6 +391,7 @@ def acquisition(doc, facts):
         rows,
         [22, 14, 17, 14, 14, 19],
         numeric=(1, 2, 3, 4, 5),
+        row_height=18,
     )
     doc.caption(
         "The last three columns use millimetres at the final recorded step. Close/open counts episodes with two gripper command transitions. Only successful state-machine trajectories with a valid final position entered training."
@@ -393,7 +403,7 @@ def acquisition(doc, facts):
 
 def learn(doc, facts):
     section(doc, 4, "Learning curves and model selection", first=False)
-    doc.figure(FIGURES / "loss.pdf", height=200)
+    doc.figure(FIGURES / "loss.pdf", height=182)
     doc.caption(
         "Figure 4. Total ACT training loss on a logarithmic axis. Faint lines show each 50-step average. Markers trace means over 400 steps. The curves summarize training windows, so a lower value alone cannot establish improved control."
     )
@@ -447,7 +457,7 @@ def learn(doc, facts):
         "Inside requires both cups to start in covered cells of the training dataset. Outside includes every remaining episode. N/A denotes a zero denominator. Intervals are Wilson 95% intervals for trial-level rates."
     )
     doc.paragraph(
-        "E4 uses the identical E3 weights and executes 25 of the 100 predicted actions, allowing a new prediction after 0.42 s. All other inference settings stay fixed. We ranked configurations by development successes, breaking ties in favor of the original horizon and then the earlier experiment."
+        "E4 reuses E3 weights and E6 reuses E5 weights. Both execute 25 of 100 actions before a new query after 0.42 s. All other settings stay fixed. We ranked by development successes, breaking ties by the original horizon and then the earlier experiment."
     )
     doc.callout("Choice before held-out evaluation", facts["selection_notes"])
 
@@ -459,7 +469,7 @@ def final_runs(facts):
 def heldout(doc, facts):
     section(doc, 4, "Performance on 100 unseen starts", first=False)
     doc.lead(facts["heldout_lead"])
-    doc.figure(FIGURES / "heldout.pdf", height=232)
+    doc.figure(FIGURES / "heldout.pdf", height=208)
     doc.caption(
         "Figure 5. Each point is a success rate across 100 trials from the reserved seed 95173. The whiskers are Wilson 95% intervals. The simulator stops after the first qualifying step or 20 seconds. All configurations use the same initial conditions."
     )
@@ -482,11 +492,20 @@ def heldout(doc, facts):
         [21, 22, 17, 22, 18],
         numeric=(1, 2, 3, 4),
         font_size=9.1,
+        row_height=17,
     )
     doc.paragraph(facts["inside_notes"])
     doc.heading("Fixed trials, different outcomes")
     rows = []
-    for pair, record in facts["pairs"]["final"].items():
+    for pair in (
+        "e1-vs-e2",
+        "e1-vs-e3",
+        "e2-vs-e3",
+        "e3-vs-e4",
+        "e3-vs-e5",
+        "e5-vs-e6",
+    ):
+        record = facts["pairs"]["final"][pair]
         group = record["groups"]["overall"]
         rows.append(
             [
@@ -557,39 +576,51 @@ def fixed_groups(doc, facts):
     for key, v in facts["pairs"]["final"].items():
         if key.startswith("e1-vs-"):
             model = key.split("-")[-1].upper()
-            table = v["groups"]
-            for label, group in [
-                ("Inside E1", "baseline_in"),
-                ("Outside E1", "baseline_out"),
-                ("Newly covered", "newly_covered"),
-                ("Outside both", "outside_both"),
-            ]:
-                data = table[group]
-                rows.append(
-                    [
-                        model,
-                        label,
-                        result(data["baseline"]),
-                        result(data["candidate"]),
-                        data["gained"],
-                        data["lost"],
-                    ]
+            groups = v["groups"]
+            counts = [
+                ratio(groups[name]["candidate"])
+                for name in (
+                    "baseline_in",
+                    "baseline_out",
+                    "newly_covered",
+                    "outside_both",
                 )
+            ]
+            rows.append(
+                [
+                    model,
+                    *counts,
+                    groups["baseline_out"]["gained"],
+                    groups["baseline_out"]["lost"],
+                ]
+            )
+    g = facts["trials"]["e1"]["final"]["groups"]
+    doc.paragraph(
+        f"E1 succeeded in {ratio(g['in'])} inside its training coverage and {ratio(g['out'])} outside. Each row gives the new policy’s counts on the same two sets, followed by a breakdown of the outside set."
+    )
     doc.table(
-        ["Model", "Group", "E1", "Compared model", "Gained", "Lost"],
+        [
+            "Policy",
+            "Inside E1",
+            "Outside E1",
+            "Newly covered",
+            "Outside both",
+            "Gained",
+            "Lost",
+        ],
         rows,
-        [12, 22, 21, 23, 12, 10],
-        numeric=(2, 3, 4, 5),
-        row_height=17,
+        [11, 14, 16, 19, 18, 12, 10],
+        numeric=(1, 2, 3, 4, 5, 6),
+        row_height=18,
         font_size=9.0,
     )
     doc.caption(
-        "Newly covered and outside both are subsets of trials outside E1. A new region can still contain an unseen combination of two individually covered cup cells. Raw paired transitions and interval estimates are archived with the study."
+        "Gained and lost count changed outcomes outside E1. Newly covered and outside both divide this same group according to the new model’s training set. A pair of individually covered cup cells can still be absent from training."
     )
     doc.paragraph(facts["fixed_notes"])
     doc.heading("Sensitivity to when a position is measured")
     rows = []
-    for k in ("e1", "e2", "e3"):
+    for k in facts["models"]:
         d = facts["trials"][k]["final"]["proximity"]
         train = d["training"]
         rows.append(
@@ -764,6 +795,57 @@ def first_closing(doc, facts):
     doc.callout("What the evaluator observes", facts["hit_notes"])
 
 
+def extension(doc, facts):
+    section(doc, 4, "A separate test of broader coverage", first=False)
+    timing = facts["expert_timing"]
+    before = timing["groups"]["grid_0"]["terminal"]
+    after = timing["groups"]["grid_late"]["terminal"]
+    delta = timing["pairs"]["grid"]
+    delay = facts["acquisition_audit"]["delay_steps"]
+    decision = "delayed closure by 15 steps" if delay else "kept the original timing"
+    doc.lead(
+        "E5 replaces all 100 demonstrations. It tests whether we can obtain broader coverage and better task performance together. We cannot attribute the result to any one change."
+    )
+    doc.paragraph(
+        f"Before collecting E5, we tested two new batches with one position in each cell per cup (seeds 2213 and 2214). The state machine retained {ratio(before)} placements with the original schedule and {ratio(after)} with later closure. It gained {delta['gained']} and lost {delta['lost']}. We had specified a delay only if the overall count held or improved, so we {decision} for E5."
+    )
+    doc.paragraph(
+        "We ranked positions as in E3 with zero initial counts and no regional failure weights. Each previous use of a joint cell pair added eight places to its rank sum. We also sampled intensity and color temperature across their full public ranges."
+    )
+    doc.figure(FIGURES / "extension.pdf", height=273)
+    doc.caption(
+        "Figure 11. E5 demonstrations above and held-out successes over trials below. Each panel uses the same 100 episodes within its row. The vertical axis is y in metres for both cups and color temperature in kelvin for lighting. A dash marks an empty test cell."
+    )
+    doc.heading("Paired changes under both action horizons")
+    rows = []
+    for key in ("e3-vs-e5", "e4-vs-e6", "e3-vs-e4", "e5-vs-e6"):
+        g = facts["pairs"]["final"][key]["groups"]["overall"]
+        share = g["share_gained_among_changes"]
+        rows.append(
+            [
+                key.replace("-vs-", " to ").upper(),
+                ratio(g["baseline"]),
+                ratio(g["candidate"]),
+                g["gained"],
+                g["lost"],
+                pct(share["rate"]),
+                interval(share),
+            ]
+        )
+    doc.table(
+        ["Comparison", "Before", "After", "Gained", "Lost", "Gain share", "95% CI"],
+        rows,
+        [19, 13, 13, 12, 10, 15, 18],
+        numeric=(1, 2, 3, 4, 5, 6),
+        font_size=9.0,
+        row_height=18,
+    )
+    doc.caption(
+        "Gain share is the fraction of changed outcomes that became successes. The interval is conditional on these discordant trials. It is undefined if no outcomes changed."
+    )
+    doc.paragraph(facts["extension_notes"])
+
+
 def discussion(doc, facts):
     section(doc, 5, "What limited the policy?")
     doc.lead(facts["discussion_lead"])
@@ -828,6 +910,7 @@ def build(facts, credits, path):
         case_study,
         demonstration_timing,
         first_closing,
+        extension,
         discussion,
     ):
         part(doc, facts)
