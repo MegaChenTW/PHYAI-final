@@ -172,3 +172,21 @@ At bd35853 the integrated suite passed 285 tests in 105.87 s with four torchvisi
 env CUDA_VISIBLE_DEVICES='' bash scripts/cup_pipeline/general.sh python -m pytest -W error -q tests/test_cup_view.py tests/test_cup_view_report.py tests/test_cup_preview.py
 node tests/cup_view_trials.mjs "$HOME/.local/share/phyai-tools/bin/ffmpeg" /usr/bin/google-chrome
 ```
+
+### E3 targeted addition complete · 17:59:53
+
+The run at 6005d0c took 22 min 39 s. Of 132 slots, 80 failed the scripted predicate, two more failed final geometry and 50 were accepted with no unused successes. Strict geometry occurred at some point in 56 attempts. Six lost it before the last step. The recorded blue and pink poses shifted by median distances 6.10 and 4.71 mm during the first five steps, yet no accepted addition crossed a marginal cell boundary. The 7 mm margin helped in this run. Reconstructing all proposals from seed 1103 and the E1 feedback gave a maximum per-axis error of 0.00143 mm. The process printed the same one-semaphore warning seen at shutdown in E1 and E2. All 50 saved episodes and all frame checks passed.
+
+```bash
+bash scripts/cup_pipeline/assemble.sh e3
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/add_target/audit.jsonl --out-dir outputs/diagnostics/add_target
+bash scripts/cup_pipeline/grid_probe.sh
+```
+
+The two merge manifests have identical E1 entries and 50 identical prefix fingerprints. Their addition fingerprints are disjoint. All 150 source trajectories passed the integrity check and the lighting replay matched 89,250 frame annotations. E3 passed all 200 LeRobot boundary checks with 100-step action chunks. From the first saved positions, E3 covers 13 blue and 15 pink cells, like E2. Blue gaps in both are (0,2), (0,3) and (1,3). Pink has one sample at (3,0) in E3 and none at (3,3) in E2. All indices start at 0. E3 has 53 distinct pairs and 16 repeated pairs compared with E2's 57 and eight. See `outputs/coord/e3-{merge,scripted}.log`, `outputs/runs/add_target`, `outputs/diagnostics/add_target` and `datasets/local/cup_e3/merge_manifest.json`.
+
+The far two blue cells received 32 targeted attempts with no terminal successes, only three peak rises ≥80 mm and 29 minimum finger gaps ≤10 mm. E2 had ten attempts, no terminal successes, one such rise and nine such gaps. This supports testing the controller. The predeclared whole-grid check started at 18:00:00 at d8b020d in `cup-grid`. It has no training recorder. The report server was restarted between jobs. Win32 automation became temporarily unavailable, while the remote sessions and localhost camera and telemetry services continued.
+
+### Whole-grid timing result · 18:04:11
+
+The four scripted batches finished on GPU 0 in 4 min 11 s with all 32 starts matched. For seed 2213, terminal hits changed from 10/16 to 7/16. For seed 2214 they changed from 9/16 to 10/16. In aggregate the original timing gave 19/32 [42.3%, 74.5%], versus 17/32 [36.4%, 69.1%] after the 15-step delay. Four gained and six lost. The delayed script had more first hits (24 versus 21) but seven transient placements versus two. Peak lifts of 80 mm increased from 27 to 32, near-empty closure decreased from five to zero and the median pre-close horizontal offset decreased from 7.38 to 5.58 mm. The better lifts did not translate into more terminal placements. By the recorded decision rule, E5 uses delay 0 and the original phase durations. No probe enters a training or policy evaluation set. Evidence `outputs/coord/grid.log`, `outputs/coord/probe-{2213,2214}.csv`, `outputs/runs/probe_221{3,4}_{0,late}` and corresponding diagnostic folders.

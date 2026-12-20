@@ -155,3 +155,36 @@ def test_stratified_timing_diagnostic_has_matched_marginal_coverage():
             assert sorted(cell(name, v[name]) for v in proposals.values()) == CELLS
         assert all(math.dist(*v.values()) >= 0.11 for v in proposals.values())
     assert stratified(2213) != stratified(2214)
+
+
+def test_balanced_starts_span_marginals_and_new_pairs_if_accepted(tmp_path):
+    s = CupSampler(1105, balanced=True)
+    with pytest.raises(ValueError, match="E1 prefix"):
+        CupSampler(1105, feedback(tmp_path / "grid.csv"), balanced=True)
+    for _ in range(25):
+        for pos in s.batch(4):
+            assert math.dist(*pos.values()) >= 0.11
+            s.accept(pos)
+    assert len(s.pairs) == 100
+    assert len(s.counts) == 32
+    assert set(s.counts.values()) == {6, 7}
+
+
+def test_balanced_replay_uses_recorded_cell_after_drift():
+    from scripts.cup_pipeline.collection_evidence import replay_positions
+
+    s = CupSampler(1105, balanced=True)
+    header = {"seed": 1105, "num_envs": 4}
+    reset, first, results = {}, {}, {}
+    for start in range(0, 52, 4):
+        for i, pos in enumerate(s.batch(4), start=start):
+            reset[i] = {name[:4] + "_xyz": [*xy, 1.0] for name, xy in pos.items()}
+            results[i] = {"status": "succeeded" if i % 3 else "failed"}
+            recorded = {name: [x + 0.012, y + 0.002] for name, (x, y) in pos.items()}
+            first[i] = {name[:4] + "_xyz": [*xy, 1.0] for name, xy in recorded.items()}
+            if i % 3:
+                s.accept(recorded)
+    replay = replay_positions(header, reset, first, results, balanced=True)
+    assert replay["max_axis_error_m"] == 0 and replay["profile"] == "balanced"
+    with pytest.raises(ValueError, match="disagrees"):
+        replay_positions(header, reset, reset, results, balanced=True)

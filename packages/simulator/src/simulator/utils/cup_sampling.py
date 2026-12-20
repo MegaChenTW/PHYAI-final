@@ -1,4 +1,4 @@
-"""Training-only random and coverage-directed resets, using environment-local metres."""
+"""Training-only random, targeted and balanced resets, in environment-local metres."""
 
 import csv
 import json
@@ -20,12 +20,16 @@ def cell(name, xy):
 
 
 class CupSampler:
-    def __init__(self, seed, feedback=None):
+    def __init__(self, seed, feedback=None, *, balanced=False):
+        if balanced and feedback:
+            raise ValueError("A fresh balanced collection cannot inherit an E1 prefix")
         self.rng = random.Random(seed)
         self.counts = Counter()
         self.failures = Counter()
         self.tries = Counter()
-        self.targeted = bool(feedback)
+        self.targeted = bool(feedback) or balanced
+        self.balanced = balanced
+        self.pairs = Counter()
         if feedback:
             with Path(feedback).open() as f:
                 for r in csv.DictReader(f):
@@ -63,10 +67,15 @@ class CupSampler:
             ij = cell(name, xy)
             if ij is not None:
                 self.counts[name, ij] += 1
+        if self.balanced:
+            pair = tuple(cell(k, positions[k]) for k in ORIGINS)
+            if None not in pair:
+                self.pairs[pair] += 1
 
     def batch(self, n):
         # Reserve one provisional slot per choice within the current parallel batch.
         pending = Counter()
+        pending_pairs = Counter()
         output = []
 
         def priority(name, ij, slot):
@@ -91,7 +100,17 @@ class CupSampler:
                     k: sorted(CELLS, key=lambda ij: priority(k, ij, slot))
                     for k in ORIGINS
                 }
-                pairs = sorted(((a, b) for a in range(16) for b in range(16)), key=sum)
+
+                def priority_pair(ranks):
+                    if not self.balanced:
+                        return sum(ranks)
+                    pair = tuple(ranked[k][r] for k, r in zip(ORIGINS, ranks))
+                    # Charge half the marginal rank range per previous use.
+                    return sum(ranks) + 8 * (self.pairs[pair] + pending_pairs[pair])
+
+                pairs = sorted(
+                    ((a, b) for a in range(16) for b in range(16)), key=priority_pair
+                )
             else:
                 pairs = [(0, 0)] * 64
             for a, b in pairs:
@@ -122,6 +141,8 @@ class CupSampler:
                 key = k, cell(k, xy)
                 pending[key] += 1
                 self.tries[key] += 1
+            if self.balanced:
+                pending_pairs[tuple(cell(k, pos[k]) for k in ORIGINS)] += 1
             output.append(pos)
         return output
 
@@ -142,14 +163,14 @@ def fixed_starts(path, count):
     return poses
 
 
-def place_cups(env, env_ids, feedback: str, probe: str = ""):
+def place_cups(env, env_ids, feedback: str, probe: str = "", balanced: bool = False):
     import torch
 
     if probe:
         poses = fixed_starts(probe, len(env_ids))
     else:
         if not hasattr(env, "_cup_sampler"):
-            env._cup_sampler = CupSampler(env.cfg.seed, feedback)
+            env._cup_sampler = CupSampler(env.cfg.seed, feedback, balanced=balanced)
         poses = env._cup_sampler.batch(len(env_ids))
     for name in ORIGINS:
         obj = env.scene[name]

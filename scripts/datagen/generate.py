@@ -53,7 +53,7 @@ parser.add_argument("--lerobot_dataset_fps", type=int, default=60, help="Lerobot
 
 AppLauncher.add_app_launcher_args(parser)
 parser.add_argument("--cup_target", type=int, help="Stop after saving N demonstrations meeting the public final cup geometry (bounded by --num_demos).")
-parser.add_argument("--cup_sampling", choices=("default", "random", "targeted"), default="default")
+parser.add_argument("--cup_sampling", choices=("default", "random", "targeted", "balanced"), default="default")
 parser.add_argument("--cup_feedback", help="E1 development regions.csv for targeted collection")
 parser.add_argument("--cup_probe", help="One batch of fixed starts for a non-training expert diagnostic")
 parser.add_argument("--cup_early_descent", type=int, choices=(0, 15), default=0)
@@ -64,9 +64,10 @@ if args_cli.cup_probe and (
     or args_cli.num_demos != args_cli.num_envs
 ):
     parser.error("--cup_probe requires a single non-recording batch of Cup Stacking demonstrations")
-if args_cli.cup_early_descent or args_cli.cup_close_delay:
-    if not args_cli.cup_probe or (args_cli.cup_early_descent and args_cli.cup_close_delay):
-        parser.error("Specify only one timing adjustment and use --cup_probe")
+if args_cli.cup_early_descent and (not args_cli.cup_probe or args_cli.cup_close_delay):
+    parser.error("Earlier descent is an independent expert diagnostic only")
+if args_cli.cup_close_delay and not args_cli.cup_probe and args_cli.cup_sampling != "balanced":
+    parser.error("Delayed closure requires --cup_probe or a separate balanced collection")
 if args_cli.cup_sampling != "default" and not args_cli.cup_target:
     parser.error("Additional sampling profiles require --cup_target")
 if (args_cli.cup_sampling == "targeted") != bool(args_cli.cup_feedback):
@@ -260,7 +261,7 @@ def _on_episode_done(
             else:
                 remaining -= 1
     successes = success_mask.tolist()
-    if args_cli.cup_sampling == "targeted":
+    if args_cli.cup_sampling in ("targeted", "balanced"):
         for e, ok in enumerate(successes):
             if ok:
                 env._cup_sampler.accept(env._cup_recorded_starts[e])
@@ -346,6 +347,13 @@ def main():
             raise ValueError("Expected the cup position reset event")
         event.func = place_cups
         event.params = {"feedback": args_cli.cup_feedback or ""}
+        if args_cli.cup_sampling == "balanced":
+            event.params["balanced"] = True
+            light = env_cfg.events.domain_randomize_1
+            if light.func.__name__ != "randomize_light" or light.params["asset_cfg"].name != "rect_light":
+                raise ValueError("Expected the existing RectLight event")
+            light.params.update(intensity_range=(2500.0, 8000.0), color_temperature_range=(3000.0, 6500.0))
+            print("[balanced] RectLight 2500–8000, 3000–6500 K", flush=True)
         if args_cli.cup_probe:
             event.params["probe"] = args_cli.cup_probe
 
@@ -368,13 +376,14 @@ def main():
 
     # one-time state machine setup (e.g. FK calibration)
     sm = SMClass()
-    if args_cli.cup_probe:
+    if args_cli.cup_probe or args_cli.cup_sampling == "balanced":
         if sm._events_dt != [160, 80, 20, 100, 120, 40, 80]:
             raise ValueError("Unrecognized expert phase durations")
         sm._events_dt[0] -= args_cli.cup_early_descent
         sm._events_dt[1] += args_cli.cup_early_descent + args_cli.cup_close_delay
         sm._events_dt[6] -= args_cli.cup_close_delay
-        print(f"[expert diagnostic] phase durations {sm._events_dt}", flush=True)
+        profile = "expert diagnostic" if args_cli.cup_probe else "balanced"
+        print(f"[{profile}] phase durations {sm._events_dt}", flush=True)
     sm.setup(env)
     env.reset()
     sm.reset()
@@ -453,7 +462,7 @@ def main():
                     actions = sm.get_action(env)
                     env.step(actions)
                     round_step += 1
-                    if args_cli.cup_sampling == "targeted" and round_step == env.recorder_manager._skip_frames + 1:
+                    if args_cli.cup_sampling in ("targeted", "balanced") and round_step == env.recorder_manager._skip_frames + 1:
                         starts = {
                             k: (env.scene[k].data.root_pos_w - env.scene.env_origins)[:, :2].tolist()
                             for k in ("blue_cup", "pink_cup")

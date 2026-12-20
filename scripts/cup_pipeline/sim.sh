@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash scripts/cup_pipeline/sim.sh live|batch|record ID SEED COUNT ENVS demo|collect|act [DATASET_ID|CHECKPOINT] [TARGET|HORIZON] [PROFILE] [FEEDBACK]
+# Usage: bash scripts/cup_pipeline/sim.sh live|batch|record ID SEED COUNT ENVS demo|collect|act [DATASET_ID|CHECKPOINT] [TARGET|HORIZON] [PROFILE] [FEEDBACK|DELAY]
 set -eo pipefail
 cd "$(dirname "$0")/../.."
 export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
@@ -48,7 +48,10 @@ case "$job" in
             args+=(--record --use_lerobot_recorder --lerobot_dataset_repo_id "$7" --dataset_file "$out/placeholder.hdf5")
             if [[ -n ${8:-} ]]; then args+=(--cup_target "$8"); fi
             if [[ -n ${9:-} ]]; then args+=(--cup_sampling "$9"); fi
-            if [[ -n ${10:-} ]]; then args+=(--cup_feedback "${10}"); fi
+            if [[ ${9:-} == balanced ]]; then
+                [[ ${10:-} == 0 || ${10:-} == 15 ]] || { echo 'Balanced collection needs an explicit 0 or 15 step delay'; exit 2; }
+                args+=(--cup_close_delay "${10}")
+            elif [[ -n ${10:-} ]]; then args+=(--cup_feedback "${10}"); fi
         fi
         ;;
     *) exit 2;;
