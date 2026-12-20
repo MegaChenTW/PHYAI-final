@@ -120,3 +120,33 @@ def test_measure_settling_and_identity(tmp_path):
     df.to_parquet(file, index=False)
     with pytest.raises(AssertionError, match="blue_cup in episode 0"):
         measure(tmp_path, tmp_path)
+
+
+def test_joint_nearest_must_match_both_cups_in_same_episode():
+    import numpy as np
+    from scripts.cup_pipeline.proximity import nearest_mm
+
+    demos = np.array(
+        [
+            [[0.0, 0.0], [0.30, 0.0]],
+            [[0.10, 0.0], [0.4, 0.0]],
+            [[0.03, 0.04], [0.37, 0.0]],
+        ]
+    )
+    # Separate nearest neighbors would both give zero. The best shared row has a 50 mm maximum.
+    idx, distance = nearest_mm(demos, [[0.0, 0.0], [0.40, 0.0]])
+    assert idx == 2
+    assert distance == pytest.approx(50.0)
+
+
+def test_official_marginal_coverage_can_include_unseen_pair():
+    from scripts.cup_pipeline.proximity import cells, grids, included
+
+    a = cells(((8.80, 6.38), (9.0, 6.58)))
+    b = cells(((9.0, 6.58), (9.20, 6.43)))
+    assert a == ((0, 0), (0, 3))
+    assert b == ((3, 3), (3, 1))
+    support = grids([a, a, b, b])
+    assert included((a[0], b[1]), support)
+    outside = cells(((9.001, 6.58), (9.20, 6.43)))
+    assert not included(outside, support)

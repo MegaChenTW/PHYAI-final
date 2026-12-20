@@ -328,6 +328,13 @@ def trial(key, details, models):
             seed,
         )
         require(data["envs"] == 8, "Mismatched parallelism")
+        diagnostic = read(folder / (split + "_proximity") / "summary.json")
+        for g in ("in", "out"):
+            require(
+                diagnostic["groups"]["official_" + g] == data["groups"][g],
+                "Incorrect diagnostic denominator",
+            )
+        data["proximity"] = diagnostic
         checksums = (run / "checkpoint.sha256").read_text().splitlines()
         remember(run / "checkpoint.sha256")
         require(

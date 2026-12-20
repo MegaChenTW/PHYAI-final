@@ -17,3 +17,11 @@ check=(bash scripts/cup_pipeline/general.sh python)
 "${check[@]}" -m scripts.cup_eval compare --verification "outputs/study/$model/verify" --rollout-log "$log" --expected-trials "$trials" --output "$out/$split"
 "${check[@]}" -m scripts.cup_pipeline.lighting "datasets/local/cup_$model" "$out/${split}_lighting" --log "$log"
 "${check[@]}" -m scripts.cup_trace --audit "$src/audit.jsonl" --rollout-log "$log" --out-dir "$out/${split}_trace" --frames
+starts=(outputs/runs/e1/starts.csv)
+case "$model" in
+    e1) ;;
+    e2) starts+=(outputs/runs/add_random/starts.csv);;
+    e3) starts+=(outputs/runs/add_target/starts.csv);;
+    *) exit 2;;
+esac
+"${check[@]}" -m scripts.cup_pipeline.proximity --study "outputs/study/$model" --starts "${starts[@]}" --analysis "$out/$split" --out "$out/${split}_proximity"
