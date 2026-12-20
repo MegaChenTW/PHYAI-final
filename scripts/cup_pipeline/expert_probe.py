@@ -21,12 +21,36 @@ def select(audit):
     return examples
 
 
+def fresh(seed):
+    """Generate new diagnostic starts without reading any evaluation cohort."""
+    rng = np.random.default_rng(seed)
+    examples = {}
+    while len(examples) < 10:
+        blue = rng.uniform([8.80, 6.53], [8.90, 6.58])
+        pink = rng.uniform([9.00, 6.38], [9.20, 6.58])
+        if np.linalg.norm(blue - pink) >= 0.11:
+            examples[len(examples) + 1] = {
+                "blue_cup": blue.tolist(),
+                "pink_cup": pink.tolist(),
+            }
+    return examples
+
+
 def compare(proposals, runs, outfile):
     rows = []
+    baseline = None
     for folder in runs:
         head, reset, _, result = attempt_poses(folder / "audit.jsonl")
         if len(reset) != len(proposals):
             raise ValueError("Different number of trials")
+        starts = (
+            head["seed"],
+            [[reset[i][k] for k in ("blue_xyz", "pink_xyz")] for i in sorted(reset)],
+        )
+        if baseline is None:
+            baseline = starts
+        if baseline != starts:
+            raise ValueError("Unmatched seed or simulator reset positions")
         with (folder / "audit.jsonl").open() as f:
             at_close = {}
             for r in map(json.loads, f):
@@ -77,10 +101,13 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--runs", type=Path, nargs="+")
     parser.add_argument(
+        "--fresh", type=int, help="Use ten new far starts generated with this seed"
+    )
+    parser.add_argument(
         "--audit", type=Path, default=Path("outputs/runs/add_random/audit.jsonl")
     )
     args = parser.parse_args()
-    proposals = select(args.audit)
+    proposals = select(args.audit) if args.fresh is None else fresh(args.fresh)
     if not proposals:
         raise ValueError("No far cell proposals")
     if args.runs:
