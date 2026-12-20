@@ -139,9 +139,14 @@ def load_case(root, row):
 
 
 def render(cases, folder):
-    fig, axes = plt.subplots(2, 3, figsize=(7, 3.82))
+    fig, axes = plt.subplots(len(cases), 3, figsize=(7, 1.91 * len(cases)))
     fig.subplots_adjust(
-        left=0.075, right=0.998, bottom=0.015, top=0.93, hspace=0.19, wspace=0.024
+        left=0.075,
+        right=0.998,
+        bottom=0.01,
+        top=1 - 0.14 / len(cases),
+        hspace=0.20,
+        wspace=0.024,
     )
     for i, (name, (views, _, meta)) in enumerate(cases.items()):
         for j, ax in enumerate(axes[i]):
@@ -156,20 +161,20 @@ def render(cases, folder):
                     va="center",
                     ha="center",
                     transform=ax.transAxes,
-                    fontsize=9,
+                    fontsize=9.5,
                     weight="bold",
                     color=INK,
                 )
             camera = "Wrist" if j == 0 else "Front"
             ax.set_title(
-                f"{camera}   ·   {meta['seconds'][j]:.2f} s", fontsize=8.5, pad=3.5
+                f"{camera}   ·   {meta['seconds'][j]:.2f} s", fontsize=9.5, pad=3.5
             )
     save(fig, folder / "matched_frames")
 
-    fig, axes = plt.subplots(3, 1, figsize=(7, 3.72), sharex=True)
-    fig.subplots_adjust(left=0.17, right=0.97, top=0.90, bottom=0.142, hspace=0.18)
+    fig, axes = plt.subplots(3, 1, figsize=(7, 2.97), sharex=True)
+    fig.subplots_adjust(left=0.17, right=0.97, top=0.89, bottom=0.18, hspace=0.24)
     for i, (name, (_, series, meta)) in enumerate(cases.items()):
-        color = (BLUE, ORANGE)[i]
+        color = (BLUE, ORANGE, "#643A80")[i]
         for k, key in enumerate(("gap", "z", "xy")):
             ax = axes[k]
             ax.plot(
@@ -177,14 +182,14 @@ def render(cases, folder):
                 series[key],
                 lw=1.5,
                 label=name,
-                ls=("-", "--")[i],
+                ls=("-", "--", ":")[i],
                 color=color,
             )
             ax.scatter(
                 [series["time"][-1]],
                 [series[key][-1]],
                 s=16,
-                marker=("o", "s")[i],
+                marker=("o", "s", "^")[i],
                 color=color,
                 edgecolor="white",
                 lw=0.4,
@@ -206,7 +211,7 @@ def render(cases, folder):
         )
         ax.margins(x=0.015)
     axes[0].legend(
-        loc="lower center", ncol=2, bbox_to_anchor=(0.5, 1.04), borderaxespad=0
+        loc="lower center", ncol=len(cases), bbox_to_anchor=(0.5, 1.04), borderaxespad=0
     )
     axes[2].set_xlabel("Simulated time from reset (s)")
     save(fig, folder / "matched_traces")
@@ -217,20 +222,39 @@ def main():
     parser.add_argument("study", type=Path)
     parser.add_argument("candidate")
     parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--also",
+        choices=["e8"],
+        help="Show the final feedback policy on the same episode",
+    )
     args = parser.parse_args()
     if args.candidate == "e1":
         raise ValueError("Compare E1 with a different configuration")
     keys = ["e1", args.candidate]
-    pair = json.loads(
-        (
-            args.study / "pairs/final" / ("e1-vs-" + args.candidate) / "pair.json"
-        ).read_text()
-    )
-    if not pair["matched"] or pair["groups"]["overall"]["baseline"]["trials"] != 100:
-        raise ValueError("Use only matched, complete held-out comparisons")
+    if args.also and args.also not in keys:
+        keys.append(args.also)
+    for key in keys[1:]:
+        pair = json.loads(
+            (args.study / "pairs/final" / ("e1-vs-" + key) / "pair.json").read_text()
+        )
+        if (
+            not pair["matched"]
+            or pair["groups"]["overall"]["baseline"]["trials"] != 100
+        ):
+            raise ValueError("Use only matched, complete held-out comparisons")
     roots = [args.study / k / "final_trace" for k in keys]
     records = list(map(trial_map, roots))
-    episode, reason = select(*records)
+    # The extra policy must have no influence on which episode illustrates the comparison.
+    episode, reason = select(*records[:2])
+    fields = (
+        "seed",
+        "reset_blue_x_m",
+        "reset_blue_y_m",
+        "reset_pink_x_m",
+        "reset_pink_y_m",
+    )
+    if len({tuple(r[episode][f] for f in fields) for r in records}) != 1:
+        raise ValueError("The displayed episodes have different starts")
     cases = {
         k.upper(): load_case(root, record[episode])
         for k, root, record in zip(keys, roots, records, strict=True)

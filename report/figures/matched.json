@@ -1,0 +1,75 @@
+{
+  "reason": "first gain",
+  "episode": 8,
+  "cases": {
+    "E1": {
+      "experiment": "e1_final",
+      "seed": 95173,
+      "episode": 8,
+      "outcome": "failed",
+      "end_step": 1200,
+      "stage": "unknown",
+      "video": "episode-000008-env-00.mp4",
+      "source_sha256": "94602916cafaba113baf71313c6630e9380ce73d2f00eb2d57559d32c6d041f1",
+      "frames": [
+        50,
+        78,
+        239
+      ],
+      "seconds": [
+        4.1667,
+        6.5,
+        19.9167
+      ],
+      "last_xy_mm": 246.8109130859375,
+      "last_z_mm": 2.542257308959961,
+      "peak_rise_mm": 0.0029802322387695312
+    },
+    "E3": {
+      "experiment": "e3_final",
+      "seed": 95173,
+      "episode": 8,
+      "outcome": "succeeded",
+      "end_step": 534,
+      "stage": null,
+      "video": "episode-000008-env-00.mp4",
+      "source_sha256": "bdc457d45f739b5c7b90e93ed57b5ed8496d922ac847dcc16d4eb7355241ff89",
+      "frames": [
+        50,
+        78,
+        106
+      ],
+      "seconds": [
+        4.1667,
+        6.5,
+        8.8333
+      ],
+      "last_xy_mm": 17.67587661743164,
+      "last_z_mm": 92.35531091690063,
+      "peak_rise_mm": 186.4141821861267
+    },
+    "E8": {
+      "experiment": "e8_final",
+      "seed": 95173,
+      "episode": 8,
+      "outcome": "failed",
+      "end_step": 1200,
+      "stage": "unknown",
+      "video": "episode-000008-env-00.mp4",
+      "source_sha256": "60947e3a14ddbb63addcd8ba029f5f70f4d14b55cf5d9d4b96abb8740d92ef9a",
+      "frames": [
+        50,
+        78,
+        239
+      ],
+      "seconds": [
+        4.1667,
+        6.5,
+        19.9167
+      ],
+      "last_xy_mm": 270.8702087402344,
+      "last_z_mm": 2.542853355407715,
+      "peak_rise_mm": 4.193723201751709
+    }
+  }
+}

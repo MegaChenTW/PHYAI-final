@@ -22,7 +22,7 @@ case "${1:-typeset}" in
         "$python" "$plots/gen_fig_timing.py" "$facts" "$plots"
         candidate=$("$python" -c 'import json; print(json.load(open("report/facts.json"))["selected"])')
         if [[ $candidate == e1 ]]; then candidate=e3; fi
-        "$python" "$plots/gen_fig_trials.py" outputs/study "$candidate" "$plots"
+        "$python" "$plots/gen_fig_trials.py" outputs/study "$candidate" "$plots" --also e8
         if [[ $1 == evidence ]]; then exit 0; fi
         ;;
     typeset) ;;

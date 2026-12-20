@@ -1,5 +1,21 @@
 {
   "timing_notes": "On 20 new starts from the same two cells (seeds 2211 and 2212), delayed closure gained seven final placements and lost none. Finger gaps reached 10 mm or less in 14 original trials and none after the delay. The 95% Wilson intervals for final placement are 0.9–23.6% and 21.9–61.3%. A shorter retreat leaves less time for a late slip, but peak lifts also improved. These results apply to the two far cells only.",
   "fit_notes": "Loss fell from over 15 to about 0.05 in all six fits. E1 had the lowest mean over the final 500 steps, yet reached the goal only three times in development.",
-  "selection_notes": "E3 led with 15 hits, one more than E8. We retained E3 at 100 actions per query. The first-batch repeats had no role in this choice."
+  "selection_notes": "E3 led with 15 hits, one more than E8. We retained E3 at 100 actions per query. The first-batch repeats had no role in this choice.",
+  "headline": "The original policy scored 2/100. Adding 50 random demonstrations raised this to 13/100. Adding 50 targeted ones instead gave 18/100. A separate 150-demonstration policy reached 31/100, the highest observed score.",
+  "heldout_lead": "E3, selected during development, achieved 18/100. E8 led on these new starts with 31/100 after we varied the timing of some expert demonstrations.",
+  "paired_notes": "E3 gained 13 and lost eight against E2. Its paired range includes zero. With E3 weights, querying every 25 actions cost eight net hits.",
+  "case_notes": "E1 closed to 0.2 mm. E3 carried blue with a 51 mm gap and passed at 8.90 s. E8 moved blue sideways by 179 mm but raised it only 4 mm.",
+  "fixed_notes": "On the 64 starts outside E1 and inside E3, E1 had no hits and E3 had 13. On 33 starts outside both, the count rose from one to three.",
+  "limits": "Later closure changed which expert demonstrations qualified as well as the motions ACT saw. E8 gained four points over E7, with a paired range of −5 to +13. These data cannot isolate a coverage effect.",
+  "spatial_notes": "All three policies scored 0/30 where blue started at x < 8.85 m. E3 covered the lower two cells in this column but scored 0/14 there. Across the column, blue cleared pink in only 1/30 E3 trials, versus 30/70 elsewhere.",
+  "proximity_notes": "E3 scored 17/70 within 50 mm and 1/30 farther away. E2 scored 7/72 and 6/28. Proximity alone did not rank the two policies consistently.",
+  "inside_notes": "E3 scored 22.4% inside and 9.1% outside. E1 had just three inside trials. E8 covered every start, so its outside rate is undefined.",
+  "failures": "In 65 of E3’s 75 ambiguous failures, blue moved sideways without sustained clearance. Its median maximum shift was 134 mm. In all 65, the finger gap reached 10 mm or less at some point.",
+  "closing_notes": "In the 30 starts with blue at x < 8.85 m, the median E3 closing offset was 37.2 mm, compared with 22.5 mm elsewhere. E3 had no hits in 56 trials with an offset above 25 mm.",
+  "hit_notes": "The fingers were at most 60 mm apart at 14 of E3’s 18 hits and 29 of E8’s 31. The gripper may still hold the cup when the trial ends.",
+  "next_experiment": "Hold lighting, pose pairs and training budget fixed. Compare original and delayed grasps across several training seeds. Measure closing error and separately test stability after release.",
+  "light_notes": "E3 scored 2/24 inside and 16/76 outside. E5 varied lighting and poses together, so we cannot isolate the effect of light.",
+  "extension_notes": "E8 gained six hits over E7 on the 17 starts in E5’s blue gaps (2 to 8) but lost two net hits elsewhere (25 to 23). This exploratory split followed the E5 results.",
+  "discussion_lead": "Broader training coverage coincided with more hits. Even E8, which met every grid requirement, failed on 69 of 100 starts."
 }

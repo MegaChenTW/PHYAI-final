@@ -1,0 +1,62 @@
+﻿split,seed,policy,model,actions,stage,finding,trials,gap_observed,gap_at_most_10mm,shift_observed,median_max_shift_mm,sustained_clearance
+dev,4107,e1,e1,100,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,3,3,1,3,222.362222381,3
+dev,4107,e1,e1,100,approach,The hand stayed far from the stationary blue cup throughout.,4,4,4,4,0.109145144,0
+dev,4107,e1,e1,100,transport,Blue cleared the target height but stayed outside the target region while elevated.,1,1,1,1,121.516332787,1
+dev,4107,e1,e1,100,unknown,Blue moved laterally without clear sustained lift.,12,12,12,12,40.502371767,0
+dev,4107,e1,e1,100,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,8,8,8,8,0.135661548,0
+dev,4107,e1,e1,100,unknown,Pink cup moved beyond the target stability limit.,1,1,1,1,0.159646476,0
+dev,4107,e2,e2,100,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,1,1,1,1,179.317962503,1
+dev,4107,e2,e2,100,unknown,Blue moved laterally without clear sustained lift.,18,18,18,18,154.71804336,0
+dev,4107,e2,e2,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",6,6,3,6,347.860599525,6
+dev,4107,e2,e2,100,unknown,Pink cup moved beyond the target stability limit.,1,1,1,1,117.140952955,0
+dev,4107,e3,e3,100,unknown,Blue moved laterally without clear sustained lift.,15,15,15,15,122.365127205,0
+dev,4107,e3,e3,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",2,2,1,2,295.275908398,2
+dev,4107,e4,e3,25,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,2,2,1,2,244.521779563,2
+dev,4107,e4,e3,25,unknown,Blue moved laterally without clear sustained lift.,16,16,16,16,40.893420526,0
+dev,4107,e4,e3,25,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",4,4,0,4,303.946708255,4
+dev,4107,e4,e3,25,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,1,1,1,1,12.177401734,0
+dev,4107,e5,e5,100,unknown,Blue moved laterally without clear sustained lift.,23,23,23,23,100.356827963,0
+dev,4107,e5,e5,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",2,2,0,2,324.322154074,2
+dev,4107,e6,e5,25,grasp,Fingers closed nearly empty near blue without moving it.,1,1,1,1,13.286763675,0
+dev,4107,e6,e5,25,unknown,Blue moved laterally without clear sustained lift.,19,19,19,19,107.229233031,0
+dev,4107,e6,e5,25,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",2,2,0,2,250.230649944,2
+dev,4107,e6,e5,25,unknown,Pink cup moved beyond the target stability limit.,1,1,1,1,212.216386188,0
+dev,4107,e7,e7,100,unknown,Blue moved laterally without clear sustained lift.,17,17,17,17,174.341411838,0
+dev,4107,e7,e7,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",5,5,2,5,336.514147797,5
+dev,4107,e8,e8,100,unknown,Blue moved laterally without clear sustained lift.,10,10,10,10,192.086427508,0
+dev,4107,e8,e8,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",8,8,6,8,331.566213447,8
+final,95173,e1,e1,100,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,3,3,2,3,205.288062164,3
+final,95173,e1,e1,100,approach,The hand stayed far from the stationary blue cup throughout.,30,30,30,30,0.123552126,0
+final,95173,e1,e1,100,transport,Blue cleared the target height but stayed outside the target region while elevated.,6,6,6,6,200.886397877,6
+final,95173,e1,e1,100,unknown,Blue moved laterally without clear sustained lift.,29,29,29,29,35.957806405,0
+final,95173,e1,e1,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",2,2,2,2,223.210951279,2
+final,95173,e1,e1,100,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,23,23,23,23,0.116731645,0
+final,95173,e1,e1,100,unknown,Only a brief pass through the target region.,2,2,2,2,201.246212333,2
+final,95173,e1,e1,100,unknown,Pink cup moved beyond the target stability limit.,3,3,3,3,0.123977661,0
+final,95173,e2,e2,100,unknown,Blue moved laterally without clear sustained lift.,68,68,68,68,118.581619061,0
+final,95173,e2,e2,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",17,17,10,17,335.502225804,17
+final,95173,e2,e2,100,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,2,2,2,2,7.816838679,0
+final,95173,e3,e3,100,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,3,3,2,3,214.747208114,3
+final,95173,e3,e3,100,transport,Blue cleared the target height but stayed outside the target region while elevated.,4,4,3,4,157.784928683,4
+final,95173,e3,e3,100,unknown,Blue moved laterally without clear sustained lift.,65,65,65,65,133.673474284,0
+final,95173,e3,e3,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",6,6,5,6,300.005099779,6
+final,95173,e3,e3,100,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,4,4,4,4,10.324523868,0
+final,95173,e4,e3,25,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,1,1,0,1,225.715484632,1
+final,95173,e4,e3,25,approach,The hand stayed far from the stationary blue cup throughout.,2,2,2,2,0.250548605,0
+final,95173,e4,e3,25,grasp,Fingers closed nearly empty near blue without moving it.,1,1,1,1,14.121131345,0
+final,95173,e4,e3,25,transport,Blue cleared the target height but stayed outside the target region while elevated.,2,2,1,2,213.580256666,2
+final,95173,e4,e3,25,unknown,Blue moved laterally without clear sustained lift.,74,74,74,74,61.266087169,0
+final,95173,e4,e3,25,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",4,4,2,4,327.272857769,4
+final,95173,e4,e3,25,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,6,6,6,6,5.350319908,0
+final,95173,e5,e5,100,unknown,Blue moved laterally without clear sustained lift.,71,71,71,71,154.340406452,0
+final,95173,e5,e5,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",6,6,0,6,366.553326577,6
+final,95173,e5,e5,100,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,2,2,2,2,4.850415085,0
+final,95173,e6,e5,25,alignment,Blue entered the target region but never met both horizontal tolerances while elevated.,2,2,1,2,272.061897743,2
+final,95173,e6,e5,25,grasp,Fingers closed nearly empty near blue without moving it.,2,2,2,2,6.61463245,0
+final,95173,e6,e5,25,unknown,Blue moved laterally without clear sustained lift.,53,53,53,53,123.231847476,0
+final,95173,e6,e5,25,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",17,17,0,17,330.359636824,17
+final,95173,e6,e5,25,unknown,No lift observed. The hand trace does not establish an empty or absent grasp.,5,5,5,5,10.496281459,0
+final,95173,e7,e7,100,unknown,Blue moved laterally without clear sustained lift.,65,65,65,65,122.363563029,0
+final,95173,e7,e7,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",8,8,5,8,377.550831352,8
+final,95173,e8,e8,100,unknown,Blue moved laterally without clear sustained lift.,60,60,60,60,176.220853696,0
+final,95173,e8,e8,100,unknown,"Blue reached horizontal alignment, but release and placement cannot be separated.",9,9,6,9,383.021482082,9

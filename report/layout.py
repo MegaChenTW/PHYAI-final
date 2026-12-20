@@ -8,6 +8,7 @@ from pypdf import PdfReader, PdfWriter, Transformation
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
@@ -198,32 +199,59 @@ class Report:
         self.y -= h + 10
 
     def table(
-        self, headers, rows, ratios, *, numeric=(), font_size=9.4, row_height=21, gap=8
+        self,
+        headers,
+        rows,
+        ratios,
+        *,
+        numeric=(),
+        font_size=9.4,
+        row_height=21,
+        gap=8,
+        wrap=(),
+        links=None,
     ):
         if len(headers) != len(ratios):
             raise ValueError("Column count mismatch")
         widths = [WIDTH * r / sum(ratios) for r in ratios]
         for i, data in enumerate([headers, *rows]):
+            faces = [
+                "Sans-Bold" if i == 0 or j == 0 else "Sans-Regular"
+                for j in range(len(data))
+            ]
+            cells = [
+                simpleSplit(str(text), faces[j], font_size, w - 11) or [""]
+                if i and j in wrap
+                else [text]
+                for j, (w, text) in enumerate(zip(widths, data, strict=True))
+            ]
+            leading = font_size * 1.22
+            height = row_height + (max(map(len, cells)) - 1) * leading
             if i == 0 or i % 2 == 0:
-                self.rect(
-                    LEFT, self.y - row_height, WIDTH, row_height, INK if i == 0 else FOG
-                )
+                self.rect(LEFT, self.y - height, WIDTH, height, INK if i == 0 else FOG)
             x = LEFT
-            for j, (w, text) in enumerate(zip(widths, data, strict=True)):
-                face = "Sans-Bold" if i == 0 or j == 0 else "Sans-Regular"
+            for j, (w, lines) in enumerate(zip(widths, cells, strict=True)):
+                face = faces[j]
                 color = "#FFFFFF" if i == 0 else (INK if j == 0 else DARK)
-                self.put(
-                    x + w - 6 if j in numeric else x + 6,
-                    self.y - row_height / 2 - font_size * 0.34,
-                    text,
-                    face,
-                    font_size,
-                    color,
-                    align="right" if j in numeric else "left",
-                    max_width=w - 11,
-                )
+                target = links.get((i - 1, j)) if i and links else None
+                for k, text in enumerate(lines):
+                    y = self.y - row_height / 2 - font_size * 0.34 - k * leading
+                    self.put(
+                        x + w - 6 if j in numeric else x + 6,
+                        y,
+                        text,
+                        face,
+                        font_size,
+                        TEAL if target else color,
+                        align="right" if j in numeric else "left",
+                        max_width=w - 11,
+                    )
+                if target:
+                    if not target.startswith("https://"):
+                        raise ValueError("Expected an HTTPS resource")
+                    self.canvas.linkURL(target, (x, self.y - height, x + w, self.y))
                 x += w
-            self.y -= row_height
+            self.y -= height
         self.line(self.y)
         self.y -= gap
 
