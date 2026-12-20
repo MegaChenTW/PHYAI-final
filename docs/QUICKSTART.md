@@ -36,6 +36,24 @@ curl -fsS http://127.0.0.1:8765/status.json
 python3 scripts/cup_pipeline/monitor.py
 ```
 
+### Watch the scripted controller or the selected ACT
+
+When GPU 0 is free and the services above are running, choose one command in the lab checkout. Keep the [camera page](http://127.0.0.1:8765/) open in Windows. Each command creates a new timestamped session, uses one environment and exits after eight attempts. The first launch can spend time loading the scene.
+
+```bash
+python3 -m scripts.cup_pipeline.watch scripted
+python3 -m scripts.cup_pipeline.watch act
+```
+
+You can also start either command from a second Windows PowerShell terminal while leaving the tunnel open. The direct lab address works in place of the SSH alias as above.
+
+```powershell
+ssh.exe -t lab-6000 "cd /home/shuzen001/PHYAI-final && python3 -m scripts.cup_pipeline.watch scripted"
+ssh.exe -t lab-6000 "cd /home/shuzen001/PHYAI-final && python3 -m scripts.cup_pipeline.watch act"
+```
+
+The ACT command validates the 20,000-step weights and uses the model and execution horizon selected on development trials. Use `--policy e2` to inspect a specific completed model, including before selection. Add `--record` to save the original two-camera MP4s under the printed run directory, `--episodes 3` for a shorter session or `--check` to print and validate the command without starting Isaac Sim. The preview uses seed 73 for the script and 4107 for ACT. Single-environment previews do not enter any comparison. Use the [trial viewer](http://127.0.0.1:8765/trials) to see the actual scored episodes.
+
 ### Run one simulator job at a time
 
 Use a **new ID** for each job. The launcher acquires a lock, preserves both observation cameras, selects card 0 and saves the exact command, timestamps, source hashes, console and audit in `outputs/runs/ID/`. The commands below are separate examples. Let each finish before starting the next. Recording mode adds MP4 clips and keeps the preview active.

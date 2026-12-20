@@ -238,3 +238,16 @@ The independent sampler replay matched 76 random and 132 targeted starts, includ
 ### Interim diagnostics · 18:28–18:30
 
 The E3 checkpoint after 10,000 updates passed the finite tensor check (234 tensors), SHA-256 `957b4c2ad1b10653426a206bfbcefd34db68b31ede075df1cb6928d26cca770b`. Mean training loss over the last 500 updates changed from 0.197103 at 5k to 0.090480 at 10k. The same 20k endpoint remains mandatory for every fit. The E1–E2 development difference of 9.375 percentage points gives a paired percentile bootstrap range from −9.375 to +28.125 points across 32 starts. These data alone do not resolve the direction of the change. Seven CPU tests compare the exact resampling calculation against exhaustive enumeration on small samples and check count consistency.
+
+### Reassembly and viewing checks · 18:34–18:38
+
+328 integrated CPU tests passed with seven dependency deprecation warnings. Four new table tests and three preview tests passed separately. See `outputs/coord/suite8.log`. The live E3 fit reached step 15,000 with 234 finite tensors, SHA-256 `58c9e5c50f4eb694b499c0f0800bd4e3ef482e9cec175664edae4b3fe35098d1`, and mean loss 0.061930 over the prior 500 steps. A separate replay verified every position in the first 120 E5 attempts to within 0.00143 mm per axis. E5 retained 50 of 128 attempts by 18:36, with zero from 27 attempts in the two distal blue cells.
+
+The append tool aggregates a Python set of statistic names. We repeated each assembly twice in separate processes with `PYTHONHASHSEED=0`. E2 and E3 were each identical over all 11 file digests and the temporary 100 + 50 layout over all 15 digests. Comparing those new E2 and E3 copies with the original archives showed only a byte difference in `meta/stats.json`. Parsed statistics and trajectory identities matched exactly. The original data, fingerprints and checkpoints were retained. See `outputs/coord/verify-reassembly.log`. Run this equivalence check on the archived sources when diagnosing a different manifest digest.
+
+```bash
+python3 -m scripts.cup_pipeline.watch scripted --check
+python3 -m scripts.cup_pipeline.watch act --policy e2 --check
+```
+
+These two commands resolved the official simulator, camera settings, policy horizon and verified weights. No extra simulator instance was started. The preview entry point still needs a direct launch after the scheduled jobs.
