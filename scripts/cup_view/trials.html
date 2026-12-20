@@ -15,7 +15,7 @@
   body { margin: 0; background: #10151c; color: #f0f4fa; font: 15px/1.45 system-ui, sans-serif;
          font-variant-numeric: tabular-nums; }
   main { width: min(100%, 1500px); margin: auto; padding: 1rem 1.25rem; }
-  header, nav, .row, .score, .transport, .details { display: flex; align-items: center; gap: .6rem; }
+  header, nav, .row, .transport, .details { display: flex; align-items: center; gap: .6rem; }
   header, .row, .details { flex-wrap: wrap; justify-content: space-between; }
   header { margin-bottom: 1rem; }
   nav { gap: 1.2rem; }
@@ -32,13 +32,20 @@
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
   .sub, .details, .cameras, #split { font-size: .875rem; color: var(--muted); }
   #split { color: #f5c66a; font-weight: 600; }
+  #split, .coverage { text-wrap: balance; }
+  #splits { gap: 0; border: 1px solid #516070; border-radius: .4rem; background: var(--panel); }
+  #splits a { padding: .3rem .65rem; font-size: .875rem; font-weight: 600; text-decoration: none; border-radius: .3rem; }
+  #splits a:hover { text-decoration: underline; }
+  #splits a[aria-current] { color: #102339; background: #dceeff; }
   .empty { padding: clamp(2rem, 10vh, 6rem) 1rem; text-align: center; background: #080b10; border-radius: .5rem; }
   .empty p { color: var(--muted); margin: .6rem auto 1rem; max-width: 32rem; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; }
   .scores, #movies { display: grid; gap: .85rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .scores { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; padding: .85rem 1rem; }
+  .score { display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: .1rem .6rem; }
+  .coverage { grid-column: 2 / -1; color: var(--muted); font-size: .82rem; }
   .score + .score, #change { border-left: 1px solid var(--line); padding-left: 1rem; }
-  .score select { min-width: 0; font-weight: 600; background: #10151c; flex: 1; }
+  .score select { min-width: 0; font-weight: 600; background: #10151c; }
   .score strong, #change { white-space: nowrap; }
   .score strong span { margin-left: .4rem; font-weight: 500; }
   #change { display: grid; align-content: center; }
@@ -50,7 +57,8 @@
   .filters { margin: .9rem 0; }
   .group { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
   .single .scores, .single #movies { grid-template-columns: minmax(0, 1fr); }
-  .single .score select { max-width: 28rem; opacity: 1; }
+  .single .score { max-width: 42rem; }
+  .single .score select { opacity: 1; }
   .single #screen { max-width: 66rem; margin: auto; }
   figure { min-width: 0; overflow: hidden; }
   figcaption, .details { padding: .55rem .75rem; }
@@ -112,8 +120,10 @@
   }
   @media (max-width: 850px) {
     main { padding: .8rem; }
-    .scores { grid-template-columns: minmax(0,1fr); }
-    .scores { padding: .75rem; gap: .6rem; }
+    header { margin-bottom: .6rem; gap: .35rem; }
+    header .group { row-gap: .3rem; }
+    .scores { grid-template-columns: minmax(0,1fr); padding: .6rem; gap: .45rem; }
+    .filters { margin: .6rem 0; gap: .4rem; }
     .score + .score { padding: 0; border: 0; }
     .initial { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
     .initial section { grid-column: 1 / -1; }
@@ -123,12 +133,17 @@
   }
   @media (max-width: 560px) {
     body { font-size: 14px; }
+    main { padding: .55rem; }
+    h1 { font-size: 1.1rem; }
+    #split, #splits a { font-size: .8rem; }
+    #splits a { padding: .25rem .45rem; }
     .group { width: 100%; }
     .group select { flex: 1; min-width: 0; }
-    .score { gap: .4rem; }
+    .score { column-gap: .4rem; }
+    .coverage { grid-column: 1 / -1; font-size: .78rem; }
     .score strong { text-align: right; }
     .score strong span { display: block; margin-left: 0; }
-    #change { gap: .25rem .75rem; }
+    #change { gap: .1rem .75rem; }
     .transport { display: grid; grid-template-columns: auto auto 1fr auto; gap: .4rem; }
     #seek { grid-row: 1; grid-column: 1 / -1; margin: 0; width: 100%; }
     #clock { min-width: 0; font-size: .8rem; }
@@ -156,8 +171,14 @@
 </style>
 <main>
   <header>
-    <div class="group"><h1>Cup stacking · ACT trials</h1><span id="split"></span></div>
-    <nav><a href="/">Live cameras</a><a href="/recordings">Saved trials</a></nav>
+    <div class="group">
+      <h1>Cup stacking · ACT trials</h1>
+      <nav id="splits" aria-label="Trial split" hidden>
+        <a href="#dev">Development</a><a href="#final">Final</a>
+      </nav>
+      <span id="split" role="status"></span>
+    </div>
+    <nav aria-label="Viewer"><a href="/">Live cameras</a><a href="/recordings">Saved trials</a></nav>
   </header>
   <section class="empty" id="state" role="status">
     <h2>Looking for ACT trials…</h2>
@@ -171,11 +192,13 @@
         <label for="a" class="tag">A</label>
         <select id="a" aria-label="Policy A"></select>
         <strong id="winsA"></strong>
+        <span id="coverageA" class="coverage" title="Successes / trials by this policy’s official coverage"></span>
       </div>
       <div class="score" id="second">
         <label for="b" class="tag">B</label>
         <select id="b" aria-label="Policy B"></select>
         <strong id="winsB"></strong>
+        <span id="coverageB" class="coverage" title="Successes / trials by this policy’s official coverage"></span>
       </div>
       <div id="change">
         <span class="sub">B vs A · All matched episodes</span>
@@ -221,7 +244,7 @@
         <h2>Initial conditions</h2>
         <p id="light"></p>
         <p class="sub">Select a 5 cm cell for either cup or both. Select again to clear.
-          Counts include the outcome and the other cup’s filter. A white outline marks this episode.</p>
+          Grid counts reflect the outcome and the other cup’s filter. A white outline marks this episode.</p>
         <p class="sub" id="playbackNote" role="status"></p>
       </section>
       <div class="cup" id="blue"></div>
@@ -247,6 +270,7 @@
   const cups = ['blue', 'pink'];
   const origins = {blue: 880, pink: 900};
   const selectedCell = {blue: null, pink: null};
+  const catalogs = new Map();
   let data, policies, current, matches, clips = [];
 
   // Compare with exact decimal boundaries in metres. The outermost edge belongs to cell 3.
@@ -329,17 +353,25 @@
     return b ? 'Gain' : 'Loss';
   }
 
+  function coverageWins(outcomes, inside) {
+    const group = outcomes.filter(o => o.inside === inside);
+    return group.length ? group.filter(o => o.win).length + '/' + group.length : 'N/A';
+  }
+
   function changePolicies() {
     for (const [i, key] of policies.entries()) {
       const id = i ? 'B' : 'A', model = data.models[key];
       const select = $(id.toLowerCase());
       select.value = key;
       select.title = model.label + ' · Horizon ' + model.horizon + ' · Weights ' + model.weights;
-      const wins = data.trials.filter(t => t.outcomes[key].win).length;
+      const outcomes = data.trials.map(t => t.outcomes[key]);
+      const wins = outcomes.filter(o => o.win).length;
       const percent = document.createElement('span');
       percent.className = 'sub';
       percent.textContent = ' ' + (100 * wins / data.trials.length).toFixed(1) + '%';
       $('wins' + id).replaceChildren(wins + ' / ' + data.trials.length + ' wins', percent);
+      $('coverage' + id).textContent = 'Full split wins by coverage · Inside ' + coverageWins(outcomes, true) +
+        ' · Outside ' + coverageWins(outcomes, false);
     }
     const gains = data.trials.filter(t => result(t) === 'Gain').length;
     const losses = data.trials.filter(t => result(t) === 'Loss').length;
@@ -563,45 +595,82 @@
     $('reload').hidden = false;
   }
   $('reload').onclick = () => location.reload();
+
+  async function loadCatalog(split) {
+    const response = await fetch('/trials.json?split=' + split, {
+      cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw Error();
+    const catalog = await response.json();
+    if (!catalog.trials?.length) return;
+    const keys = Object.keys(catalog.models);
+    if (catalog.split !== split || !Number.isSafeInteger(catalog.seed) ||
+        !keys.length || keys.some(k => !/^e[1-9]$/.test(k) || !catalog.models[k])) throw Error();
+    const pair = values => Array.isArray(values) && values.length === 2 && values.every(Number.isFinite);
+    for (const trial of catalog.trials) {
+      if (!Number.isSafeInteger(trial.episode) || trial.episode < 0 || trial.episode > 99 ||
+          ![trial.blue, trial.pink, trial.light].every(pair)) throw Error();
+      for (const key of keys) {
+        const outcome = trial.outcomes[key];
+        if (typeof outcome?.win !== 'boolean' || !Number.isFinite(outcome.seconds)) throw Error();
+      }
+    }
+    catalog.trials.sort((a, b) => a.episode - b.episode);
+    catalogs.set(split, catalog);
+  }
+
+  function showSplit() {
+    const requested = location.hash.slice(1);
+    const next = catalogs.get(requested) || catalogs.get('final') || catalogs.get('dev');
+    if (requested && requested !== next.split) history.replaceState(null, '', '#' + next.split);
+    if (data === next) return;
+    data = next;
+    for (const link of $('splits').children) {
+      if (link.hash === '#' + data.split) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    // Filters and episode IDs are local to one cohort. The two grids are reused.
+    selectedCell.blue = selectedCell.pink = null;
+    for (const id of ['a', 'b', 'filter']) $(id).replaceChildren();
+    const keys = Object.keys(data.models).sort();
+    const first = keys[0], second = keys.includes(data.selected) && data.selected !== first ? data.selected : keys.at(-1);
+    const single = keys.length === 1;
+    policies = single ? [first] : [first, second];
+    $('split').textContent = (data.split === 'dev' ? 'Development' : 'Final') + ' split · Seed ' + data.seed +
+      ' · ' + data.trials.length + ' episodes' +
+      (keys.includes(data.selected) ? ' · Selected policy ' + data.selected.toUpperCase() : '');
+    $('viewer').classList.toggle('single', single);
+    $('second').hidden = $('change').hidden = single;
+    policies.forEach((key, i) => {
+      const select = $(i ? 'b' : 'a');
+      for (const k of keys) select.append(new Option(data.models[k].label, k));
+      select.disabled = single;
+      select.onchange = () => {
+        if (policies[1 - i] === select.value) policies[1 - i] = policies[i];
+        policies[i] = select.value;
+        changePolicies();
+      };
+    });
+    const filters = single ? {awin: 'Success', afail: 'Failure'} :
+      {bwin: 'B success', bfail: 'B failure', changed: 'Changed outcome', Gain: 'Gain · B only', Loss: 'Loss · A only',
+       awin: 'A success', afail: 'A failure'};
+    for (const [value, label] of Object.entries({all: 'All outcomes', ...filters}))
+      $('filter').append(new Option(label, value));
+    changePolicies();
+  }
+
   async function init() {
     try {
-      const response = await fetch('/trials.json', {
-        cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000)
-      });
-      if (!response.ok) throw Error();
-      data = await response.json();
-      if (!data.trials?.length) {
+      const results = await Promise.allSettled(['dev', 'final'].map(loadCatalog));
+      if (!catalogs.size) {
+        if (results.some(r => r.status === 'rejected')) throw Error();
         empty('No ACT trials available yet', 'When a set of trials is published, reload to inspect rollouts by starting cell.');
         return;
       }
-      const keys = Object.keys(data.models).sort();
-      if (!['dev', 'final'].includes(data.split) || !keys.length || keys.some(k => !/^e[1-9]$/.test(k)) ||
-          data.trials.some(t => !Number.isSafeInteger(t.episode) || t.episode < 0)) throw Error();
-      data.trials.sort((a, b) => a.episode - b.episode);
-      const first = keys[0], second = keys.includes(data.selected) && data.selected !== first ? data.selected : keys.at(-1);
-      const single = keys.length === 1;
-      policies = single ? [first] : [first, second];
-      $('split').textContent = (data.split === 'dev' ? 'Development' : 'Final') + ' split · Seed ' + data.seed +
-        (keys.includes(data.selected) ? ' · Selected policy ' + data.selected.toUpperCase() : '');
-      $('viewer').classList.toggle('single', single);
-      $('second').hidden = $('change').hidden = single;
-      policies.forEach((key, i) => {
-        const select = $(i ? 'b' : 'a');
-        for (const k of keys) select.append(new Option(data.models[k].label, k));
-        select.disabled = single;
-        select.onchange = () => {
-          if (policies[1 - i] === select.value) policies[1 - i] = policies[i];
-          policies[i] = select.value;
-          changePolicies();
-        };
-      });
-      const filters = single ? {awin: 'Success', afail: 'Failure'} :
-        {bwin: 'B success', bfail: 'B failure', changed: 'Changed outcome', Gain: 'Gain · B only', Loss: 'Loss · A only',
-         awin: 'A success', afail: 'A failure'};
-      for (const [value, label] of Object.entries({all: 'All outcomes', ...filters}))
-        $('filter').append(new Option(label, value));
       cups.forEach(makeGrid);
-      changePolicies();
+      showSplit();
+      $('splits').hidden = catalogs.size < 2;
+      window.addEventListener('hashchange', showSplit);
       $('state').hidden = true;
       $('viewer').hidden = false;
     } catch {

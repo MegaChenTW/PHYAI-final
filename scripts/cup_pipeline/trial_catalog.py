@@ -176,7 +176,7 @@ def build(split, ids, root=ROOT):
     with NamedTemporaryFile(dir=live, delete=False) as f:
         f.write(body)
         temp = Path(f.name)
-    temp.replace(live / "trials.json")
+    temp.replace(live / f"trials-{split}.json")
     print(f"Indexed {len(media)} clips across {len(trials)} matched {split} starts")
 
 

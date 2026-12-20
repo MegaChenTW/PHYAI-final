@@ -3,9 +3,11 @@
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
 import {once} from 'node:events';
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import {mkdtemp, rm} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 
 const [, , ffmpeg = 'ffmpeg', chrome = 'google-chrome'] = process.argv;
@@ -24,12 +26,13 @@ function fixture(keys, selected, split = 'dev') {
   const trials = Array.from({length: split === 'dev' ? 32 : 100}, (_, episode) => {
     const outcomes = Object.fromEntries(keys.map(key => {
       const win = episode % 4 === (key === 'e1' ? 1 : 2);
-      return [key, {win, inside: win, stage: win ? null : 'approach', seconds: key === 'e1' ? 5 : 2}];
+      const inside = {e1: episode % 4 < 2, e2: true, e3: episode % 4 === 0, e4: false}[key];
+      return [key, {win, inside, stage: win ? null : 'approach', seconds: key === 'e1' ? 5 : 2}];
     }));
     const blue = episode === 2 ? [9, 6.58] : [8.8, 6.38];
     return {episode, blue, pink: [9.05, 6.48], light: [3500, 4400], outcomes};
   });
-  return {split, models, trials, seed: 42, selected};
+  return {split, models, trials, seed: split === 'dev' ? 4107 : 95173, selected};
 }
 
 let data, requested;
@@ -37,14 +40,16 @@ const server = createServer((req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const reply = (type, content) => res.writeHead(200, {'Content-Type': type}).end(content);
   if (req.url === '/trials') return reply('text/html; charset=utf-8', page);
-  if (req.url === '/trials.json') return reply('application/json', JSON.stringify(data));
+  if (req.url === '/trials.json') return reply('application/json', JSON.stringify(data.final || data.dev || {}));
+  const index = /^\/trials\.json\?split=(dev|final)$/.exec(req.url);
+  if (index) return reply('application/json', JSON.stringify(data[index[1]] || {}));
   requested.push(req.url);
   if (!/^\/trials\/e[1-9]\/\d+\.mp4\?split=(dev|final)$/.test(req.url)) return res.writeHead(404).end();
   reply('video/mp4', req.url.startsWith('/trials/e1/') ? long : short);
 });
 
 // Use only a new temporary profile and Chrome's private pipe. No debugging port or existing tabs.
-const profile = mkdtempSync(resolve('.cup-trials-test-'));
+const profile = await mkdtemp(join(tmpdir(), 'cup-trials-test-'));
 const browser = spawn(chrome, [
   '--headless', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--password-store=basic',
   '--disable-background-networking', '--disable-component-update', '--disable-sync', '--disable-extensions',
@@ -89,12 +94,14 @@ async function until(expression) {
   }
   assert.fail('Timeout waiting for ' + expression);
 }
-async function load(fixture) {
-  data = fixture;
+async function load(catalogs, hash = '') {
+  // Force a new document even when only the fragment differs.
+  await call('Page.navigate', {url: 'about:blank'});
+  data = catalogs;
   requested = [];
-  await call('Page.navigate', {url: 'http://127.0.0.1:' + server.address().port + '/trials'});
+  await call('Page.navigate', {url: 'http://127.0.0.1:' + server.address().port + '/trials' + hash});
   await until("document.readyState === 'complete' && document.getElementById('reload') !== null");
-  await until(data.trials ? "!$('viewer').hidden && !$('play').disabled" : "!$('reload').hidden");
+  await until(data.dev || data.final ? "!$('viewer').hidden && !$('play').disabled" : "!$('reload').hidden");
 }
 
 try {
@@ -104,8 +111,14 @@ try {
   const {targetId} = await call('Target.createTarget', {url: 'about:blank'});
   ({sessionId} = await call('Target.attachToTarget', {targetId, flatten: true}));
   await call('Runtime.enable');
-  await load(fixture(['e4', 'e2', 'e3', 'e1'], 'e3'));
+  const dev = fixture(['e4', 'e2', 'e3', 'e1'], 'e3');
+  const final = fixture(['e1', 'e4'], 'e1', 'final');
+  await load({dev});
   assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
+  assert(await evaluate("$('splits')?.hidden"));
+  assert.match(await evaluate("$('split').textContent"), /Development split.*4107.*32 episodes/);
+  assert.match(await evaluate("$('coverageA').textContent"), /Full split.*coverage.*Inside 8\/16.*Outside 0\/16/);
+  assert.match(await evaluate("$('coverageB').textContent"), /Full split.*Inside 0\/8.*Outside 8\/24/);
   assert.equal(await evaluate("$('gains').textContent"), '8 gains');
   assert.equal(await evaluate("$('losses').textContent"), '8 losses');
   assert.equal(await evaluate("document.querySelector('#blue [aria-current=true]').value"), '15');
@@ -119,6 +132,7 @@ try {
   await until("[...document.querySelectorAll('video')].every(v => !v.paused && v.currentTime < 1)");
   await evaluate("document.querySelector('#blue [aria-current=true]').click()");
   assert.equal(await evaluate("$('count').textContent"), '1 of 32 shown');
+  assert.match(await evaluate("$('coverageB').textContent"), /Inside 0\/8.*Outside 8\/24/);
   assert.equal(requested.length, 2);
   await evaluate("$('filter').value = 'Loss'; $('filter').dispatchEvent(new Event('change'))");
   assert.equal(await evaluate("document.querySelectorAll('video').length"), 0);
@@ -126,12 +140,54 @@ try {
   await until("!$('play').disabled && $('episode').value === '3'");
   await evaluate("$('b').value = 'e1'; $('b').dispatchEvent(new Event('change'))");
   assert.equal(await evaluate("$('a').value"), 'e3');
+  assert.match(await evaluate("$('coverageA').textContent"), /Inside 0\/8.*Outside 8\/24/);
+  assert.match(await evaluate("$('coverageB').textContent"), /Inside 8\/16.*Outside 0\/16/);
+  await evaluate("$('b').value = 'e2'; $('b').dispatchEvent(new Event('change'))");
+  assert.match(await evaluate("$('coverageB').textContent"), /Inside 8\/32.*Outside N\/A/);
   await call('Emulation.setDeviceMetricsOverride', {width: 360, height: 800, deviceScaleFactor: 1, mobile: true});
   assert(await evaluate('document.documentElement.scrollWidth <= 360'));
-  await load(fixture(['e1', 'e4'], 'e1', 'final'));
+  await load({final});
   assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=final', '/trials/e4/2.mp4?split=final']);
-  await load(fixture(['e1'], null));
+  assert(await evaluate("$('splits').hidden"));
+  await load({dev, final});
+  assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=final', '/trials/e4/2.mp4?split=final']);
+  assert(await evaluate("!$('splits').hidden && document.documentElement.scrollWidth <= 360"));
+  assert(await evaluate("document.querySelector('.film').getBoundingClientRect().bottom <= innerHeight"));
+  assert.match(await evaluate("$('split').textContent"), /Final split.*95173.*100 episodes/);
+  assert.match(await evaluate("$('coverageB').textContent"), /Inside N\/A.*Outside 25\/100/);
+  assert.equal(await evaluate("$('splits').querySelector('[aria-current=page]').hash"), '#final');
+  await evaluate("document.querySelector('#blue [aria-current=true]').click()");
+  await evaluate("$('filter').value = 'Gain'; $('filter').dispatchEvent(new Event('change'))");
+  assert.equal(await evaluate("$('count').textContent"), '1 of 100 shown');
+  await evaluate("window.oldVideos = [...document.querySelectorAll('video')]; $('play').click()");
+  await until("oldVideos.every(v => !v.paused)");
+  requested = [];
+  await evaluate("document.querySelector('a[href=\"#dev\"]').click()");
+  await until("location.hash === '#dev' && $('count').textContent === '32 of 32 shown' && !$('play').disabled");
+  assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
+  assert(await evaluate("oldVideos.every(v => v.paused && !v.hasAttribute('src') && !v.isConnected)"));
+  assert(await evaluate("$('reset').disabled && $('filter').value === 'all' && $('a').length === 4"));
+  assert.equal(await evaluate("$('splits').querySelector('[aria-current=page]').hash"), '#dev');
+  assert.equal(await evaluate("document.querySelectorAll('.cells button').length"), 32);
+  assert.match(await evaluate("$('coverageA').textContent"), /Inside 8\/16.*Outside 0\/16/);
+  await evaluate('history.back()');
+  await until("$('count').textContent === '100 of 100 shown' && !$('play').disabled");
+  assert(await evaluate("$('a').length === 2 && $('b').value === 'e4' && $('filter').length === 8"));
+  await load({dev, final}, '#dev');
+  assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
+  await load({dev: fixture(['e1'], null), final}, '#final');
+  await evaluate("document.querySelector('a[href=\"#dev\"]').click()");
+  await until("$('second').hidden && $('filter').length === 3 && !$('play').disabled");
+  assert.equal(await evaluate("document.querySelectorAll('video').length"), 1);
+  await evaluate("document.querySelector('a[href=\"#final\"]').click()");
+  await until("!$('second').hidden && $('filter').length === 8 && !$('play').disabled");
+  assert.equal(await evaluate("document.querySelectorAll('video').length"), 2);
+  assert(await evaluate("!$('a').disabled && !$('b').disabled && $('count').textContent === '100 of 100 shown'"));
+  await load({dev, final: dev}, '#final');
+  assert(await evaluate("$('splits').hidden && $('count').textContent === '32 of 32 shown'"));
+  await load({dev: fixture(['e1'], null)}, '#final');
   assert.deepEqual(requested, ['/trials/e1/1.mp4?split=dev']);
+  assert(await evaluate("$('splits').hidden && $('second').hidden && $('change').hidden"));
   await load({});
   assert.deepEqual(requested, []);
   assert.deepEqual(exceptions, []);
@@ -143,5 +199,6 @@ try {
   }
   server.closeAllConnections();
   server.close();
-  rmSync(profile, {recursive: true, force: true, maxRetries: 4});
+  // Chrome helper processes may finish writing the profile just after exit.
+  await rm(profile, {recursive: true, force: true, maxRetries: 5});
 }

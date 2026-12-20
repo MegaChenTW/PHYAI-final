@@ -1,5 +1,6 @@
 """Exercise the viewer with real JPEGs on an ephemeral loopback port, without Isaac Sim."""
 
+import hashlib
 import json
 import os
 import time
@@ -311,8 +312,6 @@ def test_custom_camera_path_disables_dashboard(viewer):
 
 
 def test_review_catalog_only_serves_verified_clips_in_current_split(viewer):
-    import hashlib
-
     address, frame = viewer
     with get(address, "/trials.json") as response:
         assert json.load(response) == {}
@@ -357,6 +356,102 @@ def test_review_catalog_only_serves_verified_clips_in_current_split(viewer):
     index.write_text("[]")
     with get(address, "/trials.json") as response:
         assert json.load(response) == {}
+
+
+def trial_catalog(frame, split, *, legacy=False):
+    path = frame.with_name("trials.json" if legacy else f"trials-{split}.json")
+    slot = f"{split}-e1-0"
+    body = b"0123ftypisom" + split.encode()
+    frame.with_name(f"trial-{slot}.mp4").write_bytes(body)
+    public = {"split": split, "seed": 4107 if split == "dev" else 95173, "trials": []}
+    catalog = {"data": public, "media": {slot: hashlib.sha256(body).hexdigest()}}
+    publish(path, json.dumps(catalog).encode())
+    return path, public, body
+
+
+def read_catalog(address, split=None):
+    url = "/trials.json" + (f"?split={split}" if split else "")
+    with get(address, url) as response:
+        assert response.status == 200
+        assert response.getheader("Cache-Control") == "no-store"
+        assert response.getheader("Content-Type") == "application/json"
+        return json.load(response)
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_trial_catalog_transitions_without_restart(viewer, legacy):
+    address, frame = viewer
+    with get(address, "/trials") as response:
+        assert response.status == 200
+    for split in (None, "dev", "final"):
+        assert read_catalog(address, split) == {}
+    dev_path, dev, dev_clip = trial_catalog(frame, "dev", legacy=legacy)
+    assert read_catalog(address) == read_catalog(address, "dev") == dev
+    assert read_catalog(address, "final") == {}
+    final_path, final, final_clip = trial_catalog(frame, "final")
+    assert read_catalog(address) == read_catalog(address, "final") == final
+    assert read_catalog(address, "dev") == dev
+    url = "/trials/e1/0.mp4?split="
+    for split, clip in (("dev", dev_clip), ("final", final_clip)):
+        with get(address, url + split) as response:
+            assert response.getheader("Content-Type") == "video/mp4"
+            assert response.read() == clip
+    # Identical policy and episode IDs must still use the requested split's hash.
+    frame.with_name("trial-final-e1-0.mp4").write_bytes(dev_clip)
+    with get(address, url + "final") as response:
+        assert response.status == 404
+    with get(address, url + "dev") as response:
+        assert response.read() == dev_clip
+    final_path.unlink()
+    assert read_catalog(address) == dev
+    assert read_catalog(address, "final") == {}
+    trial_catalog(frame, "final")
+    dev_path.unlink()
+    assert read_catalog(address) == final
+    assert read_catalog(address, "dev") == {}
+    with get(address, url + "dev") as response:
+        assert response.status == 404
+
+
+def test_trial_catalog_rejects_mislabeled_or_unreadable_split(viewer, server):
+    address, frame = viewer
+    _, dev, _ = trial_catalog(frame, "dev")
+    # A bad replacement must not silently fall back to stale metadata or clips.
+    legacy, _, _ = trial_catalog(frame, "final", legacy=True)
+    assert read_catalog(address)["split"] == "final"
+    path = frame.with_name("trials-final.json")
+    wrong = json.loads(legacy.read_bytes())
+    wrong["data"] = dev
+    for raw in (json.dumps(wrong), "[", "[]", "[" * 2000, " " * (server.MAX_INDEX + 1)):
+        path.write_text(raw)
+        assert read_catalog(address, "final") == {}
+        assert read_catalog(address) == dev
+        with get(address, "/trials/e1/0.mp4?split=final") as response:
+            assert response.status == 404
+    path.unlink()
+    path.symlink_to(legacy)
+    assert read_catalog(address, "final") == {}
+    path.unlink()
+    os.mkfifo(path)
+    assert read_catalog(address, "final") == {}
+
+
+def test_trial_catalog_routes_only_accept_explicit_local_selectors(viewer):
+    address, frame = viewer
+    trial_catalog(frame, "dev")
+    for path in (
+        "/trials-dev.json",
+        "/trials-final.json",
+        "/trials.json?split=other",
+        "/trials.json?split=dev&split=final",
+        "/trials.json?split=../",
+        "/trials.json?split=dev&x=1",
+    ):
+        with get(address, path) as response:
+            assert response.status == 404
+    for path in ("/trials", "/trials.json?split=dev", "/trials/e1/0.mp4?split=dev"):
+        with get(address, path, Host="example.org") as response:
+            assert response.status == 403
 
 
 def test_ended_run_is_distinct_from_a_temporary_pause(viewer):

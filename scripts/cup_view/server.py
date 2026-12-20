@@ -32,6 +32,7 @@ MAX_REPORT = 64 * 1024 * 1024
 SLOTS = ("scripted", "smoke", "development", "baseline", "selected", "failure")
 MAX_VIDEO = 24 * 1024 * 1024
 MAX_INDEX = 2 * 1024 * 1024
+TRIAL_INDEX_URL = re.compile(r"/trials\.json(?:\?split=(dev|final))?")
 TRIAL_URL = re.compile(r"/trials/(e[1-9])/(0|[1-9][0-9]?)\.mp4\?split=(dev|final)")
 
 
@@ -163,19 +164,33 @@ class ViewerServer(ThreadingHTTPServer):
         except (OSError, ValueError):
             return None
 
-    def trial_index(self):
-        data = read_limited(self.path.with_name("trials.json"), MAX_INDEX)
-        try:
-            obj = json.loads(data or b"{}")
-            if isinstance(obj.get("data"), dict) and isinstance(obj.get("media"), dict):
-                return obj["data"], obj["media"]
-        except (ValueError, AttributeError):
-            pass
+    def trial_index(self, split=None):
+        for name in ("final", "dev"):
+            if split is not None and split != name:
+                continue
+            path = self.path.with_name(f"trials-{name}.json")
+            # A named index supersedes legacy metadata even if it is unreadable.
+            if not os.path.lexists(path):
+                path = self.path.with_name("trials.json")
+            raw = read_limited(path, MAX_INDEX)
+            if not raw:
+                continue
+            try:
+                obj = json.loads(raw)
+                public, media = obj["data"], obj["media"]
+                if (
+                    isinstance(public, dict)
+                    and public.get("split") == name
+                    and isinstance(media, dict)
+                ):
+                    return public, media
+            except (ValueError, TypeError, KeyError, RecursionError):
+                continue
         return {}, {}
 
     def trial(self, match):
         key, index, split = match.groups()
-        public, media = self.trial_index()
+        public, media = self.trial_index(split)
         slot = f"{split}-{key}-{index}"
         if public.get("split") != split or slot not in media:
             return None
@@ -324,8 +339,8 @@ class ViewerHandler(BaseHTTPRequestHandler):
                 Path(__file__).with_name("trials.html").read_bytes(),
             )
             return
-        if route == "/trials.json":
-            public, _ = self.server.trial_index()
+        if match := TRIAL_INDEX_URL.fullmatch(self.path):
+            public, _ = self.server.trial_index(match[1])
             self.reply(
                 200, "application/json", json.dumps(public, allow_nan=False).encode()
             )
