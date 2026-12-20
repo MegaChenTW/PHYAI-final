@@ -444,3 +444,22 @@ PY
 Assembly at ca8f5fb ran 20:31:35–20:31:54. The combined E8 data have 150 episodes, 89,250 frames, 300 boundary samples and 300 cup positions. Across the six source collections, all 208,250 light observations matched their seeded values. The two 50-episode additions shared 31 identical trajectory hashes over states, actions and both cup positions. Each training set has no internal duplicate. There are 350 source episodes and 319 distinct trajectories. The 100-episode E5 prefix is shared intentionally. See `outputs/coord/{e8-assembly.log,checked-collections.json}` and `outputs/runs/add_delayed/{collection.json,audit.jsonl,starts.csv,attempts.csv,recovery.jsonl}`.
 
 The E7 camera cache used 153.21 GiB and matched PyAV at 0, 594, 44625, 88655 and 89249. Its first optimizer loop began at 20:18:59. At 5,000 steps, mean loss for the previous 500 updates was 0.199701. All 234 tensors were finite.
+
+### E7 fit complete · 20:52:04
+
+Starting at 20:14:44, the full E7 check and fit took 37 min 20 s. The training command took 2,215 s with peak allocated memory 7,357,243,392 bytes. Mean loss over the preceding 500 steps was 0.199701, 0.089194, 0.062102 and 0.052385 at the four checkpoints. All 234 tensors in each file were finite. Reload from `outputs/train/e7/lerobot/checkpoints/020000/pretrained_model` verified the normalization and an eight-component output. SHA-256 `a25c6e2a545ae0271c6b4a721d33e42be05ca885c08383127462a8c25acaa31a`. All training files matched the manifest. At 20:50 the Windows viewer reconnected to a three-trial scripted preview and then E7 development. See [the Win32 evidence](STREAMING.md#windows-live-reconnection--20-december-20502052).
+
+### E8 fit and E7 development · 20:52
+
+Revision 1815a4b. E8 checks started at 20:52:08 on GPU 1, the training command at 20:52:32. E7 development started at 20:52:11 on GPU 0 using the same 32 starts, seed 4107, eight slots and 100 executed actions. E8's 150-episode manifest SHA-256 is `5eb2c90656c553ab75163dea4268ce3e6652a286f13737e2f35efde84e5c11ef`. Its 89,250 frames include 150 close and reopen sequences, with final absolute x and y errors of at most 16.56 and 15.75 mm. Vertical differences span 91.52–92.59 mm.
+
+```bash
+bash scripts/cup_pipeline/fit.sh e8
+bash scripts/cup_pipeline/evaluate.sh e7 dev
+```
+
+E8 is the first dataset that met all three grids. It covered 16/16 blue, 16/16 pink and 9/9 light cells (12–24 per lighting cell), with zero violations and warnings. This refers to the marginal specifications. Coverage of all pairs is not required. With a full pose grid and the public position bounds, the outside group can be empty. Use N/A and retain earlier fixed subsets. See `outputs/study/e8/{verify,lighting,quality.csv,local_cup_e8_episode_149.rrd}`.
+
+### E7 display diagnostic · decision during development
+
+The simulator printed one SyntheticData frame-discard message (`OgnSdOnNewFrame`, renderer frame 259) at 20:52:43 during the first eight-slot round. We retained the original log and all of its scores. Before the end of this development run we chose to repeat the entire first batch once under the same weights, actions per query, public evaluator, seed, cameras and eight slots. This engineering check is excluded from feedback, model ranking, final testing and all aggregate trial denominators. Compare decoded recordings and the per-step pose histories, retaining any differences. The recordings sample every fifth control step and cannot establish that every tensor sent to ACT was identical.
