@@ -396,10 +396,10 @@ def trial(key, details, models):
     return output
 
 
-def export(design):
+def acquisition(settings):
+    from report.acquisition import audit_acquisition
     from report.timing import timing
 
-    settings = read(design)
     runs = {}
     for group, run in settings["collections"].items():
         data = read(RUNS / run / "collection.json")
@@ -407,6 +407,25 @@ def export(design):
         remember(RUNS / run / "command.sh")
         remember(RUNS / run / "sources.sha256")
         runs[group] = data
+    audits = audit_acquisition(ROOT, runs, read, table, remember)
+    timings = timing(ROOT, table, read, remember, seeds=(2210, 2211, 2212, 2213, 2214))
+    groups = timings["groups"]
+    delayed_hits = groups["grid_late"]["terminal"]["successes"]
+    original_hits = groups["grid_0"]["terminal"]["successes"]
+    delay = 15 if delayed_hits >= original_hits else 0
+    expected = [160, 80 + delay, 20, 100, 120, 40, 80 - delay]
+    console = (RUNS / runs["balanced"]["id"] / "console.log").read_text()
+    require(
+        f"[balanced] phase durations {expected}" in console,
+        "The balanced collection did not follow the timing decision",
+    )
+    audits["delay_steps"] = delay
+    return runs, audits, timings
+
+
+def export(design):
+    settings = read(design)
+    runs, audits, timings = acquisition(settings)
     models = {key: model(key, label) for key, label in settings["models"].items()}
     experiments = {key: trial(key, t, models) for key, t in settings["trials"].items()}
     require(
@@ -444,7 +463,8 @@ def export(design):
         models=models,
         trials=experiments,
         pairs=pairs,
-        expert_timing=timing(ROOT, table, read, remember),
+        expert_timing=timings,
+        acquisition_audit=audits,
         selected=settings["selected"],
         evidence_sha256=dict(sorted(SOURCES.items())),
     )

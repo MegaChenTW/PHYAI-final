@@ -55,6 +55,10 @@ def seal(settings):
         raise ValueError(
             "A final run already exists. Use the original selection record."
         )
+    _, audit, _ = ev.acquisition(settings)
+    print(
+        f"Verified {audit['distinct']} distinct demonstrations against the collection logs"
+    )
     models = {key: ev.model(key, label) for key, label in settings["models"].items()}
     scores, logs = {}, {}
     for key, t in settings["trials"].items():
