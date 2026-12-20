@@ -1,4 +1,4 @@
-"""Inspect scripted grasp timing on the far two blue cells in the random addition."""
+"""Inspect scripted grasp timing at fixed starts, separate from ACT rollouts."""
 
 import argparse
 import csv
@@ -34,6 +34,25 @@ def fresh(seed):
                 "pink_cup": pink.tolist(),
             }
     return examples
+
+
+def stratified(seed):
+    """One interior point per cell and cup. Match pairs without reusing a cell."""
+    rng = np.random.default_rng(seed)
+    cells = np.array([(i, j) for i in range(4) for j in range(4)])
+    points = {
+        name: origin + 0.05 * cells + rng.uniform(0.007, 0.043, cells.shape)
+        for name, origin in ORIGINS.items()
+    }
+    blue = rng.permutation(points["blue_cup"])
+    for _ in range(1000):
+        pink = rng.permutation(points["pink_cup"])
+        if np.all(np.linalg.norm(blue - pink, axis=1) >= 0.11):
+            return {
+                i + 1: {"blue_cup": b.tolist(), "pink_cup": p.tolist()}
+                for i, (b, p) in enumerate(zip(blue, pink, strict=True))
+            }
+    raise ValueError("Could not match separated cup starts across the grid")
 
 
 def compare(proposals, runs, outfile):
@@ -100,14 +119,23 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--runs", type=Path, nargs="+")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--fresh", type=int, help="Use ten new far starts generated with this seed"
+    )
+    mode.add_argument(
+        "--grid", type=int, help="Use a fresh batch covering all 16 cells of each cup"
     )
     parser.add_argument(
         "--audit", type=Path, default=Path("outputs/runs/add_random/audit.jsonl")
     )
     args = parser.parse_args()
-    proposals = select(args.audit) if args.fresh is None else fresh(args.fresh)
+    if args.grid is not None:
+        proposals = stratified(args.grid)
+    elif args.fresh is not None:
+        proposals = fresh(args.fresh)
+    else:
+        proposals = select(args.audit)
     if not proposals:
         raise ValueError("No far cell proposals")
     if args.runs:

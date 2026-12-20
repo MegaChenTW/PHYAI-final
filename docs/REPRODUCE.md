@@ -135,3 +135,5 @@ done
 ```
 
 Treat the first ten positions as an exploratory subset. They were identified after seeing the collection outcomes. The two 10-start batches sample the same subregion using independent seeds. The hand offset is measured on the final open step. The timing check changes the state-machine timeline only. Each clip contains the first and last frames. Success at the end is a training-quality diagnostic and does not change any ACT outcome.
+
+A subsequent [whole-grid check](PROTOCOL.md#whole-grid-timing-check--after-e1-development-during-e3-collection) uses seeds 2213 and 2214. Run `bash scripts/cup_pipeline/grid_probe.sh` once on free GPU 0. Each batch contains all 16 marginal cells of each cup. Results use the same audit and output convention as the earlier fixed-start pairs. All probes use local files and leave the official evaluation code unchanged.

@@ -8,7 +8,7 @@ from statistics import median
 from scripts.cup_eval.pairing import outcomes
 from scripts.cup_eval.report import rate
 from scripts.cup_pipeline.collection_evidence import attempt_poses
-from scripts.cup_pipeline.expert_probe import fresh, select
+from scripts.cup_pipeline.expert_probe import fresh, select, stratified
 
 TIMINGS = {"0": (160, 80, 80), "15": (145, 95, 80), "late": (160, 95, 65)}
 
@@ -37,15 +37,19 @@ def timing(root, table, read, remember, seeds=(2210, 2211, 2212)):
     cases = []
     for seed in seeds:
         fresh_set = seed != 2210
-        group = "fresh" if fresh_set else "initial"
+        group = "grid" if seed in (2213, 2214) else "fresh" if fresh_set else "initial"
         suffix = "" if fresh_set else "-extended"
         source = table(root / f"outputs/coord/probe-{seed}{suffix}.csv")
-        input_poses = (
-            fresh(seed) if fresh_set else select(runs / "add_random/audit.jsonl")
-        )
+        if group == "grid":
+            input_poses = stratified(seed)
+        elif fresh_set:
+            input_poses = fresh(seed)
+        else:
+            input_poses = select(runs / "add_random/audit.jsonl")
+        batch = 16 if group == "grid" else 10
         reference = None
         schedules = ["0", "late"] if fresh_set else ["0", "15", "late"]
-        check(len(source) == len(schedules) * 10, "Unexpected timing check size")
+        check(len(source) == len(schedules) * batch, "Unexpected timing check size")
         for profile in schedules:
             key = f"probe_{seed}_{profile}"
             run = runs / key
@@ -63,11 +67,13 @@ def timing(root, table, read, remember, seeds=(2210, 2211, 2212)):
                 f"[expert diagnostic] phase durations {expected}"
                 in (run / "console.log").read_text()
                 and head["seed"] == seed
-                and len(resets) == 10,
+                and len(resets) == batch,
                 "Wrong demonstration schedule or seed",
             )
             remember(run / "console.log")
-            starts = [(resets[i]["blue_xyz"], resets[i]["pink_xyz"]) for i in range(10)]
+            starts = [
+                (resets[i]["blue_xyz"], resets[i]["pink_xyz"]) for i in range(batch)
+            ]
             if reference is None:
                 reference = starts
             check(reference == starts, "Unmatched initial positions")
@@ -130,7 +136,7 @@ def timing(root, table, read, remember, seeds=(2210, 2211, 2212)):
                     )
                 pools[group + "_" + profile].append(item)
     differences = {}
-    for group in ("initial", "fresh"):
+    for group in ("initial", "fresh", "grid"):
         if group + "_0" not in pools:
             continue
         pairs = list(zip(pools[group + "_0"], pools[group + "_late"], strict=True))

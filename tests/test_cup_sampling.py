@@ -142,3 +142,16 @@ def test_probe_starts_preserve_order_and_check_public_constraints(tmp_path):
     path.write_text(json.dumps(examples))
     with pytest.raises(ValueError, match="public"):
         fixed_starts(path, 2)
+
+
+def test_stratified_timing_diagnostic_has_matched_marginal_coverage():
+    from scripts.cup_pipeline.expert_probe import stratified
+
+    for seed in (2213, 2214):
+        proposals = stratified(seed)
+        assert proposals == stratified(seed)
+        assert list(proposals) == list(range(1, 17))
+        for name in ORIGINS:
+            assert sorted(cell(name, v[name]) for v in proposals.values()) == CELLS
+        assert all(math.dist(*v.values()) >= 0.11 for v in proposals.values())
+    assert stratified(2213) != stratified(2214)
