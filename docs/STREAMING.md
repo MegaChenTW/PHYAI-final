@@ -217,3 +217,22 @@ A separate [saved-trials page](http://127.0.0.1:8765/recordings) plays short, la
 ### Aggregate readings
 
 The standard live-frame path also enables `/metrics.json`. The camera page reads it every 10 seconds. It exposes only project run labels, numeric aggregates for training and simulation, GPU index, utilization and memory usage, and free storage. Cached GPU samples can lag the video by one update. The path override mode used for standalone tests omits telemetry. Check `outputs/coord/dashboard-win.jpg` for a Windows screenshot taken during E1 training and E2 collection. Their compute processes occupied 9,130 MiB on GPU 1 and 7,393 MiB on GPU 0 respectively in `outputs/coord/parallel-formal.txt`. This endpoint has the same loopback and Host restrictions as the camera.
+
+### Quick launcher validation · 20 December 2026
+
+At revision 29fc27c, the following commands launched separate simulator jobs during E5 training. Both started with a waiting screen, displayed live front and wrist views and returned to idle after the two episodes.
+
+```bash
+python3 -m scripts.cup_pipeline.watch scripted --episodes 2 --record
+python3 -m scripts.cup_pipeline.watch act --episodes 2 --policy e3 --record
+```
+
+- Scripted trial `watch_scripted_20261220T112200853482Z` ran from 19:22:00 to 19:23:10 in Taipei. Both trials met the public geometry at step 600. The reset positions changed. Horizontal errors were (+8.62, −1.63) and (−10.16, +3.63) mm. Height differences were 92.49 and 92.04 mm.
+- ACT preview `watch_e3_20261220T112314719556Z` ran from 19:23:15 to 19:25:22. Both trials reached the 1,200-step timeout. Their starts use seed 4107, the E3 weights and a single environment. Preview scores do not count toward any experimental result.
+- Linux Chrome verified the integrated viewer at desktop and narrow widths. See `outputs/coord/linux-watch-{script,e3}.jpg`. Over about five seconds, 38 of 40 scripted JPEG samples and 37 of 40 ACT samples had distinct hashes. The readings are in `outputs/coord/live-watch-{script,e3}.json`. All four 1280 × 480 H.264 recordings decoded from beginning to end at 12 frames per simulation second. The scripted clips had 121 frames each and the ACT clips had 240 frames each. No Win32 browser client was connected for this repeat check. The earlier Windows acceptance remains separate.
+
+### Comparing ACT on the same starting positions
+
+Choose a reference policy A and another policy B. The viewer reads each policy's official inside/outside labels from the trial index. The **Pose coverage** filter offers either policy's two subsets, their intersection, both set differences and the starts outside both. A cell selection further restricts the starting conditions. Wins and 95% Wilson intervals for both policies use that same set of starts, including all losses. Selecting outcomes only affects the playback list and grid counts. The scores at the top always refer to the full split.
+
+Linux Chrome checked all seven common groups against the five development pair archives through E4 (35 matched groups). Both policies' counts, percentages and interval endpoints matched. The E1 and E3 recording is shown in `outputs/coord/groups-e1-e4.jpg`. Run `node tests/cup_view_trials.mjs` with FFmpeg and Chrome on PATH to exercise playback, coverage filters, empty subsets, split changes and narrow screens on local test videos.

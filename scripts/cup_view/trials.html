@@ -83,6 +83,10 @@
              grid-template-columns: minmax(12rem, 1fr) repeat(2, minmax(0, 1fr)); }
   .initial h2 { margin-bottom: .4rem; }
   #light { margin: .5rem 0; }
+  .pose { margin: .35rem 0; font-weight: 600; }
+  #pose { font-weight: normal; font-size: .875rem; min-height: 2rem; padding-block: .2rem; }
+  #poseStats { font-size: .875rem; line-height: 1.5; }
+  #poseStats span { display: block; }
   .cup { --accent: var(--blue); text-align: center; }
   .pink { --accent: var(--pink); }
   .cup strong { color: var(--accent); }
@@ -223,7 +227,7 @@
     </div>
     <div id="noMatches" class="empty" hidden>
       <h2>No matching episodes</h2>
-      <p>Change the outcome filter or clear a selected cup cell to see more trials.</p>
+      <p>Change the pose or outcome filters, or use Reset filters to see all trials.</p>
     </div>
     <section id="screen" aria-label="Episode playback">
       <div id="movies"></div>
@@ -244,7 +248,11 @@
         <h2>Initial conditions</h2>
         <p id="light"></p>
         <p class="sub">Select a 5 cm cell for either cup or both. Select again to clear.
-          Grid counts reflect the outcome and the other cup’s filter. A white outline marks this episode.</p>
+          White outlines mark the current episode.</p>
+        <label class="group pose" for="pose">Pose coverage <select id="pose"></select></label>
+        <p id="poseStats" role="status"></p>
+        <p class="sub">Wins and 95% Wilson intervals use all starts matching these poses.
+          The outcome filter only narrows the grid counts and videos.</p>
         <p class="sub" id="playbackNote" role="status"></p>
       </section>
       <div class="cup" id="blue"></div>
@@ -358,6 +366,32 @@
     return group.length ? group.filter(o => o.win).length + '/' + group.length : 'N/A';
   }
 
+  function acceptsPose(trial) {
+    const [a, b] = policies.map(key => trial.outcomes[key].inside);
+    return {all: true, insideA: a, outsideA: !a, insideB: b, outsideB: !b,
+      both: a && b, aOnly: a && !b, bOnly: b && !a, neither: !a && !b}[$('pose').value];
+  }
+
+  // Same uncorrected Wilson score interval as scripts/cup_eval/report.py.
+  function poseRate(wins, n) {
+    if (!n) return 'N/A';
+    const z = 1.959963984540054, p = wins / n;
+    const centre = wins + z ** 2 / 2, margin = z * Math.sqrt(wins * (1 - p) + z ** 2 / 4);
+    const low = wins ? (centre - margin) / (n + z ** 2) : 0;
+    const high = wins < n ? (centre + margin) / (n + z ** 2) : 1;
+    const pct = x => (100 * x).toFixed(1);
+    return wins + '/' + n + ' · ' + pct(p) + '% [' + pct(low) + '–' + pct(high) + '%]';
+  }
+
+  function updatePoseStats(starts) {
+    $('poseStats').replaceChildren(...policies.map((key, i) => {
+      const row = document.createElement('span');
+      const wins = starts.filter(t => t.outcomes[key].win).length;
+      row.textContent = (i ? 'B' : 'A') + ' · ' + poseRate(wins, starts.length);
+      return row;
+    }));
+  }
+
   function changePolicies() {
     for (const [i, key] of policies.entries()) {
       const id = i ? 'B' : 'A', model = data.models[key];
@@ -383,17 +417,21 @@
 
   function filterTrials() {
     const outcome = $('filter').value;
-    const candidates = data.trials.filter(t => {
+    const accepts = (trial, cup) => selectedCell[cup] === null || selectedCell[cup] === cell(trial, cup);
+    const matchesCells = trial => cups.every(cup => accepts(trial, cup));
+    const starts = data.trials.filter(acceptsPose);
+    // A playback filter such as "B success" must never select the denominator for a rate.
+    updatePoseStats(starts.filter(matchesCells));
+    const candidates = starts.filter(t => {
       if (outcome === 'all') return true;
       if (outcome === 'changed') return ['Gain', 'Loss'].includes(result(t));
       if (outcome === 'Gain' || outcome === 'Loss') return result(t) === outcome;
       const key = policies[outcome.startsWith('a') ? 0 : 1];
       return t.outcomes[key].win === outcome.endsWith('win');
     });
-    const accepts = (trial, cup) => selectedCell[cup] === null || selectedCell[cup] === cell(trial, cup);
-    matches = candidates.filter(t => cups.every(cup => accepts(t, cup)));
+    matches = candidates.filter(matchesCells);
     $('count').textContent = matches.length + ' of ' + data.trials.length + ' shown';
-    $('reset').disabled = outcome === 'all' && cups.every(cup => selectedCell[cup] === null);
+    $('reset').disabled = outcome === 'all' && $('pose').value === 'all' && cups.every(cup => selectedCell[cup] === null);
     $('episode').replaceChildren(...matches.map(t => new Option('Episode ' + t.episode + ' · ' + result(t), t.episode)));
     $('episode').disabled = !matches.length;
     if (!matches.length) $('episode').append(new Option('No episodes'));
@@ -437,10 +475,10 @@
   $('prev').onclick = () => showEpisode(matches[matches.indexOf(current) - 1]);
   $('next').onclick = () => showEpisode(matches[matches.indexOf(current) + 1]);
   $('episode').onchange = () => showEpisode(matches[$('episode').selectedIndex]);
-  $('filter').onchange = filterTrials;
+  $('pose').onchange = $('filter').onchange = filterTrials;
   $('reset').onclick = () => {
     selectedCell.blue = selectedCell.pink = null;
-    $('filter').value = 'all';
+    $('pose').value = $('filter').value = 'all';
     filterTrials();
   };
 
@@ -612,7 +650,8 @@
           ![trial.blue, trial.pink, trial.light].every(pair)) throw Error();
       for (const key of keys) {
         const outcome = trial.outcomes[key];
-        if (typeof outcome?.win !== 'boolean' || !Number.isFinite(outcome.seconds)) throw Error();
+        if (typeof outcome?.win !== 'boolean' || typeof outcome.inside !== 'boolean' ||
+            !Number.isFinite(outcome.seconds)) throw Error();
       }
     }
     catalog.trials.sort((a, b) => a.episode - b.episode);
@@ -631,7 +670,7 @@
     }
     // Filters and episode IDs are local to one cohort. The two grids are reused.
     selectedCell.blue = selectedCell.pink = null;
-    for (const id of ['a', 'b', 'filter']) $(id).replaceChildren();
+    for (const id of ['a', 'b', 'filter', 'pose']) $(id).replaceChildren();
     const keys = Object.keys(data.models).sort();
     const first = keys[0], second = keys.includes(data.selected) && data.selected !== first ? data.selected : keys.at(-1);
     const single = keys.length === 1;
@@ -656,6 +695,10 @@
        awin: 'A success', afail: 'A failure'};
     for (const [value, label] of Object.entries({all: 'All outcomes', ...filters}))
       $('filter').append(new Option(label, value));
+    const poses = {all: 'All starts', insideA: 'Inside A', outsideA: 'Outside A'};
+    if (!single) Object.assign(poses, {insideB: 'Inside B', outsideB: 'Outside B',
+      both: 'Inside both', aOnly: 'Inside A only', bOnly: 'Inside B only', neither: 'Outside both'});
+    for (const [value, label] of Object.entries(poses)) $('pose').append(new Option(label, value));
     changePolicies();
   }
 

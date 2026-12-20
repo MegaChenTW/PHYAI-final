@@ -121,6 +121,7 @@ try {
   assert.match(await evaluate("$('coverageB').textContent"), /Full split.*Inside 0\/8.*Outside 8\/24/);
   assert.equal(await evaluate("$('gains').textContent"), '8 gains');
   assert.equal(await evaluate("$('losses').textContent"), '8 losses');
+  assert.match(await evaluate("$('poseStats').innerText"), /A · 8\/32 · 25.0%.*13.3–42.1%/);
   assert.equal(await evaluate("document.querySelector('#blue [aria-current=true]').value"), '15');
   assert.equal(await evaluate("document.querySelector('#pink [aria-current=true]').value"), '9');
   await evaluate("$('play').click()");
@@ -132,10 +133,13 @@ try {
   await until("[...document.querySelectorAll('video')].every(v => !v.paused && v.currentTime < 1)");
   await evaluate("document.querySelector('#blue [aria-current=true]').click()");
   assert.equal(await evaluate("$('count').textContent"), '1 of 32 shown');
+  const oneStart = await evaluate("$('poseStats').innerText");
+  assert.match(oneStart, /B · 1\/1 · 100.0%.*20.7–100.0%/);
   assert.match(await evaluate("$('coverageB').textContent"), /Inside 0\/8.*Outside 8\/24/);
   assert.equal(requested.length, 2);
   await evaluate("$('filter').value = 'Loss'; $('filter').dispatchEvent(new Event('change'))");
   assert.equal(await evaluate("document.querySelectorAll('video').length"), 0);
+  assert.equal(await evaluate("$('poseStats').innerText"), oneStart);
   await evaluate("$('reset').click(); $('next').click()");
   await until("!$('play').disabled && $('episode').value === '3'");
   await evaluate("$('b').value = 'e1'; $('b').dispatchEvent(new Event('change'))");
@@ -144,6 +148,15 @@ try {
   assert.match(await evaluate("$('coverageB').textContent"), /Inside 8\/16.*Outside 0\/16/);
   await evaluate("$('b').value = 'e2'; $('b').dispatchEvent(new Event('change'))");
   assert.match(await evaluate("$('coverageB').textContent"), /Inside 8\/32.*Outside N\/A/);
+  const pose = value => evaluate("$('pose').value = '" + value + "'; $('pose').dispatchEvent(new Event('change'))");
+  await pose('bOnly');
+  assert.equal(await evaluate("$('count').textContent"), '24 of 32 shown');
+  assert.match(await evaluate("$('poseStats').innerText"), /B · 8\/24 · 33.3%/);
+  await pose('neither');
+  assert.equal(await evaluate("$('count').textContent"), '0 of 32 shown');
+  assert.match(await evaluate("$('poseStats').innerText"), /A · N\/A/);
+  await evaluate("$('reset').click()");
+  assert(await evaluate("$('pose').value === 'all' && $('reset').disabled"));
   await call('Emulation.setDeviceMetricsOverride', {width: 360, height: 800, deviceScaleFactor: 1, mobile: true});
   assert(await evaluate('document.documentElement.scrollWidth <= 360'));
   await load({final});
@@ -159,6 +172,8 @@ try {
   await evaluate("document.querySelector('#blue [aria-current=true]').click()");
   await evaluate("$('filter').value = 'Gain'; $('filter').dispatchEvent(new Event('change'))");
   assert.equal(await evaluate("$('count').textContent"), '1 of 100 shown');
+  await pose('outsideA');
+  assert.match(await evaluate("$('poseStats').innerText"), /B · 1\/1/);
   await evaluate("window.oldVideos = [...document.querySelectorAll('video')]; $('play').click()");
   await until("oldVideos.every(v => !v.paused)");
   requested = [];
@@ -166,7 +181,7 @@ try {
   await until("location.hash === '#dev' && $('count').textContent === '32 of 32 shown' && !$('play').disabled");
   assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
   assert(await evaluate("oldVideos.every(v => v.paused && !v.hasAttribute('src') && !v.isConnected)"));
-  assert(await evaluate("$('reset').disabled && $('filter').value === 'all' && $('a').length === 4"));
+  assert(await evaluate("$('reset').disabled && $('filter').value === 'all' && $('pose').value === 'all' && $('a').length === 4"));
   assert.equal(await evaluate("$('splits').querySelector('[aria-current=page]').hash"), '#dev');
   assert.equal(await evaluate("document.querySelectorAll('.cells button').length"), 32);
   assert.match(await evaluate("$('coverageA').textContent"), /Inside 8\/16.*Outside 0\/16/);
@@ -179,6 +194,8 @@ try {
   await evaluate("document.querySelector('a[href=\"#dev\"]').click()");
   await until("$('second').hidden && $('filter').length === 3 && !$('play').disabled");
   assert.equal(await evaluate("document.querySelectorAll('video').length"), 1);
+  assert.equal(await evaluate("$('pose').length"), 3);
+  assert(!/B ·/.test(await evaluate("$('poseStats').innerText")));
   await evaluate("document.querySelector('a[href=\"#final\"]').click()");
   await until("!$('second').hidden && $('filter').length === 8 && !$('play').disabled");
   assert.equal(await evaluate("document.querySelectorAll('video').length"), 2);
