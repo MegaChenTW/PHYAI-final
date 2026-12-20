@@ -235,6 +235,47 @@ def model(key, label):
     )
 
 
+def hit_positions(run, clips):
+    """Summarize the pre-reset hand on official hits. A gap cannot certify release."""
+    audit = run / "audit.jsonl"
+    remember(audit)
+    hit_ids = {int(r["episode"]) for r in clips if r["official_status"] == "succeeded"}
+    hits = {}
+    with audit.open() as f:
+        for line in f:
+            if not line.startswith('{"type":"result"'):
+                continue
+            row = json.loads(line)
+            if row["status"] != "succeeded":
+                continue
+            index = row["episode"]
+            require(
+                index not in hits
+                and row["strict_success"]
+                and row["reason"] == "terminated"
+                and row["step"] == row["first_strict_step"],
+                "Inconsistent first-hit measurement",
+            )
+            fingers = row.get("finger_pos")
+            gap = sum(fingers) * 1000 if fingers and len(fingers) == 2 else None
+            hits[index] = {
+                "seconds": row["sim_time_s"],
+                "gap_mm": gap,
+                "offset_mm": [v * 1000 for v in row["delta_xyz"]],
+            }
+    require(set(hits) == hit_ids, "Terminal hand sample missing from a success")
+    return {
+        "episodes": hits,
+        "at_most_60_mm": sum(
+            v["gap_mm"] is not None and v["gap_mm"] <= 60 for v in hits.values()
+        ),
+        "at_least_75_mm": sum(
+            v["gap_mm"] is not None and v["gap_mm"] >= 75 for v in hits.values()
+        ),
+        "missing": sum(v["gap_mm"] is None for v in hits.values()),
+    }
+
+
 def outcome(root, analysis, light, trace, run, expected, seed):
     archive(analysis, "compare")
     s = read(analysis / "summary.json")
@@ -296,6 +337,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
         light_in=rate(k, n),
         light_out=rate(c["successes"] - k, expected - n),
         stages=t["failure_stages"],
+        hand_at_hit=hit_positions(run, clips),
         evidence_frames=t["evidence_frames"],
         with_clearance=sum(bool(r["first_clearance_step"]) for r in clips),
         with_8cm_rise=sum(float(r["peak_rise_m"] or 0) >= 0.08 for r in clips),

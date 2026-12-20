@@ -228,3 +228,35 @@ def test_review_reuses_files_without_overwriting_slots(tmp_path):
         mount(tmp_path, "dev-e1-0", tmp_path / "two")
     assert (tmp_path / "trial-dev-e1-0.mp4").samefile(original)
     assert original.read_bytes() == b"one"
+
+
+def test_hit_gaps_are_descriptive_and_do_not_change_the_score(tmp_path, monkeypatch):
+    from report import evidence
+
+    monkeypatch.setattr(evidence, "ROOT", tmp_path)
+    monkeypatch.setattr(evidence, "SOURCES", {})
+    audit = tmp_path / "audit.jsonl"
+    hits = [
+        {
+            "type": "result",
+            "episode": i,
+            "status": "succeeded",
+            "strict_success": True,
+            "reason": "terminated",
+            "first_strict_step": 480,
+            "step": 480,
+            "sim_time_s": 8.0,
+            "finger_pos": fingers,
+            "delta_xyz": [0, 0.01, 0.09],
+        }
+        for i, fingers in enumerate(
+            ([0.025, 0.025], [0.039, 0.040], [0.034, 0.036], None)
+        )
+    ]
+    audit.write_text("".join(json.dumps(h, separators=(",", ":")) + "\n" for h in hits))
+    clips = [{"episode": h["episode"], "official_status": "succeeded"} for h in hits]
+    report = evidence.hit_positions(tmp_path, clips)
+    assert report["at_most_60_mm"] == report["at_least_75_mm"] == report["missing"] == 1
+    assert len(report["episodes"]) == 4
+    with pytest.raises(ValueError, match="Terminal hand sample"):
+        evidence.hit_positions(tmp_path, clips[1:])

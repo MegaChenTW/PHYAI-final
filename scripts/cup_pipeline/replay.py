@@ -98,6 +98,46 @@ def write_clips(slots, folder):
     return summary
 
 
+def development_clip(output):
+    """Show the first completed E1 development hit without changing any official log."""
+    folder = output / "runs/e1_dev"
+    with (folder / "audit.jsonl").open() as f:
+        header = json.loads(next(f))
+        result = next(
+            r
+            for r in map(json.loads, f)
+            if r["type"] == "result" and r["status"] == "succeeded"
+        )
+    weights = json.loads((output / "train/e1/reload.json").read_text())["model_sha256"]
+    if (
+        header["seed"] != 4107
+        or header["experiment_id"] != "e1_dev"
+        or result["run_id"] != header["run_id"]
+        or result["reason"] != "terminated"
+        or not result["strict_success"]
+        or result["first_strict_step"] != result["step"]
+        or (folder / "checkpoint.sha256").read_text().splitlines()[1].split()[0]
+        != weights
+        or (folder / "command.sh").read_text().split()[-1] != "100"
+    ):
+        raise ValueError("Inconsistent E1 development hit")
+    clip = folder / "clips" / header["run_id"] / result["video"]
+    if not clip.resolve().is_relative_to((folder / "clips").resolve()):
+        raise ValueError("Invalid clip path")
+    row = {
+        "experiment_id": "e1_dev",
+        "episode": result["episode"],
+        "seed": header["seed"],
+        "official_status": f"geometry met at {result['sim_time_s']:.2f} s",
+        "model": "e1",
+        "horizon": 100,
+        "failure_stage": "",
+        "weights": weights,
+        "path": clip,
+    }
+    return write_clips({"development": row}, output / "live")
+
+
 def publish_local(output, facts):
     key = facts["selected"]
     if key != "e1" and not facts["pairs"]["final"]["e1-vs-" + key]["matched"]:
@@ -111,6 +151,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--facts", type=Path, default=Path("report/facts.json"))
     parser.add_argument("--outputs", type=Path, default=Path("outputs"))
+    parser.add_argument("--development", action="store_true")
     args = parser.parse_args()
-    manifest = publish_local(args.outputs, json.loads(args.facts.read_text()))
+    manifest = (
+        development_clip(args.outputs)
+        if args.development
+        else publish_local(args.outputs, json.loads(args.facts.read_text()))
+    )
     print(json.dumps(manifest, indent=2))

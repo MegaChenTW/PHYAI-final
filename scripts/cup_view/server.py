@@ -22,7 +22,7 @@ DEFAULT_PATH = Path(__file__).resolve().parents[2] / "outputs/live/current.jpg"
 MAX_BYTES = 8 * 1024 * 1024
 PAGE = Path(__file__).with_name("index.html").read_bytes()
 RECORDINGS = Path(__file__).with_name("recordings.html").read_bytes()
-SLOTS = ("scripted", "smoke", "baseline", "selected", "failure")
+SLOTS = ("scripted", "smoke", "development", "baseline", "selected", "failure")
 MAX_VIDEO = 24 * 1024 * 1024
 MAX_INDEX = 2 * 1024 * 1024
 TRIAL_URL = re.compile(r"/trials/(e[1-9])/(0|[1-9][0-9]?)\.mp4\?split=(dev|final)")

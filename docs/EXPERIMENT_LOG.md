@@ -122,3 +122,21 @@ The initial comparison was recorded at 91bbaec with the original two timing opti
 ### Windows paired viewer · 17:25
 
 D completed a follow-up worktree task with commit 5f3d0b7 (integrated in d3d3e71). The coordinator reran the Chrome H.264 fixture test on Linux with Node 20.20.2 and the project FFmpeg. The single-, two- and four-policy cases passed. See `outputs/coord/viewer-fixtures.log`. The read-only index, split and hash checks are in 08ef394. The loopback page is served at `/trials`. An empty index remains visible until a complete formal analysis is loaded.
+
+### E1 checkpoint verified · 17:31:25
+
+Revision fcae585, training wrapper duration 36 min 11 s including decoding, peak allocated CUDA memory 7,359,006,208 bytes on GPU 1. The 20,000-step save at `outputs/train/e1/lerobot/checkpoints/020000/pretrained_model` has SHA-256 `0f137d86e00d309acf050a572a4d0db41ec124624d365c3e67246236a41142d6` for model.safetensors. All 234 tensors were finite at each save. The final 50-update mean was 0.04786 and the final 500-update mean 0.04686. The earlier 500-update means ending at steps 5,000, 10,000 and 15,000 were 0.18571, 0.08205 and 0.05727. LeRobot normalization, reload and finite [1, 8] inference passed, then all seven dataset hashes matched. The metrics, chart and evidence are `outputs/train/e1/{metrics.csv,loss.pdf,run.json,reload.json}`. Training loss alone does not measure control success.
+
+### E1 development and E2 fit · started 17:31:29
+
+Both at c3c52ef. GPU 0 ran the eight-environment official evaluation in `cup-e1-dev`. GPU 1 ran `cup-fit-e2`. Formal study settings are in the [protocol](PROTOCOL.md) and the immutable command files.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e1 dev
+bash scripts/cup_pipeline/fit.sh e2
+python3 -m scripts.cup_pipeline.replay --development
+```
+
+The E2 dataset manifest SHA-256 is `4af0992d7cb9af0f25fbea2ff4d0ad3c22d450f4bb647797634fea7132f9cf9d`. All 100 episodes passed strict final checks and had two gripper transitions each. The original spec is unmet with four violations, five warnings, 13/16 blue cells and 15/16 pink. Lighting has seven violations. There are 57 distinct in-bounds joint cell pairs and only eight repeated pairs. Compared with reset, 33 examples changed at least one first-recorded cell. Keep the same spec. See `outputs/study/e2/{verify,lighting,quality.csv}`.
+
+The first E1 development hit at index 7 occurred on step 476, 7.93 s. Blue minus pink was (13.18, −10.02, 97.12) mm at the simulator's last pre-reset sample. The gap measured 50.3 mm. This counts under the first-hit rule. The evaluation stops before observing a stable post-release stack. Windows replayed the actual 1280 × 480 clip in a second tab. Evidence `outputs/coord/{e1-win-approach,win-e1-dev-hit,win-e1-dev-end}.jpg`, `outputs/coord/development.json` and `outputs/live/rec-development.mp4`.
