@@ -42,6 +42,7 @@ def verify_lights(seed, attempts, recorded, *, wide=False):
 def audit_acquisition(root, collections, read, table, remember):
     """Hash the four sources, check disjointness and reconstruct the two shared prefixes."""
     from scripts.cup_merge.dataset import read_dataset
+    from scripts.cup_pipeline.collection_evidence import attempt_poses
 
     datasets = root / "datasets/local"
     runs = root / "outputs/runs"
@@ -52,6 +53,7 @@ def audit_acquisition(root, collections, read, table, remember):
         "balanced": ("e5", 1105, 100),
     }
     sources, trajectories, lights = {}, set(), {}
+    distal = {}
     for name, collection in collections.items():
         dataset, seed, n = settings[name]
         run = runs / collection["id"]
@@ -76,6 +78,27 @@ def audit_acquisition(root, collections, read, table, remember):
             seed, attempts, raw.values["lighting.rect_light"], wide=name == "balanced"
         )
         if name != "e1":
+            audit = run / "audit.jsonl"
+            remember(audit)
+            head, reset, _, results = attempt_poses(audit)
+            if head["seed"] != seed or len(reset) != len(attempts):
+                raise ValueError("Wrong collection trace")
+            ids = [
+                i
+                for i, r in reset.items()
+                if r["blue_xyz"][0] < 8.90 and r["blue_xyz"][1] >= 6.53
+            ]
+            for label, group in [
+                (name, ids),
+                (name + "_first60", [i for i in ids if i < 60]),
+            ]:
+                distal[label] = {
+                    "attempts": len(group),
+                    "terminal": sum(results[i]["strict_success"] for i in group),
+                    "accepted": sum(
+                        attempts[i]["outcome"] == "accepted" for i in group
+                    ),
+                }
             replay = collection["sampling"]
             profile = "targeted" if name == "target" else name
             if (
@@ -108,4 +131,4 @@ def audit_acquisition(root, collections, read, table, remember):
             )
         ):
             raise ValueError(f"Source, ordering or annotation mismatch in {key}")
-    return {"distinct": len(trajectories), "lights": lights}
+    return {"distinct": len(trajectories), "lights": lights, "distal": distal}

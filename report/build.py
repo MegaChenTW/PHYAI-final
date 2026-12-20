@@ -369,8 +369,9 @@ def acquisition(doc, facts):
         "The sampler used a 7 mm margin inside each chosen cell to reduce boundary drift, then updated the counts from the accepted first recorded positions. This changes the within-cell distribution as well as the allocation. Differences from E2 could reflect either change."
     )
     doc.heading("Balanced extension · E5")
+    far = facts["acquisition_audit"]["distal"]["target_first60"]
     doc.paragraph(
-        "In 20 of the first 60 E3 attempts, blue started in the far two cells. None of those 20 qualified. We designed E5 from scratch to spread both cups across more pairs of cells, widen lighting and test a possible timing fix. We examine this combined change separately."
+        f"Among the first 60 E3 attempts, blue started in the two far cells (x < 8.90 m, y ≥ 6.53 m) {far['attempts']} times. Of those, {far['accepted']} qualified. We designed E5 to cover more pairs of cells and a wider range of lighting. We also tested whether to change the timing of the grasp."
     )
     doc.heading("Demonstration quality")
     rows = []

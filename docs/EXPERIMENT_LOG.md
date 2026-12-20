@@ -190,3 +190,12 @@ The far two blue cells received 32 targeted attempts with no terminal successes,
 ### Whole-grid timing result · 18:04:11
 
 The four scripted batches finished on GPU 0 in 4 min 11 s with all 32 starts matched. For seed 2213, terminal hits changed from 10/16 to 7/16. For seed 2214 they changed from 9/16 to 10/16. In aggregate the original timing gave 19/32 [42.3%, 74.5%], versus 17/32 [36.4%, 69.1%] after the 15-step delay. Four gained and six lost. The delayed script had more first hits (24 versus 21) but seven transient placements versus two. Peak lifts of 80 mm increased from 27 to 32, near-empty closure decreased from five to zero and the median pre-close horizontal offset decreased from 7.38 to 5.58 mm. The better lifts did not translate into more terminal placements. By the recorded decision rule, E5 uses delay 0 and the original phase durations. No probe enters a training or policy evaluation set. Evidence `outputs/coord/grid.log`, `outputs/coord/probe-{2213,2214}.csv`, `outputs/runs/probe_221{3,4}_{0,late}` and corresponding diagnostic folders.
+
+### Balanced collection preflight · 18:04:37–18:05:44
+
+Before the independent 100-episode collection, used revision 7cd5237, seed 1104 and four slots in a separate technical job. Two of four attempts were accepted. Neither episode is used in any formal dataset. The logged schedule was [160, 80, 20, 100, 120, 40, 80]. All four proposals replayed to within 0.00125 mm of the logged reset per axis. For the two saved episodes, all 1,190 light records exactly matched the wider ranges and seed. The report link and live ACT metrics rendered alongside the camera in a separate Linux Chrome check, `outputs/coord/balanced-check-live.jpg`. The two earlier Windows live validations remain separate.
+
+```bash
+bash scripts/cup_pipeline/sim.sh live balanced_check 1104 12 4 collect local/cup_balanced_check 2 balanced 0
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/balanced_check datasets/local/cup_balanced_check --balanced
+```
