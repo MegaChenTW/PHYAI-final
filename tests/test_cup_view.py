@@ -243,3 +243,60 @@ def test_explicit_recording_slots_are_separate_from_live(viewer):
     with get(address, "/recordings/scripted.mp4") as response:
         assert response.status == 404
     assert status(address)["state"] == "waiting"
+
+
+def test_dashboard_counts_complete_rows_and_resets_for_new_runs(
+    server, tmp_path, monkeypatch
+):
+    from cup_view import telemetry
+
+    monkeypatch.setattr(
+        telemetry, "cards", lambda: [{"id": 0, "utilization": 55, "gib": 7.4}]
+    )
+    tracker = server.Dashboard(tmp_path)
+    assert tracker.sample("ACT | ../other") == {}
+    run = tmp_path / "runs" / "demo"
+    run.mkdir(parents=True)
+    tr = tmp_path / "train" / "e1"
+    tr.mkdir(parents=True)
+    (tr / "run.json").write_text(
+        '{"options":{"steps":20000},"status":"running","private":"excluded"}'
+    )
+    (tr / "metrics.csv").write_text(
+        "steps,loss,epochs\n50,1.3,0.1\n100,0.6,0.2\n150,0."
+    )
+    file = run / "audit.jsonl"
+    file.write_bytes(
+        b'{"type":"result","status":"succeeded"}\n{"type":"result","status":"failed"'
+    )
+    snapshot = tracker.sample("State machine | demo")
+    assert "private" not in json.dumps(snapshot)
+    assert snapshot["training"]["step"] == 100
+    assert snapshot["training"]["loss"] == 0.6
+    assert snapshot["simulation"] == {
+        "id": "demo",
+        "successes": 1,
+        "completed": 1,
+        "unused": 0,
+    }
+    with file.open("ab") as f:
+        f.write(b',"reason":"quota_complete"}\n')
+    assert tracker.attempts("demo") == {
+        "id": "demo",
+        "successes": 1,
+        "completed": 2,
+        "unused": 1,
+    }
+    assert tracker.attempts("demo")["completed"] == 2
+    file.write_bytes(b'{"type":"result","status":"failed"}\n')
+    assert tracker.attempts("demo")["successes"] == 0
+    assert tracker.sample("ACT | e1_dev")["simulation"] is None
+
+
+def test_custom_camera_path_disables_dashboard(viewer):
+    address, _ = viewer
+    with get(address, "/metrics.json") as response:
+        assert response.status == 200
+        assert json.load(response) == {}
+    with get(address, "/metrics.json", Host="other.example") as response:
+        assert response.status == 403

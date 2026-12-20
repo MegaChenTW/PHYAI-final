@@ -9,6 +9,11 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+if __package__:
+    from .telemetry import Dashboard
+else:
+    from telemetry import Dashboard
+
 HOST = "127.0.0.1"
 PORT = 8765
 DEFAULT_PATH = Path(__file__).resolve().parents[2] / "outputs/live/current.jpg"
@@ -39,6 +44,7 @@ class Frame:
 class ViewerServer(ThreadingHTTPServer):
     def __init__(self, path: Path, *, port=PORT, fps=15, stale_after=5):
         self.path = path
+        self.dashboard = Dashboard(path.parent.parent) if path == DEFAULT_PATH else None
         self.interval = 1 / fps
         self.stale_after = stale_after
         super().__init__((HOST, port), ViewerHandler)
@@ -162,6 +168,13 @@ class ViewerHandler(BaseHTTPRequestHandler):
             return
         if route == "/recordings":
             self.reply(200, "text/html; charset=utf-8", RECORDINGS)
+            return
+        if route == "/metrics.json":
+            tracker = self.server.dashboard
+            data = tracker.sample(self.server.controller()) if tracker else {}
+            self.reply(
+                200, "application/json", json.dumps(data, allow_nan=False).encode()
+            )
             return
         if route == "/recordings.json":
             slots = {

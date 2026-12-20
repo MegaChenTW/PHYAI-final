@@ -15,7 +15,12 @@
   #status.live { color: #76e1ae; }
   section { display: grid; place-items: center; background: #080b10; margin: 1rem 0;
             min-height: 40vh; border-radius: .5rem; overflow: hidden; }
-  img { width: 100%; max-height: calc(100vh - 9rem); object-fit: contain; }
+  img { width: 100%; max-height: max(10rem, calc(100vh - 14rem)); object-fit: contain; }
+  #metrics { display: grid; gap: .85rem; margin: 1rem 0; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+  #metrics:empty { display: none; }
+  #metrics div { border-top: 1px solid #334054; padding-top: .6rem; }
+  #metrics small { display: block; color: #9baec5; font-size: .8rem; margin-bottom: .3rem; }
+  #metrics strong { font-weight: 550; font-size: .97rem; font-variant-numeric: tabular-nums; }
   p, footer { color: #bdcbdc; text-align: center; }
   p { padding: 1rem; }
   footer { font-size: .875rem; }
@@ -31,6 +36,7 @@
     <img hidden alt="Cup stacking camera feed">
     <p id="message">Waiting for the camera. Enable JavaScript for live updates.</p>
   </section>
+  <aside id="metrics" aria-label="Latest experiment readings"></aside>
   <footer>Read-only camera &middot; <span id="age">Checking for frames</span>
     &nbsp; &nbsp; <a href="/recordings">Watch saved trials</a></footer>
 </main>
@@ -142,6 +148,54 @@
       setTimeout(check, 1000);
     }
   }
+  const metrics = document.querySelector('#metrics');
+  let runLabel = '';
+  function reading(title, value) {
+    const cell = document.createElement('div');
+    const name = document.createElement('small');
+    const text = document.createElement('strong');
+    name.textContent = title;
+    text.textContent = value;
+    cell.append(name, text);
+    metrics.append(cell);
+  }
+  async function refreshMetrics() {
+    try {
+      const r = await fetch('/metrics.json', {cache: 'no-store', signal: AbortSignal.timeout(4500)});
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      metrics.replaceChildren();
+      const [kind, id] = label.textContent.split(' | ');
+      if (!id || data.run !== id) return;
+      runLabel = label.textContent;
+      const sim = data.simulation;
+      if (sim) {
+        const title = kind === 'ACT' ? 'ACT rollout · successes / completed' : 'Script · accepted / attempts';
+        const extra = sim.unused ? ' · ' + sim.unused + ' unused' : '';
+        reading(title, sim.successes + ' / ' + sim.completed + extra);
+      }
+      const train = data.training;
+      if (train) {
+        const phase = train.status === 'running' && train.age_s > 90 ? 'waiting for metrics' : train.status;
+        const loss = train.loss == null ? '' : ' · Loss ' + train.loss.toFixed(4);
+        reading('ACT training · ' + train.id.toUpperCase() + ' · ' + phase,
+                train.step.toLocaleString() + ' / ' + train.steps.toLocaleString() + loss);
+      }
+      for (const gpu of data.gpus || []) {
+        reading('GPU ' + gpu.id + (gpu.id === 0 ? ' · Simulation' : ' · Training'),
+                gpu.utilization + '% · ' + gpu.gib + ' GiB used');
+      }
+      if (data.free_gib != null) reading('Shared storage', data.free_gib + ' GiB free');
+    } catch {
+      metrics.replaceChildren();
+    } finally {
+      setTimeout(refreshMetrics, 10000);
+    }
+  }
+  new MutationObserver(() => {
+    if (runLabel !== label.textContent) metrics.replaceChildren();
+  }).observe(label, {childList: true});
   check();
+  setTimeout(refreshMetrics, 400);
 </script>
 </html>
