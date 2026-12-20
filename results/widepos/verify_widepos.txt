@@ -1,0 +1,49 @@
+Store   : stores/cupstack-widepos
+Spec    : object_pose  (/home/glows/PHYAI-final/my_specs/object_pose.ttl)
+Episodes: 150
+
+[blue_cup] x=8.800..9.000  y=6.380..6.580  covered 16/16 cells (>= 2 each)
+
+[pink_cup] x=9.000..9.200  y=6.380..6.580  covered 16/16 cells (>= 2 each)
+
+WARNING   Episode 113: initial position of 'blue_cup' at (9.001024, 6.504086) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 114: initial position of 'pink_cup' at (9.188258, 6.580657) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 122: initial position of 'pink_cup' at (9.201652, 6.554043) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 141: initial position of 'blue_cup' at (9.001119, 6.528873) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 147: initial position of 'blue_cup' at (9.003689, 6.407255) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 1: initial position of 'pink_cup' at (9.187957, 6.581943) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 31: initial position of 'pink_cup' at (9.201992, 6.492114) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 32: initial position of 'pink_cup' at (9.141982, 6.580465) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 33: initial position of 'blue_cup' at (8.957096, 6.580143) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+WARNING   Episode 6: initial position of 'blue_cup' at (8.825356, 6.581993) is outside the required area; it does not count toward coverage  [cupstack-widepos]
+          ... and 5 more WARNING lines (all of them are in findings/*.ttl in the store)
+
+RESULT: coverage spec met
+
+================================================================================
+
+Store   : stores/cupstack-widepos
+Spec    : image_augmentation  (/home/glows/PHYAI-final/my_specs/image_augmentation.ttl)
+Episodes: 150
+
+[rect_light] intensity=2500..8000  temperature=3000..6500 K  covered 4/16 cells (>= 2 each)
+
+VIOLATION 'rect_light' cell (i=0, j=0) intensity=[2500, 3875] temperature=[3000, 3875] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/0]
+VIOLATION 'rect_light' cell (i=1, j=0) intensity=[3875, 5250] temperature=[3000, 3875] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/1]
+VIOLATION 'rect_light' cell (i=2, j=0) intensity=[5250, 6625] temperature=[3000, 3875] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/2]
+VIOLATION 'rect_light' cell (i=3, j=0) intensity=[6625, 8000] temperature=[3000, 3875] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/3]
+VIOLATION 'rect_light' cell (i=0, j=1) intensity=[2500, 3875] temperature=[3875, 4750] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/4]
+VIOLATION 'rect_light' cell (i=1, j=1) intensity=[3875, 5250] temperature=[3875, 4750] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/5]
+VIOLATION 'rect_light' cell (i=2, j=1) intensity=[5250, 6625] temperature=[3875, 4750] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/6]
+VIOLATION 'rect_light' cell (i=3, j=1) intensity=[6625, 8000] temperature=[3875, 4750] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/7]
+VIOLATION 'rect_light' cell (i=0, j=2) intensity=[2500, 3875] temperature=[4750, 5625] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/8]
+VIOLATION 'rect_light' cell (i=3, j=2) intensity=[6625, 8000] temperature=[4750, 5625] K has 0 episode(s); needs at least 2  [spec/image_augmentation/rect_light_requirement/cell/11]
+          ... and 2 more VIOLATION lines (all of them are in findings/*.ttl in the store)
+
+RESULT: coverage spec NOT met
+
+Findings written to stores/cupstack-widepos/findings/
+Figures written to stores/cupstack-widepos/figures/ (3):
+  stores/cupstack-widepos/figures/object_pose__blue_cup.png
+  stores/cupstack-widepos/figures/object_pose__pink_cup.png
+  stores/cupstack-widepos/figures/image_augmentation__rect_light.png
