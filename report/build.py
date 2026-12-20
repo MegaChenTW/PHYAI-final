@@ -713,6 +713,57 @@ def demonstration_timing(doc, facts):
     doc.paragraph(facts["timing_notes"])
 
 
+def first_closing(doc, facts):
+    section(doc, 4, "Where did the gripper first close?", first=False)
+    doc.lead(
+        "The blue cup can stay on the table for several reasons. We measured where the hand closed, including trials whose failure stage was unclear."
+    )
+    doc.figure(FIGURES / "closing.pdf", height=215)
+    doc.caption(
+        "Figure 10. At each horizontal offset, the curves show the fraction of all held-out trials in which the first closing motion was at most that far from the blue cup. Both panels show the same trials. The left panel enlarges the first 25 mm. Dotted lines mark 10 and 25 mm."
+    )
+    doc.paragraph(
+        "After the first 0.5 s, we looked for six consecutive finger gaps of at least 75 mm, then the first gap at or below 60 mm. At that instant we measured the horizontal distance from the simulator’s end-effector frame to the blue cup root. A missing reading stays unobserved. The median uses observed trials."
+    )
+    doc.heading("How often did the blue cup clear the target?")
+    rows = []
+    for key, trial in final_runs(facts).items():
+        r = trial["final"]["first_closing"]
+        groups = r["groups"]
+        rows.append(
+            [
+                key.upper(),
+                r["observed"],
+                "N/A" if r["median_mm"] is None else f"{r['median_mm']:.1f}",
+                *[
+                    ratio(groups[g]["clearance"])
+                    for g in ("0–10 mm", ">10–25 mm", ">25 mm", "unobserved")
+                ],
+            ]
+        )
+    doc.table(
+        [
+            "Policy",
+            "Seen",
+            "Median (mm)",
+            "≤10 mm",
+            ">10–25 mm",
+            ">25 mm",
+            "Unobserved",
+        ],
+        rows,
+        [11, 10, 17, 14, 17, 14, 17],
+        numeric=(1, 2, 3, 4, 5, 6),
+        row_height=19,
+        font_size=9.1,
+    )
+    doc.caption(
+        "Each fraction counts sustained clearance at any time over trials in that offset band. A later recovery is possible. We chose these bands after inspecting E1 development. They describe hand position and do not determine the official outcome."
+    )
+    doc.paragraph(facts["closing_notes"])
+    doc.callout("What the evaluator observes", facts["hit_notes"])
+
+
 def discussion(doc, facts):
     section(doc, 5, "What limited the policy?")
     doc.lead(facts["discussion_lead"])
@@ -776,6 +827,7 @@ def build(facts, credits, path):
         fixed_groups,
         case_study,
         demonstration_timing,
+        first_closing,
         discussion,
     ):
         part(doc, facts)

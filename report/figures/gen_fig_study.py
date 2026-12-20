@@ -211,6 +211,67 @@ def rates(evaluations, prefix):
     save(fig, prefix)
 
 
+def first_closing(evaluations, prefix):
+    """The same cumulative fractions on a magnified interval and the full range."""
+    fig, axes = plt.subplots(1, 2, figsize=(7, 3.04), sharey=True)
+    fig.subplots_adjust(left=0.115, right=0.97, bottom=0.185, top=0.765, wspace=0.14)
+    maximum = 50.0
+    samples = {}
+    for label, trial in evaluations.items():
+        readings = trial["first_closing"]
+        seen = sorted(
+            e["distance_mm"]
+            for e in readings["episodes"]
+            if e["distance_mm"] is not None
+        )
+        if (
+            not readings["episodes"]
+            or len(seen) != readings["observed"]
+            or any(not np.isfinite(x) or x < 0 for x in seen)
+        ):
+            raise ValueError("Inconsistent closing distance sample")
+        samples[label] = (seen, len(readings["episodes"]))
+        if seen:
+            maximum = max(maximum, seen[-1])
+    limit = float(25 * np.ceil(maximum / 25))
+    for j, (label, (seen, count)) in enumerate(samples.items()):
+        x = np.r_[0, seen, limit]
+        y = np.r_[0, np.arange(1, len(seen) + 1), len(seen)] / count
+        for ax in axes:
+            ax.step(
+                x,
+                y,
+                where="post",
+                color=PALETTE[j],
+                lw=1.35,
+                label=label,
+                marker=("o", "s", "^", "D", "v", "X")[j],
+                markersize=3.2,
+                markevery=(j + 1, 14),
+                alpha=0.95,
+            )
+    axes[0].set(xlim=(0, 25), ylabel="Share of all trials")
+    axes[1].set(xlim=(0, limit))
+    axes[0].set_title("Offsets up to 25 mm")
+    axes[1].set_title("Full range")
+    for ax, line in zip(axes, [10, 25], strict=True):
+        ax.set_ylim(-0.02, 1.025)
+        ax.set_yticks(np.arange(5) / 4)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:.0%}"))
+        ax.grid(axis="y")
+        ax.axvline(line, ls=":", color=GRAY, lw=1, zorder=0)
+        ax.set_xlabel("Horizontal offset (mm)")
+    fig.legend(
+        *axes[0].get_legend_handles_labels(),
+        ncol=len(evaluations),
+        loc="upper center",
+        bbox_to_anchor=(0.53, 1.0),
+        columnspacing=1.1,
+        handlelength=1.8,
+    )
+    save(fig, prefix)
+
+
 def build(data, folder):
     models = data["models"]
     primary = ["e1", "e2", "e3"]
@@ -226,6 +287,10 @@ def build(data, folder):
     rates(
         {t["short"]: t["final"] for t in data["trials"].values() if "final" in t},
         folder / "heldout",
+    )
+    first_closing(
+        {t["short"]: t["final"] for t in data["trials"].values() if "final" in t},
+        folder / "closing",
     )
 
 
