@@ -33,3 +33,5 @@ Use `run_id` and `episode` to join the audit with metadata. The header identifie
 **Interpret the two verdicts separately.** `strict_success` evaluates [the official geometric predicate](../eval/cup_stacking_eval.py) on that sample, using the original tensor precision. Both absolute horizontal offsets must be at most 0.02 m and the blue root must be 0.08–0.10 m above the pink root, inclusive. A temporary match during generation can disappear before the final sample. The result's `status` preserves the actual controller outcome. The [state machine](../packages/simulator/src/simulator/datagen/state_machine/cup_stacking.py) accepts absolute offsets below 0.05 m in each horizontal axis and ignores height. Its recorded successes can therefore fail the strict check. Only the official rollout log reports graded outcomes.
 
 Run `python -m pytest -q tests/test_cup_capture.py` to check the observer with CPU tensors and synthetic frames without launching Isaac Sim.
+
+For per-episode failure stages, full trajectory CSVs, comparison with the official rollout log and annotated frames, see [Diagnose Cup Stacking attempts offline](cup_trace.md).
