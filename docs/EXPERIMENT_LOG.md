@@ -251,3 +251,11 @@ python3 -m scripts.cup_pipeline.watch act --policy e2 --check
 ```
 
 These two commands resolved the official simulator, camera settings, policy horizon and verified weights. No extra simulator instance was started. The preview entry point still needs a direct launch after the scheduled jobs.
+
+### Development and final video catalogs · 18:43
+
+Worker D completed `task_c77e454e546a` at e0c2162, integrated as 0f75164. The coordinator reran 50 focused CPU tests, the Chrome fixture, a private ephemeral loopback test with the original E1 and E2 metadata, and the live loopback viewer at 127.0.0.1:8765. All 64 development MP4 responses had the recorded SHA-256 and decoded an initial 1280 × 480 frame. The browser verified synchronized playback of episode 1 and displayed 2/3 vs 4/26 inside and 1/29 vs 2/6 outside. The final catalog was absent as expected before testing. See `outputs/coord/d-splits-accept.log` and `outputs/coord/d-splits-genuine-dev.jpg`. These checks used Linux Chrome. The earlier Win32 tests of the camera and E1 recordings stand separately.
+
+### E3 checkpoint verified · 18:44:38
+
+The E3 training wrapper started at 18:09:07 and finished at 18:44:37, 35 min 30 s including cache and reload. The full validation and training session ran from 18:08:43 to 18:44:38. Revision 4516f78, 100 episodes and 59,500 frames, 320,000 training windows and 5.378 equivalent passes. All 100 gripper command sequences contained a close and reopen. Peak allocated device memory was 7,358,375,936 bytes. The last 50 updates averaged 0.050877 loss and the last 500 averaged 0.051167. All 234 tensors were finite, the reloaded policy passed normalization and predicted a finite 1 × 8 action. The post-fit source checksums matched. The weights at `outputs/train/e3/lerobot/checkpoints/020000/pretrained_model` have SHA-256 `ec3cb47f2e6c195c12b5f7e419ba8abf20c6ae6dcc9e113fdb244279c47d1b52`. The final loss provides no policy score. The next step uses the fixed development seed and the same weights at both horizons.
