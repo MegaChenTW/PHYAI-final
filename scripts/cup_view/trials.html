@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cup stacking · ACT trials</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  :root {
+    color-scheme: dark;
+    --muted: #adbed2; --line: #334054; --panel: #171e28;
+    --blue: #8aceff; --pink: #ffadd3; --win: #76e1ae; --loss: #ffad93;
+  }
+  body { margin: 0; background: #10151c; color: #f0f4fa; font: 15px/1.45 system-ui, sans-serif;
+         font-variant-numeric: tabular-nums; }
+  main { width: min(100%, 1500px); margin: auto; padding: 1rem 1.25rem; }
+  header, nav, .row, .score, .transport, .details { display: flex; align-items: center; gap: .6rem; }
+  header, .row, .details { flex-wrap: wrap; justify-content: space-between; }
+  header { margin-bottom: 1rem; }
+  nav { gap: 1.2rem; }
+  h1, h2, p, figure { margin: 0; }
+  h1 { font-size: 1.3rem; }
+  h2 { font-size: 1rem; }
+  a { color: var(--blue); text-underline-offset: .2em; }
+  button, select {
+    min-height: 2.35rem; max-width: 100%; border: 1px solid #516070; color: #e1ecfa;
+    font: inherit; cursor: pointer; border-radius: .4rem; background: var(--panel); padding: .35rem .65rem;
+  }
+  button:hover:enabled, select:hover:enabled { border-color: var(--blue); background: #223144; }
+  :disabled { cursor: default; opacity: .48; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .sub, .details, .cameras, #split { font-size: .875rem; color: var(--muted); }
+  #split { color: #f5c66a; font-weight: 600; }
+  .empty { padding: clamp(2rem, 10vh, 6rem) 1rem; text-align: center; background: #080b10; border-radius: .5rem; }
+  .empty p { color: var(--muted); margin: .6rem auto 1rem; max-width: 32rem; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; }
+  .scores, #movies { display: grid; gap: .85rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scores { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; padding: .85rem 1rem; }
+  .score + .score, #change { border-left: 1px solid var(--line); padding-left: 1rem; }
+  .score select { min-width: 0; font-weight: 600; background: #10151c; flex: 1; }
+  .score strong, #change { white-space: nowrap; }
+  .score strong span { margin-left: .4rem; font-weight: 500; }
+  #change { display: grid; align-content: center; }
+  #change div { display: flex; flex-wrap: wrap; gap: .25rem .8rem; }
+  .tag { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; font-size: .86rem;
+         background: #2d3e53; color: #dceeff; border-radius: .3rem; font-weight: 700; }
+  .win { color: var(--win); }
+  .loss { color: var(--loss); }
+  .filters { margin: .9rem 0; }
+  .group { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+  .single .scores, .single #movies { grid-template-columns: minmax(0, 1fr); }
+  .single .score select { max-width: 28rem; opacity: 1; }
+  .single #screen { max-width: 66rem; margin: auto; }
+  figure { min-width: 0; overflow: hidden; }
+  figcaption, .details { padding: .55rem .75rem; }
+  figcaption strong { overflow-wrap: anywhere; }
+  .details { gap: .25rem .75rem; overflow-wrap: anywhere; }
+  .cameras { position: relative; display: grid; grid-template-columns: 1fr 1fr; text-align: center; background: #0b1017;
+             font-size: .78rem; padding: .25rem 0; }
+  .cameras span + span { border-left: 1px solid var(--line); }
+  .held { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+          background: #0b1017; color: #f5c66a; font-size: .7rem; }
+  .film { display: grid; place-items: center; aspect-ratio: 8 / 3; background: #080b10; }
+  .film > * { grid-area: 1 / 1; }
+  video { width: 100%; display: block; aspect-ratio: 8 / 3; }
+  .film p { text-align: center; max-width: 90%; color: var(--muted); }
+  .transport { margin: .8rem 0; }
+  #play { min-width: 5rem; background: #dceeff; border-color: #dceeff; color: #102339; font-weight: 650; }
+  #play:hover:enabled { background: var(--blue); }
+  #seek { min-width: 2rem; flex: 1; accent-color: var(--blue); cursor: pointer; height: 1.6rem; }
+  #clock { white-space: nowrap; min-width: 7.5rem; text-align: center; }
+  #playbackNote { margin-top: .5rem; }
+  .initial { margin-top: .75rem; display: grid; gap: 1.4rem; padding: .85rem 1rem;
+             grid-template-columns: minmax(12rem, 1fr) repeat(2, minmax(0, 1fr)); }
+  .initial h2 { margin-bottom: .4rem; }
+  #light { margin: .5rem 0; }
+  .cup { --accent: var(--blue); text-align: center; }
+  .pink { --accent: var(--pink); }
+  .cup strong { color: var(--accent); }
+  .cup p { font-size: .85rem; white-space: nowrap; }
+  .map { display: grid; grid-template-columns: auto 1fr; gap: .25rem .5rem; width: min(100%, 15rem);
+         margin: .5rem auto 0; font-size: .76rem; color: var(--muted); }
+  .axis { display: flex; justify-content: space-between; }
+  .y { flex-direction: column; }
+  .x { grid-column: 2; }
+  .cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: .25rem; }
+  .cells button {
+    min-height: 1.85rem; background: color-mix(in srgb, var(--accent) var(--density), #10151c);
+    color: #f0f4fa; border: 1px solid transparent; padding: 0; font-size: .85rem; border-radius: .25rem;
+  }
+  .cells button:enabled:hover { border-color: var(--accent); }
+  .cells button[aria-pressed=true] { background: var(--accent); color: #10151c; font-weight: 700; }
+  .cells button[aria-current=true] { box-shadow: inset 0 0 0 2px #fff; }
+  .cells button[aria-current=true][aria-pressed=true] { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #10151c; }
+  @media (max-width: 1100px) {
+    .scores { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    #change { grid-column: 1 / -1; display: flex; gap: 1rem; flex-wrap: wrap;
+              align-items: center; border: 0; padding: 0; }
+  }
+  @media (min-width: 851px) and (max-height: 830px) {
+    main { padding: .3rem 1rem; }
+    header { margin-bottom: .5rem; }
+    .scores, figcaption, .details { padding: .35rem .75rem; }
+    .filters, .transport { margin: .5rem 0; }
+    .initial { margin-top: .5rem; padding: .5rem .75rem; gap: .85rem; }
+    .cells button { min-height: 1.55rem; }
+    .map { margin-top: .25rem; }
+    .initial section { align-self: center; }
+    .cup p { display: inline; margin-left: .4rem; }
+    #light, #playbackNote { margin: .25rem 0; }
+  }
+  @media (max-width: 850px) {
+    main { padding: .8rem; }
+    .scores { grid-template-columns: minmax(0,1fr); }
+    .scores { padding: .75rem; gap: .6rem; }
+    .score + .score { padding: 0; border: 0; }
+    .initial { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .initial section { grid-column: 1 / -1; }
+  }
+  @media (max-width: 740px) {
+    #movies { grid-template-columns: minmax(0,1fr); }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 14px; }
+    .group { width: 100%; }
+    .group select { flex: 1; min-width: 0; }
+    .score { gap: .4rem; }
+    .score strong { text-align: right; }
+    .score strong span { display: block; margin-left: 0; }
+    #change { gap: .25rem .75rem; }
+    .transport { display: grid; grid-template-columns: auto auto 1fr auto; gap: .4rem; }
+    #seek { grid-row: 1; grid-column: 1 / -1; margin: 0; width: 100%; }
+    #clock { min-width: 0; font-size: .8rem; }
+    button, select { padding: .35rem .45rem; }
+    #play { min-width: 3.8rem; }
+    .initial { gap: .75rem; padding: .75rem; }
+    .map { column-gap: .2rem; font-size: .68rem; }
+    .cells { gap: .15rem; }
+    .cells button { min-height: 2rem; }
+    .cup p { white-space: normal; font-size: .8rem; }
+  }
+  @media (max-width: 440px) {
+    #count { flex-basis: 100%; }
+    .filters .group:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+    #episode { width: 100%; }
+  }
+  @media (max-width: 370px) {
+    .initial { grid-template-columns: 1fr; }
+    .filters .group:first-child { grid-template-columns: 1fr 1fr; }
+    #episode { grid-column: 1 / -1; grid-row: 1; }
+    .score select { font-size: .8rem; }
+    .transport { grid-template-columns: auto auto 1fr; }
+    #clock { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+<main>
+  <header>
+    <div class="group"><h1>Cup stacking · ACT trials</h1><span id="split"></span></div>
+    <nav><a href="/">Live cameras</a><a href="/recordings">Saved trials</a></nav>
+  </header>
+  <section class="empty" id="state" role="status">
+    <h2>Looking for ACT trials…</h2>
+    <p></p>
+    <noscript>Enable JavaScript to compare recorded rollouts.</noscript>
+    <button id="reload" hidden>Reload trials</button>
+  </section>
+  <div id="viewer" hidden>
+    <section class="scores panel" aria-label="Policy wins over the full split">
+      <div class="score">
+        <label for="a" class="tag">A</label>
+        <select id="a" aria-label="Policy A"></select>
+        <strong id="winsA"></strong>
+      </div>
+      <div class="score" id="second">
+        <label for="b" class="tag">B</label>
+        <select id="b" aria-label="Policy B"></select>
+        <strong id="winsB"></strong>
+      </div>
+      <div id="change">
+        <span class="sub">B vs A · All matched episodes</span>
+        <div>
+          <strong class="win" id="gains" title="B succeeded and A failed"></strong>
+          <strong class="loss" id="losses" title="A succeeded and B failed"></strong>
+          <span id="same"></span>
+        </div>
+      </div>
+    </section>
+    <div class="filters row">
+      <div class="group">
+        <button id="prev" aria-label="Previous episode">← Prev</button>
+        <select id="episode" aria-label="Episode ID"></select>
+        <button id="next" aria-label="Next episode">Next →</button>
+      </div>
+      <div class="group">
+        <span class="sub" id="count" role="status"></span>
+        <select id="filter" aria-label="Outcome filter"></select>
+        <button id="reset">Reset filters</button>
+      </div>
+    </div>
+    <div id="noMatches" class="empty" hidden>
+      <h2>No matching episodes</h2>
+      <p>Change the outcome filter or clear a selected cup cell to see more trials.</p>
+    </div>
+    <section id="screen" aria-label="Episode playback">
+      <div id="movies"></div>
+      <div class="transport" role="group" aria-label="Synchronized playback in simulation time">
+        <button id="play">Play</button>
+        <button id="restart">Restart</button>
+        <input type="range" id="seek" aria-label="Simulation time in seconds"
+               title="Use the left and right arrows to step one frame" min="0" max="0" value="0" step="0.01">
+        <span id="clock"></span>
+        <select id="speed" aria-label="Playback speed">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option>
+          <option value="1" selected>1×</option><option value="2">2×</option>
+        </select>
+      </div>
+    </section>
+    <aside class="initial panel" aria-label="Starting conditions and cell filters">
+      <section>
+        <h2>Initial conditions</h2>
+        <p id="light"></p>
+        <p class="sub">Select a 5 cm cell for either cup or both. Select again to clear.
+          Counts include the outcome and the other cup’s filter. A white outline marks this episode.</p>
+        <p class="sub" id="playbackNote" role="status"></p>
+      </section>
+      <div class="cup" id="blue"></div>
+      <div class="cup pink" id="pink"></div>
+    </aside>
+  </div>
+</main>
+<template id="movie">
+  <figure class="panel">
+    <figcaption class="row">
+      <div class="group"><span class="tag"></span><strong></strong></div>
+      <b></b>
+    </figcaption>
+    <div class="cameras"><span>Front camera</span><span>Wrist camera</span><b class="held" hidden>Last frame</b></div>
+    <div class="film"><video muted playsinline></video><p role="status">Loading clip…</p></div>
+    <div class="details"><span></span><span></span></div>
+  </figure>
+</template>
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const fps = 12;
+  const cups = ['blue', 'pink'];
+  const origins = {blue: 880, pink: 900};
+  const selectedCell = {blue: null, pink: null};
+  let data, policies, current, matches, clips = [];
+
+  // Compare with exact decimal boundaries in metres. The outermost edge belongs to cell 3.
+  function bin(value, origin) {
+    if (value < origin / 100 || value > (origin + 20) / 100) return -1;
+    for (let i = 1; i < 4; i++) if (value < (origin + 5 * i) / 100) return i - 1;
+    return 3;
+  }
+
+  function cell(trial, cup) {
+    const x = bin(trial[cup][0], origins[cup]), y = bin(trial[cup][1], 638);
+    return x < 0 || y < 0 ? -1 : 4 * y + x;
+  }
+
+  function axis(start, end, name) {
+    const axis = document.createElement('div');
+    axis.className = 'axis ' + name;
+    for (const label of [start, name + ' (m)', end]) {
+      const span = document.createElement('span');
+      span.textContent = label;
+      axis.append(span);
+    }
+    return axis;
+  }
+
+  function makeGrid(cup) {
+    const title = document.createElement('strong'), position = document.createElement('p');
+    title.textContent = cup === 'blue' ? 'Blue cup' : 'Pink cup';
+    const map = document.createElement('div'), cells = document.createElement('div');
+    map.className = 'map';
+    cells.className = 'cells';
+    const metres = cm => (cm / 100).toFixed(2);
+    const range = cm => metres(cm) + '–' + metres(cm + 5);
+    for (let y = 3; y >= 0; y--) {
+      for (let x = 0; x < 4; x++) {
+        const button = document.createElement('button');
+        const index = 4 * y + x;
+        button.value = index;
+        button.title = title.textContent + ' · x ' + range(origins[cup] + 5 * x) + ' m · y ' + range(638 + 5 * y) + ' m';
+        button.onclick = () => {
+          selectedCell[cup] = selectedCell[cup] === index ? null : index;
+          filterTrials();
+        };
+        cells.append(button);
+      }
+    }
+    map.append(axis('6.58', '6.38', 'y'), cells, axis(metres(origins[cup]), metres(origins[cup] + 20), 'x'));
+    $(cup).append(title, position, map);
+  }
+
+  function updateGrid(cup, candidates) {
+    const counts = Array(16).fill(0);
+    for (const trial of candidates) {
+      const index = cell(trial, cup);
+      if (index >= 0) counts[index]++;
+    }
+    const peak = Math.max(1, ...counts);
+    for (const button of $(cup).querySelectorAll('button')) {
+      const index = Number(button.value), count = counts[index], active = selectedCell[cup] === index;
+      button.textContent = count;
+      button.disabled = !count && !active;
+      button.style.setProperty('--density', (8 + 28 * count / peak) + '%');
+      button.setAttribute('aria-label', button.title + ' · ' + count + ' episodes');
+      button.setAttribute('aria-pressed', active);
+    }
+  }
+
+  function markPosition(cup, trial) {
+    const here = trial && cell(trial, cup);
+    $(cup).querySelector('p').textContent = trial
+      ? 'x ' + trial[cup][0].toFixed(3) + ' m · y ' + trial[cup][1].toFixed(3) + ' m' : 'No episode';
+    for (const button of $(cup).querySelectorAll('button'))
+      button.setAttribute('aria-current', here === Number(button.value));
+  }
+
+  function result(trial) {
+    const [a, b] = policies.map(key => trial.outcomes[key].win);
+    if (policies.length === 1) return a ? 'Success' : 'Failure';
+    if (a === b) return a ? 'Both succeeded' : 'Both failed';
+    return b ? 'Gain' : 'Loss';
+  }
+
+  function changePolicies() {
+    for (const [i, key] of policies.entries()) {
+      const id = i ? 'B' : 'A', model = data.models[key];
+      const select = $(id.toLowerCase());
+      select.value = key;
+      select.title = model.label + ' · Horizon ' + model.horizon + ' · Weights ' + model.weights;
+      const wins = data.trials.filter(t => t.outcomes[key].win).length;
+      const percent = document.createElement('span');
+      percent.className = 'sub';
+      percent.textContent = ' ' + (100 * wins / data.trials.length).toFixed(1) + '%';
+      $('wins' + id).replaceChildren(wins + ' / ' + data.trials.length + ' wins', percent);
+    }
+    const gains = data.trials.filter(t => result(t) === 'Gain').length;
+    const losses = data.trials.filter(t => result(t) === 'Loss').length;
+    $('gains').textContent = gains + (gains === 1 ? ' gain' : ' gains');
+    $('losses').textContent = losses + (losses === 1 ? ' loss' : ' losses');
+    $('same').textContent = (data.trials.length - gains - losses) + ' unchanged';
+    filterTrials();
+  }
+
+  function filterTrials() {
+    const outcome = $('filter').value;
+    const candidates = data.trials.filter(t => {
+      if (outcome === 'all') return true;
+      if (outcome === 'changed') return ['Gain', 'Loss'].includes(result(t));
+      if (outcome === 'Gain' || outcome === 'Loss') return result(t) === outcome;
+      const key = policies[outcome.startsWith('a') ? 0 : 1];
+      return t.outcomes[key].win === outcome.endsWith('win');
+    });
+    const accepts = (trial, cup) => selectedCell[cup] === null || selectedCell[cup] === cell(trial, cup);
+    matches = candidates.filter(t => cups.every(cup => accepts(t, cup)));
+    $('count').textContent = matches.length + ' of ' + data.trials.length + ' shown';
+    $('reset').disabled = outcome === 'all' && cups.every(cup => selectedCell[cup] === null);
+    $('episode').replaceChildren(...matches.map(t => new Option('Episode ' + t.episode + ' · ' + result(t), t.episode)));
+    $('episode').disabled = !matches.length;
+    if (!matches.length) $('episode').append(new Option('No episodes'));
+    if (!matches.includes(current)) {
+      current = matches.find(t => result(t) === 'Gain') ||
+                matches.find(t => policies.some(k => t.outcomes[k].win)) || matches[0];
+    }
+    for (const cup of cups) {
+      const other = cup === 'blue' ? 'pink' : 'blue';
+      updateGrid(cup, candidates.filter(t => accepts(t, other)));
+    }
+    showEpisode(current);
+  }
+
+  function showEpisode(trial, retry = null) {
+    current = trial;
+    const index = matches.indexOf(trial);
+    $('prev').disabled = index <= 0;
+    $('next').disabled = index < 0 || index === matches.length - 1;
+    $('screen').hidden = !trial;
+    $('noMatches').hidden = !!trial;
+    if (trial) $('episode').value = trial.episode;
+    $('light').textContent = trial
+      ? 'Light intensity ' + trial.light[0].toFixed(1) + ' · ' + trial.light[1].toFixed(1) + ' K' : '';
+    for (const cup of cups) markPosition(cup, trial);
+    // Retain an unchanged clip when swapping sides or changing only one policy.
+    const keep = trial ? policies.map(key => clips.find(c => c !== retry && c.key === key && c.trial === trial)) : [];
+    if (keep.length === clips.length && keep.every((c, i) => c === clips[i])) return;
+    pause();
+    resume = false;
+    for (const clip of clips) if (!keep.includes(clip)) release(clip);
+    clips = keep.map((clip, i) => clip || createClip(policies[i], trial));
+    clips.forEach((clip, i) => {
+      clip.figure.querySelector('.tag').textContent = i ? 'B' : 'A';
+      if (clip.ready) clip.video.currentTime = 0;
+    });
+    $('movies').replaceChildren(...clips.map(c => c.figure));
+    playbackReady();
+  }
+
+  $('prev').onclick = () => showEpisode(matches[matches.indexOf(current) - 1]);
+  $('next').onclick = () => showEpisode(matches[matches.indexOf(current) + 1]);
+  $('episode').onchange = () => showEpisode(matches[$('episode').selectedIndex]);
+  $('filter').onchange = filterTrials;
+  $('reset').onclick = () => {
+    selectedCell.blue = selectedCell.pink = null;
+    $('filter').value = 'all';
+    filterTrials();
+  };
+
+  function release(clip) {
+    clip.request.abort();
+    clip.video.pause();
+    clip.video.removeAttribute('src');
+    clip.video.load();
+    if (clip.url) URL.revokeObjectURL(clip.url);
+  }
+
+  function createClip(key, trial) {
+    const figure = $('movie').content.firstElementChild.cloneNode(true);
+    const video = figure.querySelector('video'), message = figure.querySelector('p');
+    const label = data.models[key].label, outcome = trial.outcomes[key];
+    const resultLabel = figure.querySelector('figcaption b');
+    figure.querySelector('strong').textContent = label;
+    resultLabel.textContent = (outcome.win ? 'Official success' : 'Official failure') + ' · ' + outcome.seconds.toFixed(2) + ' s';
+    resultLabel.className = outcome.win ? 'win' : 'loss';
+    const [coverage, stage] = figure.querySelectorAll('.details span');
+    coverage.textContent = outcome.inside == null ? 'Coverage unknown' : outcome.inside ? 'Inside coverage' : 'Outside coverage';
+    stage.textContent = outcome.stage ? 'Inferred stage · ' + outcome.stage : '';
+    video.setAttribute('aria-label', label + ' · Episode ' + trial.episode + ' · Front left and wrist right');
+    video.muted = true;
+    const request = new AbortController();
+    const clip = {key, trial, figure, video, request, ready: false, failed: false};
+    const held = figure.querySelector('.held');
+    video.onended = () => { held.hidden = false; };
+    video.onseeking = () => { held.hidden = video.currentTime < video.duration; };
+    function fail() {
+      if (request.signal.aborted || clip.failed) return;
+      pause();
+      clip.ready = false;
+      clip.failed = true;
+      video.hidden = true;
+      message.hidden = false;
+      const retry = document.createElement('button');
+      retry.textContent = 'Retry clip';
+      retry.onclick = () => showEpisode(current, clip);
+      message.replaceChildren('Clip unavailable. ', retry);
+      playbackReady();
+    }
+    video.onerror = fail;
+    video.onloadeddata = () => {
+      if (request.signal.aborted || clip.failed) return;
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return fail();
+      message.hidden = true;
+      clip.ready = true;
+      playbackReady();
+    };
+    const path = '/trials/' + key + '/' + trial.episode + '.mp4?split=' + data.split;
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(90000)]);
+    fetch(path, {signal, cache: 'no-store', mode: 'same-origin', redirect: 'error'})
+      .then(response => {
+        if (!response.ok) throw Error();
+        return response.blob();
+      })
+      .then(blob => {
+        if (request.signal.aborted) return;
+        clip.url = URL.createObjectURL(blob);
+        video.src = clip.url;
+      }).catch(fail);
+    return clip;
+  }
+
+  // The longest movie supplies the simulation clock. Hold each shorter movie at
+  // its end instead of stretching its frames over the longer run.
+  let movies = [], master, playing = false, frame, resume = false;
+  function playbackReady() {
+    const loaded = clips.every(c => c.ready || c.failed);
+    movies = loaded ? clips.filter(c => c.ready).map(c => c.video) : [];
+    master = movies.reduce((best, v) => !best || v.duration > best.duration ? v : best, null);
+    for (const id of ['play', 'restart', 'seek', 'speed']) $(id).disabled = !master;
+    $('seek').max = master ? master.duration : 0;
+    $('playbackNote').textContent = !clips.length ? '' : !loaded ? 'Loading this episode…' :
+      !master ? 'No playable clips. Retry or choose another episode.' :
+      movies.length === 2 ? 'Playback follows simulation time. The shorter clip holds its last frame.' :
+      'Playback follows simulation time.';
+    displayTime();
+  }
+
+  function displayTime() {
+    const time = master ? master.currentTime : 0;
+    $('seek').value = time;
+    $('clock').textContent = time.toFixed(2) + ' / ' + Number($('seek').max).toFixed(2) + ' s';
+  }
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(frame);
+    for (const v of movies) {
+      v.pause();
+      if (v !== master && !v.error && v.currentTime !== Math.min(v.duration, master.currentTime))
+        v.currentTime = Math.min(v.duration, master.currentTime);
+    }
+    $('play').textContent = 'Play';
+    displayTime();
+  }
+  function tick() {
+    if (master.ended) return pause();
+    for (const v of movies) {
+      if (v !== master && !v.seeking && !v.ended && Math.abs(v.currentTime - master.currentTime) > 1 / fps)
+        v.currentTime = Math.min(v.duration, master.currentTime);
+    }
+    displayTime();
+    frame = requestAnimationFrame(tick);
+  }
+  function seek(time) {
+    for (const v of movies) v.currentTime = Math.min(v.duration, time);
+    displayTime();
+  }
+  function play() {
+    if (!master || playing) return;
+    if (master.ended || master.currentTime >= master.duration) seek(0);
+    playing = true;
+    $('play').textContent = 'Pause';
+    for (const v of movies) {
+      if (v.currentTime >= v.duration) continue;
+      v.playbackRate = Number($('speed').value);
+      v.play().catch(error => {
+        if (error.name === 'AbortError' || !movies.includes(v) || !playing) return;
+        pause();
+        $('playbackNote').textContent = 'Playback stopped. Press Play to retry.';
+      });
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  $('play').onclick = () => playing ? pause() : play();
+  $('restart').onclick = () => { pause(); seek(0); play(); };
+  $('speed').onchange = () => movies.forEach(v => v.playbackRate = Number($('speed').value));
+  $('seek').oninput = () => {
+    const time = Number($('seek').value);
+    if (playing) { pause(); resume = true; }
+    seek(time);
+  };
+  $('seek').onchange = () => {
+    if (resume && master && master.currentTime < master.duration) play();
+    resume = false;
+  };
+  $('seek').onkeydown = event => {
+    if (!master || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    pause();
+    const direction = event.key === 'ArrowLeft' ? -1 : 1;
+    seek(Math.max(0, master.currentTime + direction / fps));
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  window.addEventListener('pagehide', event => { if (!event.persisted) clips.forEach(release); });
+
+  function empty(title, detail) {
+    $('state').querySelector('h2').textContent = title;
+    $('state').querySelector('p').textContent = detail;
+    $('reload').hidden = false;
+  }
+  $('reload').onclick = () => location.reload();
+  async function init() {
+    try {
+      const response = await fetch('/trials.json', {
+        cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw Error();
+      data = await response.json();
+      if (!data.trials?.length) {
+        empty('No ACT trials available yet', 'When a set of trials is published, reload to inspect rollouts by starting cell.');
+        return;
+      }
+      const keys = Object.keys(data.models).sort();
+      if (!['dev', 'final'].includes(data.split) || !keys.length || keys.some(k => !/^e[1-9]$/.test(k)) ||
+          data.trials.some(t => !Number.isSafeInteger(t.episode) || t.episode < 0)) throw Error();
+      data.trials.sort((a, b) => a.episode - b.episode);
+      const first = keys[0], second = keys.includes(data.selected) && data.selected !== first ? data.selected : keys.at(-1);
+      const single = keys.length === 1;
+      policies = single ? [first] : [first, second];
+      $('split').textContent = (data.split === 'dev' ? 'Development' : 'Final') + ' split · Seed ' + data.seed +
+        (keys.includes(data.selected) ? ' · Selected policy ' + data.selected.toUpperCase() : '');
+      $('viewer').classList.toggle('single', single);
+      $('second').hidden = $('change').hidden = single;
+      policies.forEach((key, i) => {
+        const select = $(i ? 'b' : 'a');
+        for (const k of keys) select.append(new Option(data.models[k].label, k));
+        select.disabled = single;
+        select.onchange = () => {
+          if (policies[1 - i] === select.value) policies[1 - i] = policies[i];
+          policies[i] = select.value;
+          changePolicies();
+        };
+      });
+      const filters = single ? {awin: 'Success', afail: 'Failure'} :
+        {bwin: 'B success', bfail: 'B failure', changed: 'Changed outcome', Gain: 'Gain · B only', Loss: 'Loss · A only',
+         awin: 'A success', afail: 'A failure'};
+      for (const [value, label] of Object.entries({all: 'All outcomes', ...filters}))
+        $('filter').append(new Option(label, value));
+      cups.forEach(makeGrid);
+      changePolicies();
+      $('state').hidden = true;
+      $('viewer').hidden = false;
+    } catch {
+      empty('Could not load ACT trials', 'Check the viewer and SSH tunnel, then reload the trials.');
+    }
+  }
+  init();
+</script>
+</html>
