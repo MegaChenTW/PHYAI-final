@@ -144,6 +144,9 @@ class ViewerServer(ThreadingHTTPServer):
                 if not stat.S_ISREG(info.st_mode) or not 4 <= info.st_size <= MAX_BYTES:
                     return Frame("invalid", age)
                 if age >= self.stale_after:
+                    ended = self.label(self.path.with_suffix(".done"))
+                    if ended and ended == self.controller():
+                        return Frame("idle", age)
                     return Frame("stale", age)
                 stamp = (info.st_ino, info.st_mtime_ns, info.st_ctime_ns, info.st_size)
                 if previous and previous.stamp == stamp:

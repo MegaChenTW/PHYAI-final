@@ -135,6 +135,8 @@
         }
       } else if (data.state === 'waiting') {
         pause('Waiting', 'Waiting for the first camera frame.');
+      } else if (data.state === 'idle') {
+        pause('Idle', 'This run has ended. Watch a saved trial below or leave this page open for the next live run.');
       } else if (data.state === 'stale') {
         pause('Stale', 'Frames stopped updating. The camera will resume automatically.');
       } else {
@@ -171,7 +173,9 @@
       runLabel = label.textContent;
       const sim = data.simulation;
       if (sim) {
-        const title = kind === 'ACT' ? 'ACT rollout · successes / completed' : 'Script · accepted / attempts';
+        const title = kind === 'ACT' ? 'ACT rollout · successes / completed'
+          : kind === 'State machine diagnostic' ? 'Script · final hits / attempts'
+          : 'Script · accepted / attempts';
         const extra = sim.unused ? ' · ' + sim.unused + ' unused' : '';
         reading(title, sim.successes + ' / ' + sim.completed + extra);
       }

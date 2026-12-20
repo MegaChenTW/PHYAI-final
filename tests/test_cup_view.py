@@ -291,6 +291,14 @@ def test_dashboard_counts_complete_rows_and_resets_for_new_runs(
     file.write_bytes(b'{"type":"result","status":"failed"}\n')
     assert tracker.attempts("demo")["successes"] == 0
     assert tracker.sample("ACT | e1_dev")["simulation"] is None
+    file.write_bytes(
+        b'{"type":"result","status":"succeeded","strict_success":false}\n'
+        b'{"type":"result","status":"succeeded","strict_success":true}\n'
+    )
+    probe = tracker.sample("State machine diagnostic | demo")
+    assert probe["simulation"]["successes"] == 1
+    assert probe["simulation"]["completed"] == 2
+    assert probe["training"]["step"] == 100
 
 
 def test_custom_camera_path_disables_dashboard(viewer):
@@ -349,3 +357,17 @@ def test_review_catalog_only_serves_verified_clips_in_current_split(viewer):
     index.write_text("[]")
     with get(address, "/trials.json") as response:
         assert json.load(response) == {}
+
+
+def test_ended_run_is_distinct_from_a_temporary_pause(viewer):
+    address, path = viewer
+    publish(path, jpeg("red"), time.time() - 7)
+    path.with_suffix(".txt").write_text("ACT | dev")
+    path.with_suffix(".done").write_text("ACT | pilot")
+    assert status(address)["state"] == "stale"
+    path.with_suffix(".done").write_text("ACT | dev")
+    assert status(address)["state"] == "idle"
+    with get(address, "/current.jpg") as response:
+        assert response.status == 503
+    publish(path, jpeg("blue"))
+    assert status(address)["state"] == "live"

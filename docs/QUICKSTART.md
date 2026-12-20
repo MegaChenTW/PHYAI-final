@@ -14,9 +14,9 @@ Without the alias, replace the final argument with `-p 728 shuzen001@140.117.73.
 
 The live page also shows the last accepted/attempted or successful/completed counts, the latest ACT training run with the last logged loss, GPU utilization, used GPU memory and free disk space. These figures refresh about every 10 seconds. The simulator can finish a round before the recorder flushes it to disk. Accepted counts can therefore exceed persisted episode counts while video encoding is active. A completed model is labeled verified after reload. Read [TensorBoard](http://127.0.0.1:6006/#scalars) for the full curves.
 
-The [recordings page](http://127.0.0.1:8765/recordings) replays saved trials even after the simulator stops. Use **Return to live cameras** to switch back.
+The [recordings page](http://127.0.0.1:8765/recordings) replays saved trials even after the simulator stops. Use **Return to live cameras** to switch back. The [trial comparison](http://127.0.0.1:8765/trials) shows a complete indexed set of ACT episodes. Pick two models, filter by outcomes or a 5 cm cell for either cup, then select an episode and press Play. The last frame of the shorter clip is held when the other policy runs longer. Both views display elapsed simulation time.
 
-**Live** means the simulator is producing frames. Watch the controller label. The two images are the fixed front and moving wrist views. During dataset video encoding the simulation can pause for tens of seconds. A stale indicator will clear when the next round begins. Batch mode has no camera stream. There is no public viewer, remote robot control or direct WebRTC client login. Never forward to 0.0.0.0.
+**Live** means the simulator is producing frames. Watch the controller label. The two images are the fixed front and moving wrist views. During dataset video encoding the simulation can pause for tens of seconds. A stale indicator will clear when the next round begins. Idle marks a run that has ended. Leave the page open to join the next live run. Batch mode has no camera stream. There is no public viewer, remote robot control or direct WebRTC client login. Never forward to 0.0.0.0.
 
 ## Remote Linux · initialize only what is missing
 

@@ -72,13 +72,13 @@ class Dashboard:
         self.cached = {}
         self.audit = None
 
-    def attempts(self, run):
+    def attempts(self, run, *, diagnostic=False):
         audit = self.root / "runs" / run / "audit.jsonl"
         if audit.is_symlink() or audit.parent.is_symlink() or not audit.is_file():
             return None
         with audit.open("rb") as f:
             st = audit.stat()
-            key = (run, st.st_dev, st.st_ino)
+            key = (run, st.st_dev, st.st_ino, diagnostic)
             if self.audit != key or st.st_size < self.offset:
                 self.audit = key
                 self.offset = self.done = self.ok = self.extra = 0
@@ -90,7 +90,11 @@ class Dashboard:
                     value = json.loads(line)
                     if value["type"] == "result" and value["status"] != "aborted":
                         self.done += 1
-                        self.ok += int(value["status"] == "succeeded")
+                        self.ok += int(
+                            value.get("strict_success") is True
+                            if diagnostic
+                            else value["status"] == "succeeded"
+                        )
                         self.extra += int(value.get("reason") == "quota_complete")
                 self.offset += len(line)
         return {
@@ -102,9 +106,11 @@ class Dashboard:
 
     def sample(self, label):
         kind, _, run = label.partition(" | ")
-        if kind not in ("State machine", "ACT") or not re.fullmatch(
-            "[A-Za-z0-9_-]+", run
-        ):
+        if kind not in (
+            "State machine",
+            "State machine diagnostic",
+            "ACT",
+        ) or not re.fullmatch("[A-Za-z0-9_-]+", run):
             return {}
         with self.lock:
             now = time.monotonic()
@@ -117,7 +123,12 @@ class Dashboard:
             for name, read in [
                 ("gpus", cards),
                 ("training", lambda: latest_training(self.root)),
-                ("simulation", lambda: self.attempts(run)),
+                (
+                    "simulation",
+                    lambda: self.attempts(
+                        run, diagnostic=kind == "State machine diagnostic"
+                    ),
+                ),
             ]:
                 try:
                     data[name] = read()

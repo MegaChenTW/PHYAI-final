@@ -55,7 +55,7 @@ case "$job" in
 esac
 if [[ -n ${CUP_LIVE_PATH:-} ]]; then
     # Discard only the transient display frame after acquiring the single-simulator lock.
-    rm -f -- "$CUP_LIVE_PATH"
+    rm -f -- "$CUP_LIVE_PATH" outputs/live/current.done
     printf '%s | %s\n' "$label" "$id" >outputs/live/new.txt
     mv outputs/live/new.txt outputs/live/current.txt
 fi
@@ -79,10 +79,15 @@ elif [[ $job == act ]]; then
 import json,sys,shutil
 from pathlib import Path
 out=Path(sys.argv[1])
-header=json.loads((out/'audit.jsonl').read_text().splitlines()[0])
+with (out/'audit.jsonl').open() as audit:
+    header=json.loads(next(audit))
 src=Path(header['rollout_log'])
 shutil.copy2(src,out/'rollout.jsonl')
 if len(src.read_text().splitlines())!=int(sys.argv[2])+1:
     raise ValueError('Incomplete rollout')
 PY
+fi
+if [[ -n ${CUP_LIVE_PATH:-} ]]; then
+    cp outputs/live/current.txt outputs/live/new.done
+    mv outputs/live/new.done outputs/live/current.done
 fi
