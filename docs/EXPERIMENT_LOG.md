@@ -489,3 +489,25 @@ bash scripts/cup_pipeline/sim.sh record e7_framecheck 4107 8 8 act "$PWD/outputs
 ```
 
 At 20:59:17, `python3 -m scripts.cup_pipeline.watch act --policy e3 --episodes 12 --record` launched a separate live single-environment preview while GPU 1 trained E8. Only runs with the formal eight-slot setup and the original trial counts enter development or held-out scoring.
+
+### Repeatability checks and E8 checkpoints · 21:21:47
+
+E3's Win32 live preview decoded all 2,465 frames of its 12 separate episodes. Three reached the geometric endpoint. See [the preview notes](STREAMING.md#act-preview-at-2059-taipei). Only the following eight-slot runs enter the diagnostic comparison. Each reused one development batch. Revision d75100a, 21:08:49–21:19:41, on GPU 0 alongside the E8 fit.
+
+```bash
+bash scripts/cup_pipeline/repeat.sh e1 e2 e3 e4 e5 e6
+```
+
+| Policy | Simulator start–end | Original hits | Repeated hits | Gains | Losses | Frame-discard logs, original/repeat |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| E1 | 21:08:49–21:10:28 | 1/8 | 1/8 | 0 | 0 | 0/0 |
+| E2 | 21:10:38–21:12:20 | 1/8 | 2/8 | 1 | 0 | 0/0 |
+| E3 | 21:12:30–21:14:11 | 3/8 | 2/8 | 0 | 1 | 0/0 |
+| E4 | 21:14:20–21:15:59 | 2/8 | 1/8 | 0 | 1 | 0/0 |
+| E5 | 21:16:09–21:17:46 | 2/8 | 2/8 | 1 | 1 | 0/0 |
+| E6 | 21:17:55–21:19:31 | 2/8 | 1/8 | 0 | 1 | 0/0 |
+| E7 | 20:57:34–20:59:09 | 2/8 | 3/8 | 1 | 0 | 1/0 |
+
+The audit reread 203 evidence files. Of 56 verdicts, 49 were unchanged. Six changes occurred even in runs with no reported frame discard. Equivalent initial logged factors therefore do not guarantee identical outcomes. The original and repeated settings differ only in trial count and the staging directory for the checkpoint copy. Earlier manifests omit the scene-factor source. Both original revisions gave the same SHA-256 for this file as the later ones. The changed parts of the shell launcher applied only to collection and to listing additional files in the manifest.
+
+The E8 image cache matched PyAV at 0, 594, 44625, 88655 and 89249 before the optimizer started at 20:54:01. All 234 tensors passed the finiteness check at each of the first three checkpoints. Mean losses over the previous 500 steps were 0.200103, 0.089451 and 0.061372. The integrated CPU suite passed 353 tests in 112.87 s with seven torchvision warnings, see `outputs/coord/suite11.log`. A separate three-way test covered agreement, both directions of change, and rejection of invalid or unmatched trials.
