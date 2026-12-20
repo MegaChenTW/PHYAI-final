@@ -137,3 +137,45 @@ done
 Treat the first ten positions as an exploratory subset. They were identified after seeing the collection outcomes. The two 10-start batches sample the same subregion using independent seeds. The hand offset is measured on the final open step. The timing check changes the state-machine timeline only. Each clip contains the first and last frames. Success at the end is a training-quality diagnostic and does not change any ACT outcome.
 
 A subsequent [whole-grid check](PROTOCOL.md#whole-grid-timing-check--after-e1-development-during-e3-collection) uses seeds 2213 and 2214. Run `bash scripts/cup_pipeline/grid_probe.sh` once on free GPU 0. Each batch contains all 16 marginal cells of each cup. Results use the same audit and output convention as the earlier fixed-start pairs. All probes use local files and leave the official evaluation code unchanged.
+
+## Development decision and reserved-seed evaluation
+
+The instructions below describe a **new reproduction** on a clean output tree. Keep the original `report/design.json`, the archived measurements and run directories intact. A new fit can yield different model weights and outcomes even when seeds match. For a new study use a separate local decision file. The evaluated data and exact scores of the original study are in [the experiment log](EXPERIMENT_LOG.md).
+
+After E3 development, the shorter horizon E4 uses E3 weights without another fit. The [independent extension](PROTOCOL.md#independent-extension--during-e3-collection-before-e2-development) also needs the earlier probe runs and the separate whole-grid check. Complete the diagnostic commands above first. The two grid batches determine the timing for E5. Read terminal geometry on the two matched sets of 16 each, including every failure. The chosen delay is 15 steps for a tie or gain, otherwise zero.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e4 dev e3 25
+delay=$(bash scripts/cup_pipeline/general.sh python - <<'PY'
+from report import evidence as e
+from report.timing import timing
+g = timing(e.ROOT, e.table, e.read, e.remember, seeds=(2213, 2214))["groups"]
+print(15 if g["grid_late"]["terminal"]["successes"] >= g["grid_0"]["terminal"]["successes"] else 0)
+PY
+)
+bash scripts/cup_pipeline/sim.sh live e5 1105 360 4 collect local/cup_e5 100 balanced "$delay"
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/e5 datasets/local/cup_e5 --balanced
+bash scripts/cup_pipeline/fit.sh e5
+bash scripts/cup_pipeline/evaluate.sh e5 dev
+bash scripts/cup_pipeline/evaluate.sh e6 dev e5 25
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6
+```
+
+The balanced reset is training-only. With no preceding E1 demonstrations its marginal histograms start empty. It adds eight ranks to the sum of marginal ranks per earlier use of the cell pair. This encourages new combinations without requiring that all 256 combinations be physically possible. The remaining rules and limits are described in the protocol. The command records the complete attempted sequence, the timing and the training-only RectLight ranges. The same 100 E5 episodes supply both E5 and E6.
+
+Before opening the reserved split, run the selection check once. It rechecks all four sources, both merges, hashes, light draws for every recorded frame, the paired controller check, completed training runs, development cohorts and pairwise factors. The choice uses only the number of development hits and the predeclared tie rule. Our original decision uses `report/design.json`. The following commands write a separate one for a new run. Keep the environment variable set across the commands and any new tmux sessions. No part of the final test is used to change the selection.
+
+```bash
+export CUP_DESIGN="$PWD/outputs/study/new-design.json"
+bash scripts/cup_pipeline/general.sh python report/selection.py freeze --selection "$CUP_DESIGN"
+bash scripts/cup_pipeline/evaluate.sh e1 final
+bash scripts/cup_pipeline/evaluate.sh e2 final
+bash scripts/cup_pipeline/evaluate.sh e3 final
+bash scripts/cup_pipeline/evaluate.sh e4 final e3 25
+bash scripts/cup_pipeline/evaluate.sh e5 final
+bash scripts/cup_pipeline/evaluate.sh e6 final e5 25
+bash scripts/cup_pipeline/general.sh python report/selection.py pair-final --selection "$CUP_DESIGN"
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog final e1 e2 e3 e4 e5 e6
+```
+
+Each call for the final split checks that the requested model, horizon, weights and all original development logs match the decision. It then runs 100 episodes in eight slots, with four active slots in the last round. The evaluator supplies a 20-second limit at 60 Hz and uses episode IDs to reset pose, light and text. The comparison checks the logged factors for equality. `outputs/study/pairs/<split>/<left>-vs-<right>/` stores the paired counts. Each dataset has its own coverage groups. Inside and outside rates from two different training sets can have different denominators, so compare the fixed subsets and raw paired changes as well.

@@ -106,7 +106,7 @@ def mount(live, slot, clip):
 
 def build(split, ids, root=ROOT):
     expected, seed = {"dev": (32, 4107), "final": (100, 95173)}[split]
-    spec = root / "report/design.json"
+    spec = Path(os.environ.get("CUP_DESIGN", root / "report/design.json"))
     settings = read(spec if spec.is_file() else root / "report/study.json")
     selected = settings.get("selected")
     require(ids and len(set(ids)) == len(ids), "Specify distinct completed runs")
