@@ -219,6 +219,19 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalo
 
 Each call for the final split checks that the requested model, horizon, weights and all original development logs match the decision. It then runs 100 episodes in eight slots, with four active slots in the last round. The evaluator supplies a 20-second limit at 60 Hz and uses episode IDs to reset pose, light and text. The comparison checks the logged factors for equality. `outputs/study/pairs/<split>/<left>-vs-<right>/` stores the paired counts. Each dataset has its own coverage groups. Inside and outside rates from two different training sets can have different denominators, so compare the fixed subsets and raw paired changes as well.
 
+### Independent checks on the raw recordings
+
+The two read-only commands below use the local Parquet files, initial positions, native rollout logs, per-step camera audit and comparison snapshots. They need PyArrow and the standard library. They work without Isaac Sim or a GPU. Use the same `CUP_DESIGN` as for the study, or leave it unset for the original runs.
+
+```bash
+.venv/bin/python -m report.check_raw dev
+.venv/bin/python -m report.check_raw final
+```
+
+Each output row gives the policy, split, counted control steps, official hits and trials, and the two coverage denominators. To check one finished policy while another is still running, append its ID, for example `final e3`. E1 must exist as the reference. The check requires all eight slots in the run header and counts only assigned episodes in the last batch.
+
+The check rebuilds the two pose grids and the light grid from the first recorded Parquet frames using exact fractions for the bin edges. It compares membership by episode with both official comparisons, verifies the conditions shared across policies and checks for exact repeats of the four XY coordinates across training, development and testing. Different coordinates may still be close. It follows every step until the first valid offset or the 1,200-step timeout, including the sample before automatic reset. Agreement checks the recorded evidence against the official verdict. It cannot confirm release or subsequent stability.
+
 ## Rebuild the English report
 
 The report source is in [report/](../report/). Reuse the general environment plus the two PDF libraries in project-local `outputs/report_deps`. For a fresh machine, install those two packages there once. The command does not modify system Python. Rendering uses Liberation fonts under `/usr/share/fonts/truetype/liberation` and Poppler's `pdftoppm` on the lab host. Use the same fonts and rendering versions when comparing bytes.
@@ -242,6 +255,26 @@ bash report/make.sh typeset
 python3 -m scripts.cup_pipeline.replay
 ```
 
-`bash report/make.sh full` combines evidence generation and typesetting when the interpretation already matches the archived experiment. The original measured facts and curated English commentary are separate. Commentary cannot override an exported metric. The replay command selects the first held-out improvement over E1 if there is one, or a documented fallback, and preserves the original camera frames. Development clips remain in the original run directories.
+`bash report/make.sh full` combines evidence generation and typesetting when the interpretation already matches the archived experiment. The original measured facts and curated English commentary are separate. Commentary cannot override an exported metric. The replay command selects the first held-out improvement over E1 if there is one, or a documented fallback, and preserves the original camera frames. Development clips remain in the original run directories. The illustrated example uses the same start for E1, E3 and E8. [Episode 8](http://127.0.0.1:8765/trials#final/e3/e8/8) demonstrates why a policy can lead on the complete split yet fail on a start that another policy solves.
+
+### Check the original draft
+
+On 20 December 2026 a fresh `full` build reproduced the 34 checked files, including the PDF, ZIP, raw measurement summary, chart metadata, charts and tables. The script reads archived evidence without retraining. For a lightweight check from a clean checkout of this report, save the tracked hashes before rebuilding. Ensure the two PDF libraries, fonts and Poppler above are available. Keep the default draft credits for the comparison. The ZIP has a fixed timestamp.
+
+```bash
+(
+    set -eu
+    manifest=$(mktemp)
+    trap 'unlink "$manifest"' EXIT
+    sha256sum report.pdf report/facts.json report/figures/*.pdf report/figures/*.png report/figures/*.json report/tables/*.csv >"$manifest"
+    bash report/make.sh typeset
+    sha256sum -c "$manifest"
+    echo '9cbff03bb0f0ad3c8cf6a8d732a011005718b1f878806c10699a0ff48963f5c6  outputs/submission/TODO_cp.zip' | sha256sum -c -
+)
+```
+
+### Complete student and publication details
 
 The current team fields are deliberately pending. Add only confirmed student names, shares and work descriptions to `report/credits.json`. Confirm the publication URLs, revisions, permissions and institutional requirements separately. The packager uses `TODO_cp.zip` while the group ID is unknown. The archive has only `report.pdf` in its root. The course allows an additional `video.mp4` only if the institution requires it. The current report-only packager does not add video.
+
+Each confirmed member record uses `name`, `work` and numeric `share`. Dataset records are keyed by E1, E2, E3, E5, E7 and E8 in lowercase. Each dataset and the E8 checkpoint record needs its own HTTPS `url` and immutable `revision`. Set `published_commit` to the public fork commit only after publication and `verified_public_access` to true only after checking anonymous access. The last page wraps names and responsibilities and places each dataset link in its own table row. Run `bash report/make.sh typeset` again after changes. Check page 15 before submission. The original draft hashes no longer apply after any content changes.

@@ -20,7 +20,7 @@ Leave unrelated services running. With the port free, start this viewer in its
 own persistent session.
 
 ```bash
-tmux new-session -d -s cup-view -c "$PWD" \
+tmux new-session -d -s cup-web -c "$PWD" \
     env "CUP_LIVE_PATH=$CUP_LIVE_PATH" "$PWD/.venv/bin/python" scripts/cup_view/server.py
 ```
 
@@ -34,7 +34,7 @@ A missing JPEG gives `"state": "waiting"` while the HTTP service stays up.
 For foreground use run `.venv/bin/python scripts/cup_view/server.py`. The
 defaults are `--fps 15` for the maximum frame rate and `--stale-after 5` for
 the maximum frame age in seconds.
-To inspect or stop the detached viewer, run `tmux attach -t cup-view`. Press
+To inspect or stop the detached viewer, run `tmux attach-session -t cup-web`. Press
 **Ctrl+B**, then **D** to detach or **Ctrl+C** to stop only the viewer.
 
 The server has no login. Local users on either endpoint can reach its loopback
@@ -248,3 +248,36 @@ The preview command was `python3 -m scripts.cup_pipeline.watch scripted --episod
 The connected Win32 viewer next showed a single environment controlled by E3. The 12 live episodes under `watch_e3_20261220T125917513988Z` ran from 20:59:17 to 21:08:45. The official position check fired on episodes 6, 7 and 8 (zero based) at steps 528, 488 and 501. The other nine reached the 20 s limit. The 12 videos contained 2,465 fully decodable frames. The Windows captures `outputs/coord/win-e3-lift-6.jpg` and `outputs/coord/win-e3-transfer-6.jpg` show an actual lift and transfer. Episode 6 ended with offsets (−19.76, +9.67, +97.34) mm and a gap of 51.8 mm. The single-slot preview is separate from the scored eight-slot comparison. Never substitute these numbers for a formal success rate.
 
 While E8 trained, the command `python3 -m scripts.cup_pipeline.watch scripted --episodes 14 --record` kept the Windows viewer active from 21:19:46 to 21:25:58 at d75100a. In `outputs/runs/watch_scripted_20261220T131946277061Z/`, ten of 14 trials met the terminal geometry. The other four are retained as failed attempts. All 14 clips decoded 121 frames each. The seed was again 73 and the first three demonstrations repeated the earlier preview. They must not be pooled as fresh trials.
+
+### Development and held-out camera handover
+
+The same Win32 tab displayed both cameras live on E8 development at 21:28:58 and E1 held-out evaluation at 21:38:12. See `outputs/coord/win-e8-development.jpg` and `outputs/coord/win-e1-heldout.jpg`. The controller label identifies the run being shown. The training tile separately identifies the most recently completed fit. During evaluation the camera follows one active slot until it finishes, then follows a remaining slot. The counters include all completed slots and can move before the synchronized round finishes. Only the official JSONL provides the final score.
+
+The selected E3 policy also appeared live on the Win32 tab at 22:06:15, with its own run name `e3_final`. See `outputs/coord/win-e3-heldout.jpg`. On 20 December at 22:38:26–22:38:32 a separate Win32 tab played [E3 trial 8](http://127.0.0.1:8765/recordings#selected) from 4.13 s through the end at 8.92 s with a decoded width of 1,280 pixels and no playback error. The two screenshots `outputs/coord/win-e3-selected-replay{,-end}.jpg` show the transfer and final recorded frame. This was a recording at 12 fps. The original tab continued to show the live E5 cameras, including a server frame age below 0.1 s. A low server age does not measure network latency.
+
+### Final Windows comparisons and offline access · 20 December 2026
+
+At 23:38–23:42 Taipei, the Win32 browser played the final two-camera MP4s side by side. The [E1/E3 comparison](http://127.0.0.1:8765/trials#final/e1/e3/8) showed episode 8 during transfer and just before E3 ended. The [E7/E8 comparison](http://127.0.0.1:8765/trials#final/e7/e8/19?pose=bOnly) restored both policies, the 15 newly covered starts and episode 19 from its link. E7 timed out and E8 met the evaluator. See `outputs/coord/win-trials-{all-final,transfer}.jpg` and `outputs/coord/win-e7-e8-{filter,transfer}.jpg`. The server delivered all 800 final movie files with the original digests and decodable first frames. The indexed development files remain available. Linux Chrome checked all 105 matched groups per split.
+
+The following launches at revision 12ef2bc used the same single simulation GPU and did not enter the study. Run them separately from the lab checkout.
+
+```bash
+python3 -m scripts.cup_pipeline.watch act --episodes 2 --record
+python3 -m scripts.cup_pipeline.watch act --policy e8 --episodes 6 --record
+```
+
+The default preview selected E3 and ran from 23:37:22 to 23:39:32 in `watch_e3_20261220T153722264022Z`. Both episodes timed out. Both clips decoded all 240 frames. The E8 preview ran from 23:39:49 to 23:44:23 in `watch_e8_20261220T153949873230Z`. Episodes 0, 1 and 3 reached the geometry at steps 865, 488 and 537. Episodes 2, 4 and 5 timed out. The six clips had 1,099 decodable 1280 × 480 H.264 frames. See the live Win32 image `outputs/coord/win-e8-live-selected-comparison.jpg`. The preview used seed 4107 and one slot. The official E8 score is 31/100 on seed 95173 and eight slots.
+
+The [report page](http://127.0.0.1:8765/report) displayed the project draft in Windows. At 23:48 the Win32 browser fetched both downloads and all six CSV files with HTTP 200. Each SHA-256 matched its local source. See `outputs/coord/win-report.jpg` and `outputs/coord/win-report-check.json`. Linux Chrome decoded all 15 page images at 1273 × 1800 and checked desktop and 360-pixel layouts. Draft release and access constraints are listed under [project status](PROJECT_STATUS.md#access-and-remaining-decisions).
+
+### Returning from idle to a live simulation
+
+The idle view offers a command for the official script, the selected ACT or E8. Choose the lab terminal or PowerShell. **Copy command** only copies text. Running it in a terminal starts the preview. With no clipboard access, the page selects the text for manual copying. The web service has no simulator launch endpoint. Continue to use a single producer at a time. If this page was open before the feature was added, refresh it once.
+
+At 23:47:48–23:51:24 the lab command from the idle page ran under `cup-verify-launch` and wrote `outputs/coord/watch-from-viewer.log`. The existing Windows tab switched automatically from idle to a 1280 × 480 live image, followed all resets and returned to idle. The eight 600-step attempts had eight distinct initial pairs. Seven met the official geometry at termination. The sixth failed. This repeated scripted preview used seed 73, stayed separate from all data and scores, and released GPU 0 at exit.
+
+```bash
+cd ~/PHYAI-final && python3 -m scripts.cup_pipeline.watch scripted
+```
+
+See `outputs/runs/watch_scripted_20261220T154748724491Z/audit.jsonl`, `outputs/coord/win-idle-instructions.jpg` and `outputs/coord/win-launch-{live,transfer,reset}.jpg`. Browser tests cover both command forms, loss of clipboard access, idle transitions, exact links and narrow-screen playback. The separate Windows OpenSSH alias outside Orca has not been tested.

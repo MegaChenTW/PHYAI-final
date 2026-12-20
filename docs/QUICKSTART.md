@@ -4,7 +4,9 @@ Start from the existing remote checkout on host `ai` (Windows SSH alias `lab-600
 
 ## Windows
 
-In the connected Orca workspace, open [the camera](http://127.0.0.1:8765/) or [TensorBoard scalars](http://127.0.0.1:6006/#scalars). Windows Electron displayed the simulator and metrics via localhost. If the ports are not forwarded, open Windows PowerShell and leave one tunnel running.
+In the connected Orca workspace, open [the camera](http://127.0.0.1:8765/) or [TensorBoard scalars](http://127.0.0.1:6006/#scalars). Windows Electron displayed the simulator and metrics via localhost. On the idle page, choose a **Controller** and a **Terminal**, then use **Copy command**. Paste it in a dedicated terminal and press Enter when the simulator GPU is free. The camera page is read-only. It switches to the live views automatically. If clipboard access is blocked, press Ctrl+C on the selected command.
+
+If the ports are not forwarded, open Windows PowerShell and leave one tunnel running.
 
 ```powershell
 ssh.exe -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -L 127.0.0.1:8765:127.0.0.1:8765 -L 127.0.0.1:6006:127.0.0.1:6006 lab-6000
@@ -18,9 +20,15 @@ The [recordings page](http://127.0.0.1:8765/recordings) replays saved trials eve
 
 The viewer opens the final cohort when available. Switch to [Development](http://127.0.0.1:8765/trials#dev) (32 starts) or [Final](http://127.0.0.1:8765/trials#final) (100 starts) using the tabs. Only complete cohorts are indexed. Check the displayed seed when one split is available. Inside and outside counts refer to each model's own pose coverage across the entire split. The grid below responds to your filters.
 
+Use **Episode link** to open the current comparison with its split, policies, episode and filters in a new tab. The link stays on localhost. Try these three examples, then press **Play**.
+
+- [E1 and E3, trial 8](http://127.0.0.1:8765/trials#final/e1/e3/8) shows the first held-out gain over the baseline.
+- [E3 and E8, trial 8](http://127.0.0.1:8765/trials#final/e3/e8/8) shows a start where E3 succeeded and E8 did not.
+- [E7 and E8, trial 19](http://127.0.0.1:8765/trials#final/e7/e8/19?pose=bOnly) opens the 15 starts covered only by E8 relative to E7. They scored 1/15 and 7/15 there.
+
 To inspect the effect of filling gaps, select **E1 original** for A and **E3 targeted** for B. Under **Initial conditions**, set **Pose coverage** to **Inside B only**. The two rates now use the same starts, those inside E3 coverage and outside E1 coverage. In Development the result is 1/24 for A and 10/24 for B. Select **Gain · B only** above the clips to watch the nine improvements. The outcome filter narrows the visible episodes and grid counts while preserving the denominator of the two rates. Selecting a cell for either cup restricts the rates to that region. Brackets show 95% Wilson intervals. Use **Reset filters** to clear all three types of filter.
 
-The [English report](http://127.0.0.1:8765/report) opens on the same forwarded port. After packaging, scroll through its pages or use **Download PDF** or **Download ZIP**. The draft badge indicates that some official fields are still pending. The preview uses images rendered from the verified PDF, so an embedded PDF viewer is optional. If the page says pending, see [report generation](REPRODUCE.md#rebuild-the-english-report).
+The [English report](http://127.0.0.1:8765/report) opens on the same forwarded port. Scroll through its 15 pages or download the [PDF](http://127.0.0.1:8765/report.pdf) or [draft ZIP](http://127.0.0.1:8765/report.zip). The draft badge indicates that some official fields are still pending. The preview uses images rendered from the verified PDF, so an embedded PDF viewer is optional. If the page says pending, see [report generation](REPRODUCE.md#rebuild-the-english-report).
 
 Open **Download result tables · CSV** on the report page to inspect the six summaries in a spreadsheet. Filter **Grid cells** by split, policy and axis to see a separate count and interval for each starting region. **Matched changes** gives the gains and losses on identical trials. See the [column guide](../report/tables/README.md). The tables remain outside the submission ZIP.
 
@@ -49,16 +57,18 @@ When GPU 0 is free and the services above are running, choose one command in the
 ```bash
 python3 -m scripts.cup_pipeline.watch scripted
 python3 -m scripts.cup_pipeline.watch act
+python3 -m scripts.cup_pipeline.watch act --policy e8
 ```
 
-You can also start either command from a second Windows PowerShell terminal while leaving the tunnel open. The direct lab address works in place of the SSH alias as above.
+You can also start any one command from a second Windows PowerShell terminal while leaving the tunnel open. The direct lab address works in place of the SSH alias as above.
 
 ```powershell
 ssh.exe -t lab-6000 "cd /home/shuzen001/PHYAI-final && python3 -m scripts.cup_pipeline.watch scripted"
 ssh.exe -t lab-6000 "cd /home/shuzen001/PHYAI-final && python3 -m scripts.cup_pipeline.watch act"
+ssh.exe -t lab-6000 "cd /home/shuzen001/PHYAI-final && python3 -m scripts.cup_pipeline.watch act --policy e8"
 ```
 
-The ACT command validates the 20,000-step weights and uses the model and execution horizon selected on development trials. Use `--policy e2` to inspect a specific completed model, including before selection. Add `--record` to save the original two-camera MP4s under the printed run directory, `--episodes 3` for a shorter session or `--check` to print and validate the command without starting Isaac Sim. The preview uses seed 73 for the script and 4107 for ACT. Single-environment previews do not enter any comparison. Use the [trial viewer](http://127.0.0.1:8765/trials) to see the actual scored episodes.
+Both ACT commands validate the 20,000-step weights. The default is E3, selected during development. The explicit `--policy e8` command runs the highest-scoring configuration on the reserved split. Add `--record` to save the original two-camera MP4s under the printed run directory, `--episodes 3` for a shorter session or `--check` to print and validate the command without starting Isaac Sim. The preview uses seed 73 for the script and 4107 for ACT. Single-environment previews do not enter any comparison. Use the [trial viewer](http://127.0.0.1:8765/trials) to see the actual scored episodes.
 
 ### Run one simulator job at a time
 

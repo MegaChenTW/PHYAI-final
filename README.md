@@ -1,5 +1,16 @@
 # Robot Learning from Evaluation Feedback
 
+## Cup Stacking with ACT · Entry Level
+
+This fork studies how the starting positions of two cups affect a learned manipulation policy. It compares random and targeted demonstrations under the same training budget, then tests changes to the controller timing and lighting distribution.
+
+- [Windows camera and training dashboard](docs/QUICKSTART.md) explains how to watch the official state machine, the learned policy and matched trial recordings over the lab connection.
+- [Study status and results](docs/PROJECT_STATUS.md) distinguishes the policy selected on development trials from the scores on 100 held-out starts.
+- [Experimental protocol](docs/PROTOCOL.md), [execution log](docs/EXPERIMENT_LOG.md) and [reproduction guide](docs/REPRODUCE.md) describe the study decisions, commands and checks. On the lab's Blackwell GPUs, use the ACT training environment in this guide.
+- [English report](report.pdf) and [result tables](report/tables/README.md) summarize the evidence. The report is a local draft pending confirmed student contributions and public resource links.
+
+## Course framework
+
 This repository provides a simulation-based learning framework for robot manipulation, covering three pick-and-place tasks. It includes tools for recording demonstrations in Isaac Lab using a provided state machine or keyboard teleoperation, verifying collected datasets, training imitation-learning policies with LeRobot, and evaluating trained policies using a provided rollout script.
 
 > **Platform:** Linux with an NVIDIA GPU. Simulation runs on the host in the

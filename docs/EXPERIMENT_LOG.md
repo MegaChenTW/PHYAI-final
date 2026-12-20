@@ -552,3 +552,224 @@ python3 -m scripts.cup_pipeline.watch act --check
 ```
 
 The seal verified 319 distinct demonstrations from 350 accepted recordings, six fits, the development logs and 15 pair archives. In E1–E8 order, the original hit totals were 3, 6, 15, 9, 7, 9, 10 and 14, each out of 32. E3 won by one hit over E8. Its 100-action queries, 20,000-step checkpoint and full model hash `ec3cb47f2e6c195c12b5f7e419ba8abf20c6ae6dcc9e113fdb244279c47d1b52` are fixed. The selection file `report/design.json` has SHA-256 `49f6aaa828bf9a42b692113b4fc85ba541649195546adaecc44cf9c52a4a2221`. The viewer index and default preview command both selected E3. No reserved-seed run directory existed at this point. All eight configurations enter the reserved split exactly once.
+
+## Reserved evaluation · 20 December 2026
+
+The decision was committed locally at 21:34:25 (12ef2bc541f80133437b43927fb43a04bf07b57a). E1 then started at 21:34:29. Each evaluation uses the same GPU 0, eight parallel slots, official 20-second timeout, original two cameras, public evaluator and seed 95173. Each ID runs 100 trials over 13 batches. In the last batch only four slots contribute. All single-environment camera previews, informal checks and repeatability runs remain separate. The Windows browser displayed the two live cameras and E1 evaluation counter at 21:38:12, see `outputs/coord/win-e1-heldout.jpg`.
+
+For each ID, `outputs/runs/<id>_final/` contains the full invocation, console with Git revision and wall time, source and checkpoint identities, unedited rollout JSONL, audit and clips. The session name is `cup-<id>-final` and the outer log is `outputs/coord/<id>-final.log`. Pose and light comparisons, per-step evidence and secondary coverage checks are in `outputs/study/<id>/{final,final_lighting,final_trace,final_proximity}`. The model ID selects `datasets/local/cup_<model>`, `outputs/study/<model>/{verify,lighting}` and `outputs/train/<model>/lerobot/checkpoints/020000/pretrained_model`. The training budgets and seeds remain those recorded above.
+
+A separate raw-position check was added during E1 testing for extra assurance. It has no influence on simulator input, outcomes or selection. The check independently recovered the 256 original development outcomes from 260,132 control steps and the official pose and lighting memberships from first-frame Parquet data. No development start had the exact two-cup XY coordinates of any retained demonstration at reset or its first recorded frame. See `outputs/coord/raw-dev.jsonl` and the [check instructions](REPRODUCE.md#independent-checks-on-the-raw-recordings).
+
+### E1 original · 21:34:29–21:49:48
+
+Revision 12ef2bc. This is the 50-demonstration baseline for all feedback comparisons. GPU time in the simulator wrapper was 919 s. CPU checks finished at 21:50:46. The main study and the independent raw-data check agreed on 100/100 outcomes from 118,569 control steps. No trial was aborted. The last batch had four timeouts and no extra scores. There were 23,714 video frames, 297 extracted stills and no simulator error messages.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e1 final
+.venv/bin/python -m report.check_raw final e1
+```
+
+E1 reached 2/100 (95% Wilson interval 0.6–7.0%). It achieved 1/3 inside pose coverage (6.1–79.2%) and 1/97 outside (0.2–5.6%). The split by blue was 1/23 versus 1/77. For pink it was 2/20 versus 0/80. The lighting split was 0/24 versus 2/76. The 100 distinct two-cup XY positions shared no exact pair with the development starts, the accepted training resets or their first recorded frames. Only two test cell pairs occurred together in E1. Both successes were within 50 mm of a complete demonstration. The median distance across the test was 81.45 mm.
+
+First closure had a median offset of 73.00 mm and median step of 222. The three bands produced 2/10, 0/7 and 0/83 hits. Fifteen trials reached sustained clearance. Of the 98 failures, 30 were classified as approach, six as transport and three as alignment. Of the remaining 59, 29 showed lateral motion without a sustained lift and 23 showed no lift with ambiguous grasp evidence. Three moved pink beyond the diagnostic threshold, two reached horizontal alignment without the required height and two only passed briefly through the region.
+
+Episode 17 reached the evaluator at step 485 with offsets of (2.44, −8.95, 98.67) mm and a finger gap of 52.09 mm. Episode 59 reached it at step 484 with (10.68, 13.75, 98.38) mm and 48.35 mm. These successes cannot certify a stable release.
+
+### E2 random addition · 21:49:49–22:05:11
+
+Revision 12ef2bc. With 50 general additions to E1, the simulator ran 922 s. CPU analysis ended at 22:06:08. The 100 logs agreed on initial conditions with E1. The last batch counted four timeouts, and there were no aborts or simulator error messages. Independent checks confirmed 111,845 steps and all 100 outcomes. The 100 clips had 22,374 frames and 287 stills.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e2 final
+.venv/bin/python -m report.check_raw final e2
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/e1/final --candidate outputs/study/e2/final --output outputs/study/pairs/final/e1-vs-e2
+```
+
+E2 scored 13/100 (7.8–21.0%). The official pose groups gave 12/73 inside (16.4%, 9.7–26.6%) and 1/27 outside (3.7%, 0.7–18.3%). The blue split was 12/76 and 1/24. The pink split was 13/97 and 0/3. Under the lighting spec, results were 2/24 and 11/76. For the 70 starts newly covered by E2, E1 had no hits and E2 had 11. The 27 starts outside both gave one hit each on different trials. E2 gained 13 hits and lost both E1 hits. The net change was +11 points (paired range +4 to +18). Data volume, distribution and the number of exposures to each demonstration changed together.
+
+Median distance to one demonstration fell to 40.78 mm. The first observed closure had a median of 24.01 mm and step 232. The three bands gave 5/10, 5/45 and 3/45 hits. Thirty trials showed sustained clearance. Ten successful trials ended at gaps of 60 mm or less, two at 75 mm or more. All 87 failures remained ambiguous. In 68, blue moved sideways without sustained clearance. Seventeen reached horizontal alignment at another height, and two lacked both a lift and a conclusive grasp signal.
+
+### E3 targeted addition · 22:05:11–22:20:32
+
+Revision 12ef2bc. The development choice retained the entire E1 prefix and 50 gap-directed demonstrations. The simulator ran 921 s and CPU checks ended at 22:21:28. All 100 outcomes agreed with the raw check over 108,229 control steps. The final four trials included one hit. No aborts or simulator error messages were recorded. The audit covered 21,649 frames in 100 recordings with 280 extracted stills. The live Windows tab showed E3 at 22:06:15 (`outputs/coord/win-e3-heldout.jpg`).
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e3 final
+.venv/bin/python -m report.check_raw final e3
+for previous in e1 e2; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e3/final --output outputs/study/pairs/final/$previous-vs-e3
+done
+.venv/bin/python report/figures/gen_fig_trials.py outputs/study e3 report/figures
+```
+
+E3 reached 18/100 (11.7–26.7%). Inside both marginal grids the rate was 15/67 (22.4%, 14.1–33.7%). Outside it was 3/33 (9.1%, 3.1–23.6%). Blue split the trials into 17/76 and 1/24, pink into 16/91 and 2/9, and lighting into 2/24 and 16/76. A pair of cells seen in the same demonstration yielded 5/20 and previously unseen pairings 13/80. Seventeen hits were within 50 mm of a complete example and one was farther away. The median distance was 41.13 mm.
+
+Relative to E1, E3 gained 17 and lost one (+16 percentage points, paired range +9 to +24). The 64 newly covered starts went from 0/64 to 13/64. The 33 starts outside both went from 1/33 to 3/33. Relative to E2, E3 gained 13 and lost eight (+5 points, −4 to +14). The 64 starts covered by E2 and E3 went from 8/64 to 14/64. Of the three newly covered relative to E2, only one yielded a gain. Nine lost coverage and went from four hits to two. Both policies hit the same single case among the other 24. Filling additional grid cells cannot by itself account for the matched changes.
+
+First closure had medians of 27.49 mm and step 235. The three bands yielded 12/17, 6/27 and 0/56 successes. There were 31 sustained clearances. Fourteen hits had finger gaps of at most 60 mm and none reached 75 mm. Among 82 failures, four matched the transport rule and three the alignment rule. Of 75 ambiguous cases, 65 showed lateral motion without sustained clearance, six reached horizontal alignment at an unsuitable height and four had no lift with inconclusive grasp evidence.
+
+The first E1 failure that became an E3 success was episode 8. The traces and original videos are indexed in `report/figures/matched.json`. E1 repeatedly closed its fingers to about 0.2 mm with negligible lift. At 6.50 s E3 had a 51.2 mm gap and a signed height of 182.2 mm. It first passed at step 534 (8.90 s) with offsets of (13.04, 17.68, 92.36) mm and a 59.51 mm gap. Episode 4 was E3's first failure with sustained clearance. It missed horizontal alignment. The viewer uses the exact MP4s under [baseline](http://127.0.0.1:8765/recordings#baseline), [selected](http://127.0.0.1:8765/recordings#selected) and [failure](http://127.0.0.1:8765/recordings#failure). We checked the recorded IDs against the E1–E3 pair and both source hashes before staging these three recordings.
+
+### E4 shorter horizon on E3 · 22:20:32–22:36:03
+
+Revision 12ef2bc. We queried the unchanged E3 model every 25 steps to test whether more frequent corrections helped. Simulator duration was 931 s. CPU checks finished at 22:36:59. All 100 trials matched E3 weights and initial conditions. There were 114,089 control steps, 22,824 video frames in 100 clips, 290 stills, four timeouts in the last batch and no aborts or simulator error messages.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e4 final e3 25
+.venv/bin/python -m report.check_raw final e4
+for previous in e3 e1; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e4/final --output outputs/study/pairs/final/$previous-vs-e4
+done
+```
+
+E4 scored 10/100 (5.5–17.4%). The inside group yielded 8/67 (11.9%, 6.2–21.8%) and the outside group 2/33 (6.1%, 1.7–19.6%). Blue rates were 9/76 and 1/24, pink 9/91 and 1/9, lighting 0/24 and 10/76. E4 gained three and lost 11 against E3 (−8 points, paired range −15 to −1). Seven of the eight net losses came from the covered starts. Versus E1 it gained ten and lost two (+8, +2 to +15). All ten hits occurred within 50 mm of a complete example.
+
+The first closing offset was similar to E3 (median 26.78 mm versus 27.49 mm). The median step shifted from 235 to 303. E4 recorded 9/18, 1/30 and 0/52 hits by distance at first closure. Sustained clearance fell from 31 trials to 17. Five hits were at gaps of 60 mm or less and none reached 75 mm. Two failures met the approach rule, two the transport rule, one the alignment rule and one the grasp rule. The other 84 included 74 lateral displacements without sustained clearance, six cases of no lift with inconclusive grasp evidence and four of horizontal alignment without placement. A shorter interval changed the trajectories without improving aggregate performance on this checkpoint.
+
+The regional review of the primary comparison showed 0/30 hits for each of E1–E4 when blue started below x = 8.85 m. This includes 0/14 for E3 in two blue cells that both satisfied the two-example minimum. This subgroup was identified after testing. It is descriptive only and did not change any run.
+
+A follow-up split after the primary evaluation compared the initial blue x column with the other three columns. With E3, the 30 starts in the first column produced one sustained clearance and no hits. The remaining 70 produced 30 clearances and 18 hits. At the first closing event, the median horizontal offset was 37.24 mm versus 22.52 mm. This split was suggested by the measured regional map and does not support a causal claim. Recreate it from the independent first-closure summary and the original JSONL as follows.
+
+```bash
+bash scripts/cup_pipeline/general.sh python - <<'PY'
+from report import evidence as e
+from report.closing import summarize
+import json, statistics
+t = e.STUDY / 'e3' / 'final_trace'
+close = summarize(e.table(t / 'episodes.csv'), t / 'trajectory.csv')['episodes']
+rows = [json.loads(line) for line in (e.RUNS / 'e3_final/rollout.jsonl').read_text().splitlines()[1:]]
+for first in (True, False):
+    cases = [a for a in close if (rows[a['episode']]['factors']['object_position']['blue_cup'][0] < 8.85) == first]
+    print(len(cases), sum(a['clearance'] for a in cases), sum(a['hit'] for a in cases),
+          statistics.median(a['distance_mm'] for a in cases if a['distance_mm'] is not None))
+PY
+```
+
+### E5 broad coverage · 22:36:03–22:51:15
+
+Revision 12ef2bc, 912 s in the simulator and CPU checks through 22:52:10. The independent fit used 100 broad demonstrations, 100 distinct cell pairs, broader lighting and the original timing. All 100 verdicts agreed with the independent check of 106,667 control steps. All 100 clips decoded with 21,341 frames and 279 extracted stills. There were no aborts or simulator error messages and the final four attempts timed out.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e5 final
+.venv/bin/python -m report.check_raw final e5
+for previous in e1 e3; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e5/final --output outputs/study/pairs/final/$previous-vs-e5
+done
+```
+
+E5 had 21/100 hits (14.2–30.0%). E5 reached 20/80 inside pose coverage (25.0%, 16.8–35.5%) and 1/20 outside (5.0%, 0.9–23.6%). Blue split the trials into 21/83 and 0/17, pink into 20/95 and 1/5. All 100 had covered lighting. Relative to E1, E5 gained 21 and lost two (+19 points, +11 to +28). Relative to E3 it gained 12 and lost nine (+3, −6 to +12). E5 changed both collections of initial poses and the light distribution, so this comparison does not isolate any one change.
+
+Forty-five of the test trials had a familiar pair of cells and 14 of these succeeded. E5 scored 7/55 on unseen pairs. Its median distance to a complete demonstration was 33.32 mm. All 21 hits occurred within 50 mm. First closure had medians of 19.90 mm and step 235 with 5/9, 16/67 and 0/24 hits by band. E5 achieved 27 sustained clearances, and 11/21 hits had finger gaps of at most 60 mm. None reached 75 mm. Of the 79 ambiguous failures, 71 involved lateral motion without sustained clearance, six reached horizontal alignment at another height, and two had no lift with inconclusive hand evidence.
+
+**Descriptive subgroup for the timing comparison.** After E5 testing, we observed that all 17 starts outside E5 blue coverage failed. These are the three blue cells used for the timing intervention. We will inspect E7 and E8 on these same 17 starts and the remaining 83, independently of pink membership. The subgroup is motivated by the training procedure and the observed E5 result. It is exploratory. It changes no policy, scoring, primary comparison or sample size.
+
+### E6 shorter horizon on E5 · 22:51:15–23:06:46
+
+Revision 12ef2bc. The simulator used the E5 checkpoint at a 25-step query interval for 931 s. CPU checks ended at 23:07:41. The last four trials contained two hits. The 100 trials had 106,899 control steps, 21,388 recorded frames in 100 clips and 278 extracted stills. Every strict verdict and all matched starts agreed. There were no aborts or simulator error messages.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e6 final e5 25
+.venv/bin/python -m report.check_raw final e6
+for previous in e1 e5 e4; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e6/final --output outputs/study/pairs/final/$previous-vs-e6
+done
+```
+
+E6 got 21/100 (14.2–30.0%). It scored 18/80 inside pose coverage (22.5%, 14.7–32.8%) and 3/20 outside (15.0%, 5.2–36.0%). The splits by blue and pink were respectively 18/83 versus 3/17 and 21/95 versus 0/5. All lighting was covered. E6 gained 21 hits and lost two versus E1 (+19 points, +11 to +28), and gained 17 and lost six versus E4 (+11, +2 to +20). The equal overall scores for E5 and E6 mask 28 changed outcomes. Only seven successes were shared, with 14 gains and 14 losses (0 points, −10 to +10). The 80 covered starts yielded two fewer hits, while the 20 outside yielded two more.
+
+Median closing offset fell from 19.90 mm to 15.01 mm while the median closing step rose from 235 to 278. The three bands yielded 11/21, 10/61 and 0/18 hits. There were 40 sustained clearances compared with E5's 27. Sixteen hits had gaps of at most 60 mm and none reached 75 mm. Two failures matched the grasp rule and two the alignment rule. Of the 75 ambiguous failures, 53 included lateral motion without sustained clearance, 17 reached horizontal alignment at a different height and five lacked a lift with inconclusive grasp evidence. More sustained lifts did not translate into a higher overall placement score.
+
+### E7 original-timing control · 23:06:47–23:22:13
+
+Revision 12ef2bc, 926 s in simulation and CPU checks through 23:23:09. E7 used the 100 E5 episodes plus the first 50 accepted additions under the original timing. All 100 trials and 102,740 control steps agreed with the independent checks. There were 20,560 recorded frames across 100 clips and 273 extracted stills. The last four trials included two hits, with no aborts or simulator error messages in the full run.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e7 final
+.venv/bin/python -m report.check_raw final e7
+for previous in e1 e5; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e7/final --output outputs/study/pairs/final/$previous-vs-e7
+done
+```
+
+E7 reached 27/100 (19.3–36.4%). It scored 26/85 inside pose coverage (30.6%, 21.8–41.0%) versus 1/15 outside (6.7%, 1.2–29.8%). Blue membership was identical to overall pose membership. Pink and lighting each covered all 100. E7 gained 27 and lost two relative to E1 (+25 points, +16 to +34). Relative to E5, it gained 14 and lost eight (+6, −3 to +15). On the five starts newly covered relative to E5, hits changed from one to three. All 27 successes occurred within 50 mm of a complete training example. The median distance was 31.75 mm. Rates were 15/55 on observed joint cell pairs and 12/45 on unseen pairs.
+
+E7 first closed at a median distance of 19.72 mm and median step 237, with 9/13, 17/71 and 1/16 hits across the bands. Thirty-five trials achieved sustained clearance. Twenty-two successes ended with gaps at or below 60 mm and one at or above 75 mm. The 73 ambiguous failures included 65 cases of lateral motion without sustained clearance and eight horizontal alignments without a simultaneous vertical match.
+
+### E8 delayed closure in blue gaps · 23:22:14–23:37:18
+
+Revision 12ef2bc. E8 kept all 100 E5 demonstrations and added the first 50 accepted examples from the intervention arm. Nineteen of these used the later close command. The simulator ran for 904 s. CPU checks ended at 23:38:11. All 99,794 recorded steps and 100 verdicts passed the independent audit, with 19,971 frames in 100 clips and 269 extracted stills. There were no aborts or simulator errors. Slots 64 through 71 all passed. The last four trials included one hit.
+
+```bash
+bash scripts/cup_pipeline/evaluate.sh e8 final
+.venv/bin/python -m report.check_raw final e8
+for previous in e1 e5 e7; do
+    bash scripts/cup_pipeline/general.sh python -m scripts.cup_eval pair --baseline outputs/study/$previous/final --candidate outputs/study/e8/final --output outputs/study/pairs/final/$previous-vs-e8
+done
+bash scripts/cup_pipeline/general.sh python report/selection.py pair-final
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog final e1 e2 e3 e4 e5 e6 e7 e8
+.venv/bin/python -m report.check_raw final >outputs/coord/raw-final.jsonl
+```
+
+E8 achieved 31/100 (22.8–40.6%), the highest observed score. Its two 16-cell pose grids and nine lighting cells covered all 100 starts. Every outside rate is undefined. For the 129 training cell pairs, results were 20/58 on observed pairings and 11/42 on new pairings. The median distance was 30.10 mm. Results were 15/30 below 25 mm, 16/64 from 25 to below 50 mm and 0/6 at or beyond 50 mm.
+
+Versus E1, E8 gained 30 and lost one (+29 points, paired range +20 to +38). Versus E5 it gained 18 and lost eight (+10, 0 to +20). In the equal-size E7 to E8 comparison it gained 12 and lost eight (+4, −5 to +13). On the 15 starts outside E7 coverage, E7 achieved 1/15 and E8 achieved 7/15. On the 85 inside E7, results were 26/85 and 24/85. The net difference between policies is uncertain. The intervention changed both the accepted examples and their actions.
+
+First closure occurred at a median offset of 18.21 mm and median step 237. The three offset bands yielded 24/28, 7/54 and 0/18 hits. Blue cleared the target for at least 0.10 s in 40 trials. The finger gap at the first valid geometry was 60 mm or less for 29 of 31 successful trials, and never 75 mm or greater. The 69 failures remained ambiguous under the stage rules. In 60, blue moved laterally without sustained clearance and the gap narrowed to at most 10 mm at some point. The other nine reached horizontal alignment at an unsuitable height. Episode 8 illustrates a loss relative to E3. E8 moved blue 179 mm horizontally with only 4 mm of rise. See [the paired recordings](http://127.0.0.1:8765/trials#final/e3/e8/8).
+
+### Exploratory follow-up on the E5 blue gaps
+
+This is the subset identified after E5, independent of pink coverage. On these 17 starts, E5, E7 and E8 achieved 0, 2 and 8 hits. E8 gained six versus E7 and lost none (+35.3 percentage points, paired range +11.8 to +58.8). On the remaining 83 starts the totals were 21, 25 and 23. E8 gained six and lost eight (−2.4, −10.8 to +6.0). The 17 E5 blue gaps and 15 E7 blue gaps have different denominators. The analysis is exploratory and uses the original one-time results.
+
+```bash
+PYTHONPATH=. .venv/bin/python - <<'PY'
+from report.paired import quantiles
+from pathlib import Path
+import json
+def rows(k):
+    path = Path(f"outputs/runs/{k}_final/rollout.jsonl")
+    return [json.loads(line) for line in path.read_text().splitlines()[1:]]
+base, ctrl, late = map(rows, ('e5', 'e7', 'e8'))
+assert len(base) == len(ctrl) == len(late) == 100
+for gap in (True, False):
+    pairs = []
+    for i, (b, c, d) in enumerate(zip(base, ctrl, late, strict=True)):
+        assert b['episode'] == c['episode'] == d['episode'] == i
+        assert b['factors'] == c['factors'] == d['factors']
+        x, y, _ = b['factors']['object_position']['blue_cup']
+        if (x < 8.95 and y >= 6.53) == gap:
+            pairs.append(tuple(row['status'] == 'succeeded' for row in (b,c,d)))
+    gained = sum(not c and d for b,c,d in pairs)
+    lost = sum(c and not d for b,c,d in pairs)
+    n = len(pairs)
+    print(gap, n, [sum(a) for a in zip(*pairs)], gained, lost, quantiles(gained,lost,n-gained-lost))
+PY
+```
+
+### Cohort audit and local delivery
+
+The original development set contains 256 episodes, 260,132 control steps, 52,055 recorded frames and 695 extracted images. The reserved split contains 800 episodes, 868,832 control steps, 173,821 frames and 2,253 extracted images. For both splits all audit outcomes, first valid offsets or timeouts and official logs agreed. The 15 matched pairs per split shared every initial factor and the same public evaluator. No test start duplicated an exact pair of horizontal cup positions at reset or first recording in the accepted demonstrations or in development. Each trial index passed a check against the bytes and first decoded frames of the original MP4s. The original E3 decision in `report/design.json` remains unchanged. The highest observed final checkpoint is `outputs/train/e8/lerobot/checkpoints/020000/pretrained_model` with model SHA-256 `5bbb8e629beb8e9fe9782ac140ec981ea783c06f4b45428e513ea94f8a375f11`.
+
+```bash
+bash report/make.sh evidence
+bash report/make.sh typeset
+python3 -m scripts.cup_pipeline.replay >outputs/coord/checked-replay.json
+sha256sum report.pdf report/facts.json report/figures/*.pdf report/figures/*.png report/figures/*.json report/tables/*.csv outputs/submission/TODO_cp.zip >outputs/coord/first-pack.sha256
+bash report/make.sh full
+sha256sum -c outputs/coord/first-pack.sha256
+```
+
+At 23:46:12–23:47:52 a complete rebuild from the archived study on this host reproduced all 34 checked files byte for byte. The measurement export includes 599 input hashes. The PDF has 15 pages, seven sections and SHA-256 `b64eb3d94d7634fa8438ebb1244ae043000870f168ef114197752554d3e2aedd`. The local `TODO_cp.zip` contains only `report.pdf` and passed the CRC and byte checks. See `outputs/submission/checks.json`, `outputs/coord/report-full-build.log` and `outputs/coord/rebuild-check.log`. The Win32 browser fetched the PDF, archive and six CSVs over loopback with matching SHA-256 values. These are draft files. Student credits and public resource links remain open.
+
+### Final regression checks · 23:54:53
+
+Local revisions `9eb0bb2` (evidence and report) and `1512fd0` (viewer). Rebuilding just the tracked report files in an isolated directory with the same Python environment and PDF dependencies also matched all 34 files, without direct access to experiment folders from that checkout. See `outputs/coord/isolated-typeset.log`. The last-page test uses anonymous layout rows, temporary files and non-resolving addresses. It checks wrapping, all six dataset links, the checkpoint and repository links, draft marking, the 15-page limit and rejection of incorrect contribution totals. It does not write any team information into the project.
+
+```bash
+export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
+CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 bash scripts/cup_pipeline/general.sh python -m pytest -q tests scripts/cup_act scripts/cup_eval scripts/cup_merge scripts/cup_trace
+node tests/cup_view_trials.mjs
+git diff --check 0f5a621..HEAD
+```
+
+The suite passed all 365 tests in 92.33 s with seven torchvision video deprecation warnings (`outputs/coord/suite15.log`). The separate Chrome test passed both live command generation and trial comparisons. Windows showed the idle viewer after the eight-attempt script check. Both simulation and training were stopped with the loopback server, metrics and TensorBoard left available. No test changed the public evaluator. No student resources were published.
