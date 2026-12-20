@@ -11,6 +11,7 @@ plots=report/figures
 case "${1:-typeset}" in
     evidence|full)
         "${reader[@]}" report/evidence.py "${CUP_DESIGN:-report/design.json}" "$facts"
+        "$python" -m report.tables "$facts" report/tables
         # This first preview was captured outside the 12-fps rollout recorder.
         # Retain its tracked figure if the original camera recording is unavailable.
         if [[ -s outputs/coord/state-machine-seed73.mp4 ]]; then

@@ -127,3 +127,33 @@ def audit_recovery(root, collections, remember):
             remember(run / name)
         arms.append(verify_arm(run, reference, delay))
     return {"reference_sha256": digest, **compare(*arms)}
+
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run", type=Path)
+    parser.add_argument("reference", type=Path)
+    parser.add_argument("delay", type=int, choices=(0, 15))
+    parser.add_argument("--seed", type=int, default=1107)
+    parser.add_argument("--target", type=int, default=50)
+    parser.add_argument("--limit", type=int, default=288)
+    args = parser.parse_args()
+    rows = verify_arm(
+        args.run,
+        args.reference,
+        args.delay,
+        seed=args.seed,
+        target=args.target,
+        limit=args.limit,
+    )
+    print(
+        f"Verified {len(rows)} starts, light draws and controller traces. "
+        f"Terminal hits {sum(r['terminal'] for r in rows)}. "
+        f"Accepted {sum(r['accepted'] for r in rows)}."
+    )
+
+
+if __name__ == "__main__":
+    main()

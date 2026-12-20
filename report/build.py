@@ -101,10 +101,10 @@ def collection(doc, facts):
     n = audit["distinct"]
     total = sum(r["outcomes"]["accepted"] for r in c.values())
     section(doc, 2, "What the robot saw during collection")
-    lead = f"The course state machine supplied all {total} recorded demonstrations."
+    lead = f"We retained {total} demonstrations from the course state machine (100%). Keyboard control and independent controllers supplied 0% each."
     if "standard" in c:
         overlap = len(audit["matched_overlap"])
-        lead += f" The two matched additions shared {overlap} trajectory hashes, leaving {n} distinct trajectories. Each training set was free of duplicates."
+        lead += f" The matched additions shared {overlap} trajectory hashes, leaving {n} distinct trajectories."
     else:
         lead += f" We verified {n} distinct trajectories. Each additional collection used a separate seed."
     doc.lead(lead)
@@ -146,8 +146,14 @@ def collection(doc, facts):
         f"Figure 2. Official LeRobot dataset visualizer recording, E1 episode {viz['episode']} (zero based). The two views correspond to the first saved frame, gripper closure, maximum blue height and final placement. The joint panel compares the measured angle with its target. The gap is the sum of both finger positions."
     )
     doc.heading("Independent quality checks")
+    timing = ""
+    if "matched" in audit:
+        delayed = audit["matched"]["delayed"].get("blue_gap", 0)
+        timing = f" Our timing change applied to {delayed}/{total} retained demonstrations ({delayed / total:.1%})."
     doc.paragraph(
-        "We used no human teleoperation. We excluded pilot runs and timing probes. After five skipped steps, LeRobot v3 saved 595 samples per episode at 60 Hz. The 30 Hz cameras can repeat images in adjacent samples."
+        "We excluded pilots and diagnostic runs."
+        + timing
+        + " After five skipped steps, LeRobot v3 saved 595 samples at 60 Hz per episode. The 30 Hz cameras can repeat images."
     )
     doc.paragraph(
         "We checked time alignment, video lengths, finite states and actions, gripper transitions and the final cup offsets. We also read both camera streams and compared all 17 state and action channels in the visualizer export with the original Parquet rows."
@@ -244,6 +250,16 @@ def resources(doc, facts, credits):
     doc.put(46, doc.y, "07   /   Resources", "Sans-Bold", 12.5, "#006B61")
     doc.y -= 12
     doc.heading("Project artifacts")
+    finals = final_runs(facts)
+    best = max(r["final"]["groups"]["overall"]["successes"] for r in finals.values())
+    leaders = [
+        f"{key.upper()} ({r['model'].upper()} weights, {r['horizon']} actions)"
+        for key, r in finals.items()
+        if r["final"]["groups"]["overall"]["successes"] == best
+    ]
+    doc.paragraph(
+        f"The development rule selected {facts['selected'].upper()} before testing. The highest observed final score was {best}/100 for {', '.join(leaders)}."
+    )
     for key, model in facts["models"].items():
         record = credits["datasets"].get(key)
         if record:
@@ -261,7 +277,7 @@ def resources(doc, facts, credits):
         doc.link("Hugging Face checkpoint · " + record["revision"][:12], record["url"])
     else:
         doc.paragraph(
-            "TODO   Add the public Hugging Face checkpoint link and revision. The table below identifies the locally evaluated weights.",
+            "TODO   Add the public Hugging Face link and revision for the highest-scoring final checkpoint.",
             color=AMBER,
         )
     if credits["published_commit"] and credits["verified_public_access"]:
