@@ -23,6 +23,8 @@ case "$model" in
     e2) starts+=(outputs/runs/add_random/starts.csv);;
     e3) starts+=(outputs/runs/add_target/starts.csv);;
     e5) starts=(outputs/runs/e5/starts.csv);;
+    e7) starts=(outputs/runs/e5/starts.csv outputs/runs/add_standard/starts.csv);;
+    e8) starts=(outputs/runs/e5/starts.csv outputs/runs/add_delayed/starts.csv);;
     *) exit 2;;
 esac
 "${check[@]}" -m scripts.cup_pipeline.proximity --study "outputs/study/$model" --starts "${starts[@]}" --analysis "$out/$split" --out "$out/${split}_proximity"

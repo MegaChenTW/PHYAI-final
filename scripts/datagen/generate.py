@@ -24,9 +24,11 @@ if multiprocessing.get_start_method() != "spawn":
     multiprocessing.set_start_method("spawn", force=True)
 
 import argparse
+import json
 import os
 import signal
 import time
+from pathlib import Path
 
 from isaaclab.app import AppLauncher
 
@@ -53,8 +55,8 @@ parser.add_argument("--lerobot_dataset_fps", type=int, default=60, help="Lerobot
 
 AppLauncher.add_app_launcher_args(parser)
 parser.add_argument("--cup_target", type=int, help="Stop after saving N demonstrations meeting the public final cup geometry (bounded by --num_demos).")
-parser.add_argument("--cup_sampling", choices=("default", "random", "targeted", "balanced"), default="default")
-parser.add_argument("--cup_feedback", help="E1 development regions.csv for targeted collection")
+parser.add_argument("--cup_sampling", choices=("default", "random", "targeted", "balanced", "recovery"), default="default")
+parser.add_argument("--cup_feedback", help="Frozen development regions.csv for the targeted or recovery modes")
 parser.add_argument("--cup_probe", help="One batch of fixed starts for a non-training expert diagnostic")
 parser.add_argument("--cup_early_descent", type=int, choices=(0, 15), default=0)
 parser.add_argument("--cup_close_delay", type=int, choices=(0, 15), default=0)
@@ -66,12 +68,12 @@ if args_cli.cup_probe and (
     parser.error("--cup_probe requires a single non-recording batch of Cup Stacking demonstrations")
 if args_cli.cup_early_descent and (not args_cli.cup_probe or args_cli.cup_close_delay):
     parser.error("Earlier descent is an independent expert diagnostic only")
-if args_cli.cup_close_delay and not args_cli.cup_probe and args_cli.cup_sampling != "balanced":
-    parser.error("Delayed closure requires --cup_probe or a separate balanced collection")
+if args_cli.cup_close_delay and not args_cli.cup_probe and args_cli.cup_sampling not in ("balanced", "recovery"):
+    parser.error("Delayed closure requires --cup_probe or an explicit extension profile")
 if args_cli.cup_sampling != "default" and not args_cli.cup_target:
     parser.error("Additional sampling profiles require --cup_target")
-if (args_cli.cup_sampling == "targeted") != bool(args_cli.cup_feedback):
-    parser.error("Specify --cup_feedback only and always with targeted sampling")
+if (args_cli.cup_sampling in ("targeted", "recovery")) != bool(args_cli.cup_feedback):
+    parser.error("Specify --cup_feedback only and always with targeted or recovery sampling")
 if args_cli.cup_target is not None and (
     args_cli.task != "HCIS-CupStacking-SingleArm-v0" or not args_cli.record or not args_cli.use_lerobot_recorder
     or args_cli.resume or not 0 < args_cli.cup_target <= args_cli.num_demos
@@ -340,20 +342,20 @@ def main():
     env_cfg.use_teleop_device(device)
     env_cfg.seed = args_cli.seed if args_cli.seed is not None else int(time.time())
     if args_cli.cup_sampling != "default" or args_cli.cup_probe:
-        from simulator.utils.cup_sampling import place_cups
+        from simulator.utils.cup_sampling import place_cups, recovery_delay
 
         event = env_cfg.events.domain_randomize_0
         if event.func.__name__ != "reset_objects_apart":
             raise ValueError("Expected the cup position reset event")
         event.func = place_cups
         event.params = {"feedback": args_cli.cup_feedback or ""}
-        if args_cli.cup_sampling == "balanced":
-            event.params["balanced"] = True
+        if args_cli.cup_sampling in ("balanced", "recovery"):
+            event.params[args_cli.cup_sampling] = True
             light = env_cfg.events.domain_randomize_1
             if light.func.__name__ != "randomize_light" or light.params["asset_cfg"].name != "rect_light":
                 raise ValueError("Expected the existing RectLight event")
             light.params.update(intensity_range=(2500.0, 8000.0), color_temperature_range=(3000.0, 6500.0))
-            print("[balanced] RectLight 2500–8000, 3000–6500 K", flush=True)
+            print(f"[{args_cli.cup_sampling}] RectLight 2500–8000, 3000–6500 K", flush=True)
         if args_cli.cup_probe:
             event.params["probe"] = args_cli.cup_probe
 
@@ -376,9 +378,10 @@ def main():
 
     # one-time state machine setup (e.g. FK calibration)
     sm = SMClass()
-    if args_cli.cup_probe or args_cli.cup_sampling == "balanced":
+    if args_cli.cup_probe or args_cli.cup_sampling in ("balanced", "recovery"):
         if sm._events_dt != [160, 80, 20, 100, 120, 40, 80]:
             raise ValueError("Unrecognized expert phase durations")
+    if args_cli.cup_probe or args_cli.cup_sampling == "balanced":
         sm._events_dt[0] -= args_cli.cup_early_descent
         sm._events_dt[1] += args_cli.cup_early_descent + args_cli.cup_close_delay
         sm._events_dt[6] -= args_cli.cup_close_delay
@@ -451,6 +454,23 @@ def main():
                         break
                 else:
                     if not start_record_state:
+                        if args_cli.cup_sampling == "recovery":
+                            from simulator.utils.scene_factors import light_values
+
+                            batch = (next_episode_idx - 1) // env.num_envs
+                            if env._cup_sampler.batch_index != batch + 1:
+                                raise ValueError("Unexpected implicit sampling before an expert batch")
+                            delay = recovery_delay(batch, args_cli.cup_close_delay)
+                            sm._events_dt[1] = 80 + delay
+                            sm._events_dt[6] = 80 - delay
+                            print(f"[recovery] batch {batch} phase durations {sm._events_dt}", flush=True)
+                            if os.environ.get("CUP_AUDIT"):
+                                # Include rejected starts, whose frames never enter the dataset.
+                                journal = Path(os.environ["CUP_AUDIT"]).with_name("recovery.jsonl")
+                                values = light_values(env.scene, "rect_light", range(env.num_envs))
+                                row = {"batch": batch, "durations": sm._events_dt, "lights": values}
+                                with journal.open("a" if batch else "x") as file:
+                                    file.write(json.dumps(row, allow_nan=False) + "\n")
                         capture.start_round(next_episode_idx - 1, env.num_envs)
                         end_reason = "state_machine_done"
                         if args_cli.record:

@@ -6,6 +6,7 @@ id=$1
 case "$id" in
     e1) count=50;;
     e2|e3|e5) count=100;;
+    e7|e8) count=150;;
     *) exit 2;;
 esac
 dataset="datasets/local/cup_$id"

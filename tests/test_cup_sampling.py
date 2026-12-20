@@ -1,4 +1,4 @@
-"""CPU checks of the two additional training distributions."""
+"""CPU checks of the additional training distributions."""
 
 import csv
 import math
@@ -10,10 +10,11 @@ from packages.simulator.src.simulator.utils.cup_sampling import (
     ORIGINS,
     CupSampler,
     cell,
+    recovery_delay,
 )
 
 
-def feedback(path):
+def feedback(path, gaps=None):
     with path.open("w") as f:
         writer = csv.writer(f)
         writer.writerow(
@@ -31,7 +32,9 @@ def feedback(path):
                         y + 0.05 * j,
                         y + 0.05 * (j + 1),
                         True,
-                        0,
+                        0
+                        if gaps is None
+                        else (1 if (i, j) in gaps.get(name, set()) else 6),
                         2,
                         0,
                         1 + (i == 2),
@@ -188,3 +191,65 @@ def test_balanced_replay_uses_recorded_cell_after_drift():
     assert replay["max_axis_error_m"] == 0 and replay["profile"] == "balanced"
     with pytest.raises(ValueError, match="disagrees"):
         replay_positions(header, reset, reset, results, balanced=True)
+
+
+@pytest.mark.parametrize("pink_gap", [True, False])
+def test_matched_proposals_are_independent_of_which_episodes_survive(
+    tmp_path, pink_gap
+):
+    from scripts.cup_pipeline.collection_evidence import replay_positions
+
+    gaps = {
+        "blue_cup": {(0, 2), (0, 3), (1, 3)},
+        "pink_cup": {(3, 0)} if pink_gap else set(),
+    }
+    reference = feedback(tmp_path / "regions.csv", gaps)
+    stream = CupSampler(1107, reference, recovery=True)
+    frozen = stream.counts.copy()
+    header = {"seed": 1107, "num_envs": 4}
+    resets = {}
+    for b in range(72):
+        assert stream.batch_index == b
+        assert recovery_delay(b, 0) == 0
+        assert recovery_delay(b, 15) == (15 if b % 3 == 0 else 0)
+        for i, pos in enumerate(stream.batch(4), start=4 * b):
+            assert math.dist(*pos.values()) >= 0.11
+            for k, name in enumerate(ORIGINS):
+                ij = cell(name, pos[name])
+                assert ij in CELLS
+                assert (ij in gaps[name]) == (bool(gaps[name]) and k == b % 3)
+                for idx, x, origin in zip(ij, pos[name], ORIGINS[name], strict=True):
+                    assert 0.007 <= x - origin - 0.05 * idx <= 0.043
+            resets[i] = {k[:4] + "_xyz": [*v, 1.0] for k, v in pos.items()}
+    assert stream.counts == frozen
+    with pytest.raises(ValueError, match="ignore acceptance"):
+        stream.accept(pos)
+    for status in ("succeeded", "failed"):
+        outcomes = {k: {"status": status} for k in resets}
+        verified = replay_positions(
+            header, resets, {}, outcomes, reference, recovery=True
+        )
+        assert verified == {
+            "profile": "recovery",
+            "replayed": 288,
+            "max_axis_error_m": 0,
+        }
+    resets[16]["pink_xyz"][0] += 0.002
+    with pytest.raises(ValueError, match="disagrees"):
+        replay_positions(header, resets, {}, outcomes, reference, recovery=True)
+
+
+def test_matched_proposals_need_real_blue_gaps_and_covered_cells(tmp_path):
+    with pytest.raises(ValueError, match="development grid"):
+        CupSampler(1107, recovery=True)
+    for gaps in (None, {}, {"pink_cup": {(0, 3)}}, {"blue_cup": set(CELLS)}):
+        grid = feedback(tmp_path / "grid.csv", gaps)
+        with pytest.raises(ValueError, match="blue gap"):
+            CupSampler(1107, grid, recovery=True)
+    grid = feedback(tmp_path / "grid.csv", {"blue_cup": {(0, 3)}})
+    grid.write_text(grid.read_text().replace("True,6,2,0,1", "True,6,2,2,1"))
+    with pytest.raises(ValueError, match="counts"):
+        CupSampler(1107, grid, recovery=True)
+    for batch, steps in ((-1, 15), (2, 14), (3, -1)):
+        with pytest.raises(ValueError, match="schedule"):
+            recovery_delay(batch, steps)

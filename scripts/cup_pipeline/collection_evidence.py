@@ -54,8 +54,10 @@ def xyz(row, name):
     return np.asarray(row[name.split("_")[0] + "_xyz"])
 
 
-def replay_positions(header, reset, first, results, feedback=None, *, balanced=False):
-    sampler = CupSampler(header["seed"], feedback, balanced=balanced)
+def replay_positions(
+    header, reset, first, results, feedback=None, *, balanced=False, recovery=False
+):
+    sampler = CupSampler(header["seed"], feedback, balanced=balanced, recovery=recovery)
     envs = header["num_envs"]
     if len(reset) % envs or not reset:
         raise ValueError("Incomplete reset batch")
@@ -66,18 +68,30 @@ def replay_positions(header, reset, first, results, feedback=None, *, balanced=F
             for name, location in proposed.items():
                 observed = xyz(reset[i], name)[:2]
                 errors.append(float(np.max(np.abs(observed - location))))
-            if sampler.targeted and results[i]["status"] == "succeeded":
+            if (
+                sampler.targeted
+                and not recovery
+                and results[i]["status"] == "succeeded"
+            ):
                 sampler.accept({name: xyz(first[i], name)[:2] for name in ORIGINS})
     if not np.isfinite(errors).all() or max(errors) > 2e-5:
         raise ValueError("Reset sampler disagrees with the logged initial positions")
     return {
-        "profile": "balanced" if balanced else "targeted" if feedback else "random",
+        "profile": "recovery"
+        if recovery
+        else "balanced"
+        if balanced
+        else "targeted"
+        if feedback
+        else "random",
         "replayed": len(reset),
         "max_axis_error_m": max(errors),
     }
 
 
-def measure(run, dataset, *, replay=False, feedback=None, balanced=False):
+def measure(
+    run, dataset, *, replay=False, feedback=None, balanced=False, recovery=False
+):
     header, reset, first, results = attempt_poses(run / "audit.jsonl")
     attempts = list(csv.DictReader((run / "attempts.csv").read_text().splitlines()))
     if len(attempts) != len(results):
@@ -175,9 +189,15 @@ def measure(run, dataset, *, replay=False, feedback=None, balanced=False):
             for name, d in drift.items()
         },
     }
-    if replay or feedback or balanced:
+    if replay or feedback or balanced or recovery:
         stats["sampling"] = replay_positions(
-            header, reset, first, results, feedback, balanced=balanced
+            header,
+            reset,
+            first,
+            results,
+            feedback,
+            balanced=balanced,
+            recovery=recovery,
         )
     return stats, starts
 
@@ -187,6 +207,11 @@ def main():
     parser.add_argument("run", type=Path)
     parser.add_argument("dataset", type=Path)
     profile = parser.add_mutually_exclusive_group()
+    profile.add_argument(
+        "--recovery",
+        action="store_true",
+        help="Check matched blue-gap proposals against reference.csv",
+    )
     profile.add_argument(
         "--replay", action="store_true", help="Check wider random resets from seed"
     )
@@ -205,8 +230,9 @@ def main():
         args.run,
         args.dataset,
         replay=args.replay,
-        feedback=args.feedback,
+        feedback=args.run / "reference.csv" if args.recovery else args.feedback,
         balanced=args.balanced,
+        recovery=args.recovery,
     )
     body = json.dumps(summary, indent=2, allow_nan=False) + "\n"
     print(body, end="")

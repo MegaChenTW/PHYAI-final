@@ -1,10 +1,11 @@
-"""Training-only random, targeted and balanced resets, in environment-local metres."""
+"""Training-only cup proposals and matched controller checks in environment-local metres."""
 
 import csv
 import json
 import math
 import random
 from collections import Counter
+from itertools import product
 from pathlib import Path
 
 ORIGINS = {"blue_cup": (8.8, 6.38), "pink_cup": (9.0, 6.38)}
@@ -19,16 +20,27 @@ def cell(name, xy):
     return min(3, math.floor(x / SIZE + 1e-9)), min(3, math.floor(y / SIZE + 1e-9))
 
 
+def recovery_delay(batch, steps):
+    """Only one of every three batches comes from missing blue cells."""
+    if batch < 0 or steps not in (0, 15):
+        raise ValueError("Unexpected recovery schedule")
+    return steps if batch % 3 == 0 else 0
+
+
 class CupSampler:
-    def __init__(self, seed, feedback=None, *, balanced=False):
+    def __init__(self, seed, feedback=None, *, balanced=False, recovery=False):
         if balanced and feedback:
             raise ValueError("A fresh balanced collection cannot inherit an E1 prefix")
+        if recovery and not feedback:
+            raise ValueError("A matched recovery run needs a frozen development grid")
         self.rng = random.Random(seed)
         self.counts = Counter()
         self.failures = Counter()
         self.tries = Counter()
         self.targeted = bool(feedback) or balanced
         self.balanced = balanced
+        self.recovery = recovery
+        self.batch_index = 0
         self.pairs = Counter()
         if feedback:
             with Path(feedback).open() as f:
@@ -57,12 +69,38 @@ class CupSampler:
                         )
                     ):
                         raise ValueError("Feedback must match the frozen two-cup spec")
-                    self.counts[key] = int(r["episodes"])
-                    self.failures[key] = int(r["trials"]) - int(r["successes"])
+                    episodes, trials, successes = (
+                        int(r[k]) for k in ("episodes", "trials", "successes")
+                    )
+                    if episodes < 0 or not 0 <= successes <= trials:
+                        raise ValueError("Invalid position or rollout counts")
+                    self.counts[key] = episodes
+                    self.failures[key] = trials - successes
             if len(self.counts) != 32:
                 raise ValueError("Expected the 32 marginal position cells")
+        if self.recovery:
+            self.covered = {
+                k: [ij for ij in CELLS if self.counts[k, ij] >= 2] for k in ORIGINS
+            }
+            self.missing = {
+                k: [ij for ij in CELLS if ij not in self.covered[k]] for k in ORIGINS
+            }
+            if not all(self.covered.values()) or not self.missing["blue_cup"]:
+                raise ValueError(
+                    "Need covered cells for each cup and at least one blue gap"
+                )
+
+    def eligible(self, name):
+        if not self.recovery:
+            return CELLS
+        role = ("blue_cup", "pink_cup", None)[self.batch_index % 3]
+        if role == name and self.missing[name]:
+            return self.missing[name]
+        return self.covered[name]
 
     def accept(self, positions):
+        if self.recovery:
+            raise ValueError("The two matched proposal streams must ignore acceptance")
         for name, xy in positions.items():
             ij = cell(name, xy)
             if ij is not None:
@@ -80,6 +118,13 @@ class CupSampler:
 
         def priority(name, ij, slot):
             key = name, ij
+            if self.recovery:
+                return (
+                    self.tries[key]
+                    - 0.25 * min(3, self.failures[key])
+                    + 0.05 * min(10, self.counts[key]),
+                    self.rng.random(),
+                )
             observed = self.counts[key] + pending[key]
             tier = int(observed >= 2)
             # E2 showed repeated distal failures. Keep trying an undersampled cell
@@ -97,7 +142,7 @@ class CupSampler:
         for slot in range(n):
             if self.targeted:
                 ranked = {
-                    k: sorted(CELLS, key=lambda ij: priority(k, ij, slot))
+                    k: sorted(self.eligible(k), key=lambda ij: priority(k, ij, slot))
                     for k in ORIGINS
                 }
 
@@ -109,7 +154,8 @@ class CupSampler:
                     return sum(ranks) + 8 * (self.pairs[pair] + pending_pairs[pair])
 
                 pairs = sorted(
-                    ((a, b) for a in range(16) for b in range(16)), key=priority_pair
+                    product(*(range(len(ranked[k])) for k in ORIGINS)),
+                    key=priority_pair,
                 )
             else:
                 pairs = [(0, 0)] * 64
@@ -144,6 +190,7 @@ class CupSampler:
             if self.balanced:
                 pending_pairs[tuple(cell(k, pos[k]) for k in ORIGINS)] += 1
             output.append(pos)
+        self.batch_index += 1
         return output
 
 
@@ -163,14 +210,23 @@ def fixed_starts(path, count):
     return poses
 
 
-def place_cups(env, env_ids, feedback: str, probe: str = "", balanced: bool = False):
+def place_cups(
+    env,
+    env_ids,
+    feedback: str,
+    probe: str = "",
+    balanced: bool = False,
+    recovery: bool = False,
+):
     import torch
 
     if probe:
         poses = fixed_starts(probe, len(env_ids))
     else:
         if not hasattr(env, "_cup_sampler"):
-            env._cup_sampler = CupSampler(env.cfg.seed, feedback, balanced=balanced)
+            env._cup_sampler = CupSampler(
+                env.cfg.seed, feedback, balanced=balanced, recovery=recovery
+            )
         poses = env._cup_sampler.batch(len(env_ids))
     for name in ORIGINS:
         obj = env.scene[name]

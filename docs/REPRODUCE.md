@@ -165,7 +165,28 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalo
 
 The balanced reset is training-only. With no preceding E1 demonstrations its marginal histograms start empty. It adds eight ranks to the sum of marginal ranks per earlier use of the cell pair. This encourages new combinations without requiring that all 256 combinations be physically possible. The remaining rules and limits are described in the protocol. The command records the complete attempted sequence, the timing and the training-only RectLight ranges. The same 100 E5 episodes supply both E5 and E6.
 
-Before opening the reserved split, run the selection check once. It rechecks all four sources, both merges, hashes, light draws for every recorded frame, the paired controller check, completed training runs, development cohorts and pairwise factors. The choice uses only the number of development hits and the predeclared tie rule. Our original decision uses `report/design.json`. The following commands write a separate one for a new run. Keep the environment variable set across the commands and any new tmux sessions. No part of the final test is used to change the selection.
+### Matched additions after E5
+
+Check the E5 verification grid. The second feedback round is conditional on at least one blue cell with fewer than two demonstrations. Use the E5 development regions as a frozen reference. Save both independent 50-episode additions before opening the reserved split. The two runs share seed 1107, four slots per batch, the same position proposal sequence, lighting draws and strict acceptance checks. Both use a 288-attempt ceiling. The E8 command transfers 15 steps of retreat time to the descent only in batches targeting under-covered blue cells. The extra controller checks use separate trajectories and never enter ACT.
+
+```bash
+reference=outputs/study/e5/dev/regions.csv
+bash scripts/cup_pipeline/sim.sh live add_standard 1107 288 4 collect local/cup_standard 50 recovery "$reference" 0
+bash scripts/cup_pipeline/assemble.sh e7
+bash scripts/cup_pipeline/fit.sh e7
+bash scripts/cup_pipeline/sim.sh live add_delayed 1107 288 4 collect local/cup_delayed 50 recovery "$reference" 15
+bash scripts/cup_pipeline/assemble.sh e8
+bash scripts/cup_pipeline/evaluate.sh e7 dev
+bash scripts/cup_pipeline/fit.sh e8
+bash scripts/cup_pipeline/evaluate.sh e8 dev
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog dev e1 e2 e3 e4 e5 e6 e7 e8
+```
+
+For shorter wall time, the E7 fit may overlap the delayed collection and the E8 fit may overlap E7 evaluation. Run only one simulation and one fit at a time. `assemble.sh` compares the saved grid with E5's current development grid, replays the position proposals, checks each of the 600 phase labels per attempt and recomputes all light draws, including unsuccessful attempts. It appends the successes to an immutable copy of E5. Both fits use 150 episodes, 89,250 frames and the original 20,000 updates. Allow at least 154 GiB of available RAM for the image cache alone. The two additions can overlap because their proposal streams are matched. The report counts shared trajectory hashes and verifies the common prefix of complete rounds. Neither addition may duplicate any trajectory in the same training set.
+
+### Selection and testing
+
+Before opening the reserved split, run the selection check once. It rechecks all six sources, all four merges, hashes, light draws for every recorded frame, the paired controller check, completed training runs, development cohorts and pairwise factors. The choice uses only the number of development hits and the predeclared tie rule. Our original decision uses `report/design.json`. The following commands write a separate one for a new run. Keep the environment variable set across the commands and any new tmux sessions. No part of the final test is used to change the selection.
 
 ```bash
 export CUP_DESIGN="$PWD/outputs/study/new-design.json"
@@ -176,8 +197,10 @@ bash scripts/cup_pipeline/evaluate.sh e3 final
 bash scripts/cup_pipeline/evaluate.sh e4 final e3 25
 bash scripts/cup_pipeline/evaluate.sh e5 final
 bash scripts/cup_pipeline/evaluate.sh e6 final e5 25
+bash scripts/cup_pipeline/evaluate.sh e7 final
+bash scripts/cup_pipeline/evaluate.sh e8 final
 bash scripts/cup_pipeline/general.sh python report/selection.py pair-final --selection "$CUP_DESIGN"
-bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog final e1 e2 e3 e4 e5 e6
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalog final e1 e2 e3 e4 e5 e6 e7 e8
 ```
 
 Each call for the final split checks that the requested model, horizon, weights and all original development logs match the decision. It then runs 100 episodes in eight slots, with four active slots in the last round. The evaluator supplies a 20-second limit at 60 Hz and uses episode IDs to reset pose, light and text. The comparison checks the logged factors for equality. `outputs/study/pairs/<split>/<left>-vs-<right>/` stores the paired counts. Each dataset has its own coverage groups. Inside and outside rates from two different training sets can have different denominators, so compare the fixed subsets and raw paired changes as well.

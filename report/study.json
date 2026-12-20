@@ -3,13 +3,17 @@
     "e1": "e1",
     "random": "add_random",
     "target": "add_target",
-    "balanced": "e5"
+    "balanced": "e5",
+    "standard": "add_standard",
+    "delayed": "add_delayed"
   },
   "models": {
     "e1": "E1 original",
     "e2": "E2 random",
     "e3": "E3 targeted",
-    "e5": "E5 balanced"
+    "e5": "E5 balanced",
+    "e7": "E7 control",
+    "e8": "E8 delayed"
   },
   "trials": {
     "e1": {
@@ -46,6 +50,18 @@
       "short": "E6 shorter",
       "model": "e5",
       "horizon": 25,
+      "heldout": true
+    },
+    "e7": {
+      "short": "E7 control",
+      "model": "e7",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e8": {
+      "short": "E8 delayed",
+      "model": "e8",
+      "horizon": 100,
       "heldout": true
     }
   },
@@ -90,6 +106,26 @@
       [
         "e4",
         "e6"
+      ],
+      [
+        "e1",
+        "e7"
+      ],
+      [
+        "e1",
+        "e8"
+      ],
+      [
+        "e5",
+        "e7"
+      ],
+      [
+        "e5",
+        "e8"
+      ],
+      [
+        "e7",
+        "e8"
       ]
     ],
     "final": [
@@ -132,6 +168,26 @@
       [
         "e4",
         "e6"
+      ],
+      [
+        "e1",
+        "e7"
+      ],
+      [
+        "e1",
+        "e8"
+      ],
+      [
+        "e5",
+        "e7"
+      ],
+      [
+        "e5",
+        "e8"
+      ],
+      [
+        "e7",
+        "e8"
       ]
     ]
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: bash scripts/cup_pipeline/sim.sh live|batch|record ID SEED COUNT ENVS demo|collect|act [DATASET_ID|CHECKPOINT] [TARGET|HORIZON] [PROFILE] [FEEDBACK|DELAY]
+# Usage: bash scripts/cup_pipeline/sim.sh live|batch|record ID SEED COUNT ENVS demo|collect|act [DATASET_ID|CHECKPOINT] [TARGET|HORIZON] [PROFILE] [FEEDBACK|DELAY] [RECOVERY_DELAY]
 set -eo pipefail
 cd "$(dirname "$0")/../.."
 export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
@@ -51,6 +51,10 @@ case "$job" in
             if [[ ${9:-} == balanced ]]; then
                 [[ ${10:-} == 0 || ${10:-} == 15 ]] || { echo 'Balanced collection needs an explicit 0 or 15 step delay'; exit 2; }
                 args+=(--cup_close_delay "${10}")
+            elif [[ ${9:-} == recovery ]]; then
+                [[ -s ${10:-} && ( ${11:-} == 0 || ${11:-} == 15 ) ]] || { echo 'Recovery needs the reference CSV and 0 or 15 step delay'; exit 2; }
+                cp -- "${10}" "$out/reference.csv"
+                args+=(--cup_feedback "$out/reference.csv" --cup_close_delay "${11}")
             elif [[ -n ${10:-} ]]; then args+=(--cup_feedback "${10}"); fi
         fi
         ;;
@@ -68,7 +72,7 @@ printf '\n' >>"$out/command.sh"
 date -Is
 git rev-parse HEAD
 sha256sum "${args[0]}" eval/cup_stacking_eval.py scripts/cup_pipeline/sim.sh \
-    packages/simulator/src/simulator/utils/{cup_capture,cup_sampling,domain_randomization}.py \
+    packages/simulator/src/simulator/utils/{cup_capture,cup_sampling,domain_randomization,scene_factors}.py \
     packages/simulator/src/simulator/{tasks/cup_stacking/cup_stacking_env_cfg,datagen/state_machine/cup_stacking}.py > "$out/sources.sha256"
 printf '%q ' python "${args[@]}"
 echo
