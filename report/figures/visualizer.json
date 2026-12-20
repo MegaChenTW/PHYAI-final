@@ -1,0 +1,19 @@
+{
+  "dataset": "cup_e1",
+  "episode": 49,
+  "rrd": "local_cup_e1_episode_49.rrd",
+  "frames": 595,
+  "front_frames": 595,
+  "wrist_frames": 595,
+  "state_dims": 9,
+  "action_dims": 8,
+  "frame_indices": [
+    0,
+    235,
+    456,
+    594
+  ],
+  "close_index": 235,
+  "release_index": 515,
+  "peak_height_m": 1.1328544616699219
+}

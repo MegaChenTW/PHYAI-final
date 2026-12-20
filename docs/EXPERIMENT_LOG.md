@@ -38,3 +38,30 @@ Supplementary V-AUG uses a separate store and 3 × 3 grid, 2500–8000 intensity
 Orca integration revisions 47282f8, 7810958 and 5ba1289 include the four initial handoffs, Windows playback and the follow-up work in a78e390 (trace) and 91950ac (merge). The coordinator ran the complete general-environment tests on the integrated checkout, with 256 passing and four TorchVision deprecation warnings in 95.55 seconds. Evidence is in `outputs/coord/suite3.log`. The follow-up commands in [reproduction](REPRODUCE.md) verified 4,165 frames, 14 boundary samples, 14 coverage positions, all seven source hashes, two official timeouts and six evidence frames. Both old traces lacked hand observations and neither showed blue lift. The failure stage remains unknown. The paired analysis subsequently added groups for changes in coverage and Wilson intervals for gains among discordant outcomes. Thirteen focused tests passed under e3dbb92. No score changes.
 
 The Win32 browser reported readyState 4 and 1280 × 480 moving video for both a 10-second state-machine recording and a 20-second ACT pilot timeout at `/recordings`. The updated live tab separately showed the E1 stream with frame age 0.1 s. Evidence `outputs/coord/replay.jpg`. The Rerun exports for pilot episodes 0 and 6 each contain 595 samples, nine state channels and eight action channels matching the source samples. Each camera had 595 encoded image entries. Pilot figures in `outputs/report-tests/` serve as layout checks only. The report uses the frozen formal data.
+
+### E1 collection completed · 16:54:52
+
+Elapsed 30 min 25 s on GPU 0. Of 72 attempts, 50 were saved, 19 failed the end-of-script check and three successful slots ran after the quota had been filled. There were 63 first hits under the public geometry, including 10 transient hits that did not persist. Those are scripted trajectories, separate from graded ACT rollouts. Median first hit was step 517. The launcher reported a Python resource-tracker warning about one semaphore at exit. The final dataset was readable. All seven recorded file hashes passed again after the additional integrity checks.
+
+```bash
+.venv/bin/python scripts/cup_pipeline/check_collection.py outputs/runs/e1 datasets/local/cup_e1 50
+bash scripts/cup_pipeline/general.sh python scripts/cup_pipeline/collection_evidence.py outputs/runs/e1 datasets/local/cup_e1
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/e1/audit.jsonl --out-dir outputs/diagnostics/e1
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_merge check --dataset datasets/local/cup_e1
+bash scripts/cup_pipeline/general.sh python report/figures/gen_fig_visualizer.py outputs/study/e1/local_cup_e1_episode_49.rrd datasets/local/cup_e1 49 report/figures/visualizer
+```
+
+The 29,750 samples have 50 valid final poses and 50 close/open pairs. The last episode's two 595-image streams and all action and joint channels were read from the official Rerun recording. Frame 235 is the close command, 456 the highest blue position, 515 the release command and 594 the final recorded state. The maximum absolute final horizontal offsets were 15.49 mm and 14.02 mm. Final height differences were 91.38–92.49 mm. All 100 boundary samples passed the independent LeRobot reader. The additional pose comparison matched 50 first and final measurements with their corresponding accepted slots. Between reset and the first recorded sample the blue and pink medians moved 6.10 and 4.71 mm in XY. Sixteen of 50 changed at least one grid cell. See `outputs/runs/e1/{attempts.csv,collection.json,starts.csv}` and `outputs/study/e1/quality.csv`.
+
+The official VB-POSE check found 5/16 blue and 3/16 pink cells covered, 24 violations and one warning for an out-of-area blue sample. Lighting covered 2/9 cells with 7 violations. Keep both specifications fixed. Dataset manifest SHA-256 `2a5e0eccc489650666de408e0375b1a187d29f497c6cb7a1e5e089a003e55dad`.
+
+### E1 fit and E2 addition · started 16:54:53
+
+Local revision `fcae58516fe027e454f762a00f8f47a7841ef8b7`. The integration tests passed 257 checks with four TorchVision warnings. Run IDs `cup-fit-e1` and `cup-next` are independent tmux sessions. The final E1 validation opened a separate store. GPU 1 training starts after the two coverage checks. GPU 0 uses the public position bounds and unchanged training lighting. The E2 reset sampler is independent of any model output.
+
+```bash
+bash scripts/cup_pipeline/fit.sh e1
+bash scripts/cup_pipeline/sim.sh live add_random 1102 200 4 collect local/cup_random 50 random
+```
+
+The first four wider-range attempts logged all 600 end-effector and finger samples. Three were accepted. Their minimum measured finger gaps were 45–48 mm. The rejected trial also lifted its cup, so a failed placement can occur after a successful pickup.
