@@ -10,7 +10,7 @@
       "seed": 42,
       "rounds": 16,
       "num_envs": 1,
-      "compare_store": "stores/cup-stack-eval-v1"
+      "compare_store": "stores/cup-stack-eval-v1-frozen"
     },
     {
       "tag": "B_official_dev42_16",
@@ -75,6 +75,28 @@
       "rounds": 20,
       "num_envs": 1,
       "compare_store": "stores/cup-stack-eval-v2"
+    },
+    {
+      "tag": "A_official_held2027_20",
+      "script": "scripts/rollout.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v1_60k/checkpoints/060000/pretrained_model",
+      "seed": 2027,
+      "rounds": 20,
+      "num_envs": 1,
+      "compare_store": "stores/cup-stack-eval-v1-frozen"
+    },
+    {
+      "tag": "A_capture_dev42_2",
+      "script": "scripts/ops/rollout_capture.py",
+      "task": "eval/cup_stacking_eval.py",
+      "policy_type": "lerobot-act",
+      "checkpoint": "outputs/train/act_evalaligned_v1_60k/checkpoints/060000/pretrained_model",
+      "seed": 42,
+      "rounds": 2,
+      "num_envs": 1,
+      "capture_dir": "outputs/evidence/capture_A_seed42"
     }
   ]
 }
