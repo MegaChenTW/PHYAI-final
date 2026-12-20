@@ -12,6 +12,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 
 const [, , ffmpeg = 'ffmpeg', chrome = 'google-chrome'] = process.argv;
 const page = readFileSync(new URL('../scripts/cup_view/trials.html', import.meta.url));
+const camera = readFileSync(new URL('../scripts/cup_view/index.html', import.meta.url));
 function movie(seconds) {
   return execFileSync(ffmpeg, [
     '-loglevel', 'error', '-nostdin', '-f', 'lavfi', '-i', 'testsrc2=size=1280x480:rate=12',
@@ -35,10 +36,17 @@ function fixture(keys, selected, split = 'dev') {
   return {split, models, trials, seed: split === 'dev' ? 4107 : 95173, selected};
 }
 
-let data, requested;
+let data, requested, cameraState = 'idle';
+const actions = [];
 const server = createServer((req, res) => {
+  if (req.method !== 'GET') actions.push([req.method, req.url]);
   res.setHeader('Cache-Control', 'no-store');
   const reply = (type, content) => res.writeHead(200, {'Content-Type': type}).end(content);
+  if (req.url === '/') return reply('text/html; charset=utf-8', camera);
+  if (req.url === '/metrics.json') return reply('application/json', '{}');
+  if (req.url === '/status.json') return reply('application/json', JSON.stringify({
+    state: cameraState, service: 'cup-view', controller: 'ACT | example', age_s: 12,
+  }));
   if (req.url === '/trials') return reply('text/html; charset=utf-8', page);
   if (req.url === '/trials.json') return reply('application/json', JSON.stringify(data.final || data.dev || {}));
   const index = /^\/trials\.json\?split=(dev|final)$/.exec(req.url);
@@ -192,10 +200,31 @@ try {
   assert(await evaluate("$('a').length === 2 && $('b').value === 'e4' && $('filter').length === 8"));
   await load({dev, final}, '#dev');
   assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
+  assert.equal(await evaluate("$('episodeLink').hash"), '#dev/e1/e3/2');
+  const exact = '#final/e4/e1/5?pose=bOnly&filter=Gain&blue=0&pink=9';
+  await load({dev, final}, exact);
+  assert.deepEqual(requested.sort(), ['/trials/e1/5.mp4?split=final', '/trials/e4/5.mp4?split=final']);
+  assert.equal(await evaluate("$('episodeLink').hash"), exact);
+  assert.equal(await evaluate("$('episode').value"), '5');
+  assert.equal(await evaluate("$('count').textContent"), '25 of 100 shown');
+  assert.match(await evaluate("$('poseStats').innerText"), /B · 25\/50/);
+  assert(await evaluate("document.documentElement.scrollWidth <= 360"));
+  await evaluate("$('next').click()");
+  await until("!$('play').disabled && $('episode').value === '9'");
+  assert.equal(await evaluate("location.hash"), exact.replace('/5?', '/9?'));
+  await evaluate("location.hash = '#final/e1/e4/30'");
+  await until("$('episode').value === '30' && !$('play').disabled && $('reset').disabled");
+  assert.equal(await evaluate("$('a').value"), 'e1');
+  for (const invalid of ['#dev/e1/e9/1', '#dev/e1/e1/3', '#dev/e1/e3/32', '#dev/e1/e3/0/extra']) {
+    await load({dev, final}, invalid);
+    assert.deepEqual(requested.sort(), ['/trials/e1/2.mp4?split=dev', '/trials/e3/2.mp4?split=dev']);
+    assert.equal(await evaluate('location.hash'), '#dev');
+  }
   await load({dev: fixture(['e1'], null), final}, '#final');
   await evaluate("document.querySelector('a[href=\"#dev\"]').click()");
   await until("$('second').hidden && $('filter').length === 3 && !$('play').disabled");
   assert.equal(await evaluate("document.querySelectorAll('video').length"), 1);
+  assert(await evaluate("$('episodeLink').hidden && !$('episodeLink').hasAttribute('href')"));
   assert.equal(await evaluate("$('pose').length"), 3);
   assert(!/B ·/.test(await evaluate("$('poseStats').innerText")));
   await evaluate("document.querySelector('a[href=\"#final\"]').click()");
@@ -209,8 +238,32 @@ try {
   assert(await evaluate("$('splits').hidden && $('second').hidden && $('change').hidden"));
   await load({});
   assert.deepEqual(requested, []);
+  await call('Page.navigate', {url: 'http://127.0.0.1:' + server.address().port + '/'});
+  await until("document.querySelector('#status')?.textContent === 'Idle' && !launch.hidden");
+  assert(await evaluate("message.hidden && document.documentElement.scrollWidth <= 360"));
+  const lab = 'cd ~/PHYAI-final && python3 -m scripts.cup_pipeline.watch ';
+  assert.equal(await evaluate('command.textContent'), lab + 'scripted');
+  await evaluate("preview.value = 'act'; preview.dispatchEvent(new Event('change'))");
+  assert.equal(await evaluate('command.textContent'), lab + 'act');
+  await evaluate("preview.value = 'act --policy e8'; terminal.value = 'win'; terminal.dispatchEvent(new Event('change'))");
+  const ssh = 'ssh.exe -t lab-6000 "' + lab + 'act --policy e8"';
+  assert.equal(await evaluate('command.textContent'), ssh);
+  // Stub clipboard access to avoid changing the host clipboard.
+  await evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => {window.copied = t}}}); copy.click()");
+  await until("copy.textContent === 'Copied'");
+  assert.equal(await evaluate('window.copied'), ssh);
+  await evaluate("navigator.clipboard.writeText = () => {throw Error()}; copy.click()");
+  assert.equal(await evaluate("window.getSelection().toString()"), ssh);
+  assert(await evaluate("document.documentElement.scrollWidth <= 360"));
+  cameraState = 'waiting';
+  await until("launch.hidden && !message.hidden");
+  cameraState = 'idle';
+  await until("!launch.hidden && message.hidden");
+  assert.equal(await evaluate('command.textContent'), ssh);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(requested, []);
   assert.deepEqual(exceptions, []);
-  console.log('ACT trial viewer smoke test passed.');
+  console.log('ACT trial viewer and read-only live preview tests passed.');
 } finally {
   if (browser.pid && browser.exitCode === null && browser.signalCode === null) {
     browser.kill();

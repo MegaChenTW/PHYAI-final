@@ -182,7 +182,10 @@
       </nav>
       <span id="split" role="status"></span>
     </div>
-    <nav aria-label="Viewer"><a href="/">Live cameras</a><a href="/recordings">Saved trials</a></nav>
+    <nav aria-label="Viewer">
+      <a id="episodeLink" hidden target="_blank" rel="noopener" title="Open this episode with the current policies and filters in a new tab">Episode link</a>
+      <a href="/">Live cameras</a><a href="/recordings">Saved trials</a>
+    </nav>
   </header>
   <section class="empty" id="state" role="status">
     <h2>Looking for ACT trials…</h2>
@@ -450,8 +453,28 @@
     showEpisode(current);
   }
 
+  function updateLink(trial) {
+    const link = $('episodeLink');
+    link.hidden = !trial || policies.length !== 2;
+    if (link.hidden) {
+      link.removeAttribute('href');
+      return;
+    }
+    const params = new URLSearchParams();
+    for (const id of ['pose', 'filter']) {
+      if ($(id).value !== 'all') params.set(id, $(id).value);
+    }
+    for (const cup of cups) if (selectedCell[cup] !== null) params.set(cup, selectedCell[cup]);
+    const suffix = params.toString();
+    const fragment = '#' + [data.split, ...policies, trial.episode].join('/') + (suffix ? '?' + suffix : '');
+    link.setAttribute('href', fragment);
+    // A bare split link stays short. Keep an opened episode link current while browsing.
+    if (location.hash.includes('/') && location.hash !== fragment) history.replaceState(null, '', fragment);
+  }
+
   function showEpisode(trial, retry = null) {
     current = trial;
+    updateLink(trial);
     const index = matches.indexOf(trial);
     $('prev').disabled = index <= 0;
     $('next').disabled = index < 0 || index === matches.length - 1;
@@ -663,11 +686,18 @@
   }
 
   function showSplit() {
-    const requested = location.hash.slice(1);
+    const [path, query] = location.hash.slice(1).split('?', 2);
+    const [requested, a, b, episode] = path.split('/');
     const next = catalogs.get(requested) || catalogs.get('final') || catalogs.get('dev');
-    if (requested && requested !== next.split) history.replaceState(null, '', '#' + next.split);
-    if (data === next) return;
+    const keys = Object.keys(next.models).sort();
+    // Resolve only IDs already present in this cohort, never arbitrary paths from a URL.
+    const linked = requested === next.split && path.split('/').length === 4 &&
+      a !== b && keys.includes(a) && keys.includes(b) &&
+      next.trials.find(t => String(t.episode) === episode);
+    if (!linked && location.hash && location.hash !== '#' + next.split)
+      history.replaceState(null, '', '#' + next.split);
     data = next;
+    current = linked || undefined;
     for (const link of $('splits').children) {
       if (link.hash === '#' + data.split) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -675,10 +705,9 @@
     // Filters and episode IDs are local to one cohort. The two grids are reused.
     selectedCell.blue = selectedCell.pink = null;
     for (const id of ['a', 'b', 'filter', 'pose']) $(id).replaceChildren();
-    const keys = Object.keys(data.models).sort();
     const first = keys[0], second = keys.includes(data.selected) && data.selected !== first ? data.selected : keys.at(-1);
     const single = keys.length === 1;
-    policies = single ? [first] : [first, second];
+    policies = linked ? [a, b] : single ? [first] : [first, second];
     $('split').textContent = (data.split === 'dev' ? 'Development' : 'Final') + ' split · Seed ' + data.seed +
       ' · ' + data.trials.length + ' episodes' +
       (keys.includes(data.selected) ? ' · Selected policy ' + data.selected.toUpperCase() : '');
@@ -703,6 +732,17 @@
     if (!single) Object.assign(poses, {insideB: 'Inside B', outsideB: 'Outside B',
       both: 'Inside both', aOnly: 'Inside A only', bOnly: 'Inside B only', neither: 'Outside both'});
     for (const [value, label] of Object.entries(poses)) $('pose').append(new Option(label, value));
+    if (linked) {
+      const params = new URLSearchParams(query);
+      for (const id of ['pose', 'filter']) {
+        const value = params.get(id);
+        if (Array.from($(id).options).some(o => o.value === value)) $(id).value = value;
+      }
+      for (const cup of cups) {
+        const index = cell(linked, cup);
+        if (index >= 0 && params.get(cup) === String(index)) selectedCell[cup] = index;
+      }
+    }
     changePolicies();
   }
 

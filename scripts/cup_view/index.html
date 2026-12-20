@@ -23,6 +23,18 @@
   #metrics strong { font-weight: 550; font-size: .97rem; font-variant-numeric: tabular-nums; }
   p, footer { color: #bdcbdc; text-align: center; }
   p { padding: 1rem; }
+  #launch { width: min(100%, 56rem); padding: 1.3rem; }
+  #launch h2 { margin: 0; font-size: 1.2rem; }
+  #launch p { text-align: left; margin: .4rem 0 1rem; padding: 0; line-height: 1.5; }
+  .options, .command, #launch nav { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .options label { color: #bdcbdc; font-size: .88rem; }
+  .options select, #copy { border-radius: .4rem; border: 1px solid #405067;
+                          background: #182230; color: #ecf5ff; font: inherit; padding: .5rem; cursor: pointer; }
+  .options select { display: block; max-width: 100%; margin-top: .25rem; }
+  .command { margin: 1rem 0; padding: .8rem; border: 1px solid #334054; border-radius: .4rem; }
+  #command { flex: 1 1 23rem; min-width: 0; font: .9rem/1.5 monospace; overflow-wrap: anywhere; user-select: all; }
+  #copy { color: #08121e; background: #a7d8ff; border: none; font-size: .92rem; font-weight: 600; }
+  #launch nav { font-size: .93rem; gap: .5rem 1.25rem; }
   footer { font-size: .875rem; }
   a { color: #8aceff; text-underline-offset: .2em; }
 </style>
@@ -35,6 +47,33 @@
   <section>
     <img hidden alt="Cup stacking camera feed">
     <p id="message">Waiting for the camera. Enable JavaScript for live updates.</p>
+    <div id="launch" hidden>
+      <h2>Watch a new live run</h2>
+      <p>The previous run has ended. When GPU 0 is free, run this command in your terminal.
+        The two cameras will appear here automatically.</p>
+      <div class="options">
+        <label>Controller
+          <select id="preview">
+            <option value="scripted">Official state machine</option>
+            <option value="act">ACT · Development choice</option>
+            <option value="act --policy e8">ACT · E8</option>
+          </select>
+        </label>
+        <label>Terminal
+          <select id="terminal">
+            <option value="lab">Orca · lab-6000</option>
+            <option value="win">Windows PowerShell</option>
+          </select>
+        </label>
+      </div>
+      <div class="command"><code id="command"></code>
+        <button id="copy" type="button" aria-live="polite">Copy command</button>
+      </div>
+      <nav aria-label="Recordings">
+        <a href="/recordings#scripted">Replay the state machine</a>
+        <a href="/trials#final/e1/e3/8">Compare ACT on trial 8</a>
+      </nav>
+    </div>
   </section>
   <aside id="metrics" aria-label="Latest experiment readings"></aside>
   <footer>Read-only camera &middot; <span id="age">Checking for frames</span>
@@ -47,6 +86,29 @@
   const label = document.querySelector('#controller');
   const status = document.querySelector('#status');
   const message = document.querySelector('#message');
+  const launch = document.querySelector('#launch');
+  const terminal = document.querySelector('#terminal');
+  const preview = document.querySelector('#preview');
+  const command = document.querySelector('#command');
+  const copy = document.querySelector('#copy');
+  function updateCommand() {
+    const lab = 'cd ~/PHYAI-final && python3 -m scripts.cup_pipeline.watch ' + preview.value;
+    command.textContent = terminal.value === 'win' ? 'ssh.exe -t lab-6000 "' + lab + '"' : lab;
+    copy.textContent = 'Copy command';
+  }
+  terminal.onchange = preview.onchange = updateCommand;
+  updateCommand();
+  copy.onclick = async () => {
+    const text = command.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (command.textContent === text) copy.textContent = 'Copied';
+    } catch {
+      if (command.textContent !== text) return;
+      window.getSelection().selectAllChildren(command);
+      copy.textContent = 'Press Ctrl+C';
+    }
+  };
   const age = document.querySelector('#age');
   let stream = null;
   let lastFrame = 0;
@@ -59,8 +121,9 @@
     camera.removeAttribute('src');
     status.className = '';
     status.textContent = label;
-    message.hidden = false;
-    message.textContent = reason;
+    launch.hidden = label !== 'Idle';
+    message.hidden = !launch.hidden;
+    message.textContent = reason || '';
   }
 
   camera.onload = () => {
@@ -68,6 +131,7 @@
     lastFrame = performance.now();
     if (!camera.hidden) return;
     camera.hidden = false;
+    launch.hidden = true;
     message.hidden = true;
     status.className = 'live';
     status.textContent = 'Live';
@@ -137,7 +201,7 @@
       } else if (data.state === 'waiting') {
         pause('Waiting', 'Waiting for the first camera frame.');
       } else if (data.state === 'idle') {
-        pause('Idle', 'This run has ended. Watch a saved trial below or leave this page open for the next live run.');
+        pause('Idle');
       } else if (data.state === 'stale') {
         pause('Stale', 'Frames stopped updating. The camera will resume automatically.');
       } else {
