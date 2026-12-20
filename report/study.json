@@ -1,0 +1,84 @@
+{
+  "collections": {
+    "e1": "e1",
+    "random": "add_random",
+    "target": "add_target"
+  },
+  "models": {
+    "e1": "E1 original",
+    "e2": "E2 random",
+    "e3": "E3 targeted"
+  },
+  "trials": {
+    "e1": {
+      "short": "E1 original",
+      "model": "e1",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e2": {
+      "short": "E2 random",
+      "model": "e2",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e3": {
+      "short": "E3 targeted",
+      "model": "e3",
+      "horizon": 100,
+      "heldout": true
+    },
+    "e4": {
+      "short": "E4 shorter",
+      "model": "e3",
+      "horizon": 25,
+      "heldout": true
+    }
+  },
+  "pairs": {
+    "dev": [
+      [
+        "e1",
+        "e2"
+      ],
+      [
+        "e1",
+        "e3"
+      ],
+      [
+        "e2",
+        "e3"
+      ],
+      [
+        "e3",
+        "e4"
+      ],
+      [
+        "e1",
+        "e4"
+      ]
+    ],
+    "final": [
+      [
+        "e1",
+        "e2"
+      ],
+      [
+        "e1",
+        "e3"
+      ],
+      [
+        "e2",
+        "e3"
+      ],
+      [
+        "e3",
+        "e4"
+      ],
+      [
+        "e1",
+        "e4"
+      ]
+    ]
+  }
+}

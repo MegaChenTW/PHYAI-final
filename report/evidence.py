@@ -362,6 +362,20 @@ def export(design):
         runs[group] = data
     models = {key: model(key, label) for key, label in settings["models"].items()}
     experiments = {key: trial(key, t, models) for key, t in settings["trials"].items()}
+    require(
+        settings["weights"] == {k: m["weights"] for k, m in models.items()},
+        "Model weights differ from the development decision",
+    )
+    require(
+        settings["development_successes"]
+        == {
+            k: r["dev"]["groups"]["overall"]["successes"]
+            for k, r in experiments.items()
+        }
+        and settings["development_logs"]
+        == {k: r["dev"]["official_sha256"] for k, r in experiments.items()},
+        "Development scores differ from the decision record",
+    )
     pairs = {}
     for split in ("dev", "final"):
         pairs[split] = {}

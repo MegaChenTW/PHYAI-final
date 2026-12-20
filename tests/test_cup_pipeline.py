@@ -150,3 +150,67 @@ def test_official_marginal_coverage_can_include_unseen_pair():
     assert included((a[0], b[1]), support)
     outside = cells(((9.001, 6.58), (9.20, 6.43)))
     assert not included(outside, support)
+
+
+def test_viewer_uses_a_paired_win_and_a_separate_failure():
+    from scripts.cup_pipeline.replay import choices
+
+    def case(i, won, lift):
+        return {
+            "episode": i,
+            "official_status": "succeeded" if won else "failed",
+            "first_clearance_step": "300" if lift else "",
+        }
+
+    base = {i: case(i, i == 0, False) for i in range(4)}
+    candidate = {i: case(i, i < 2, i != 2) for i in range(4)}
+    slots = choices(base, candidate)
+    assert slots == {
+        "baseline": base[1],
+        "selected": candidate[1],
+        "failure": candidate[3],
+    }
+    assert choices(base, base)["selected"] == base[0]
+    for row in candidate.values():
+        row["official_status"] = "failed"
+    assert choices(base, candidate)["selected"] == candidate[0]
+    assert choices(base, candidate)["failure"] == candidate[1]
+    with pytest.raises(ValueError, match="complete"):
+        choices(base, {0: candidate[0]})
+
+
+def test_viewer_preserves_original_clip_and_refuses_to_replace_it(tmp_path):
+    from scripts.cup_pipeline.replay import write_clips
+
+    path = tmp_path / "original.mp4"
+    path.write_bytes(b"xxxxftyp0123")
+    clip = dict(
+        path=path,
+        failure_stage="unknown",
+        experiment_id="e1_final",
+        seed=95173,
+        episode=9,
+        official_status="failed",
+        model="e1",
+        horizon=100,
+        weights="a" * 64,
+    )
+    slots = {"baseline": clip}
+    manifest = write_clips(slots, tmp_path)
+    assert write_clips(slots, tmp_path) == manifest
+    assert (tmp_path / "rec-baseline.mp4").read_bytes() == path.read_bytes()
+    assert "trial 9" in manifest["baseline"]["caption"]
+    path.write_bytes(b"xxxxftyp0124")
+    with pytest.raises(ValueError, match="different run"):
+        write_clips(slots, tmp_path)
+
+
+def test_development_tie_breaker_uses_horizon_then_run_id():
+    from report.selection import rank
+
+    configs = {k: {"horizon": v} for k, v in (("e4", 25), ("e3", 100), ("e1", 100))}
+    assert rank(configs, {"e4": 1, "e3": 1, "e1": 1}) == "e1"
+    assert rank(configs, {"e4": 1, "e3": 1, "e1": 0}) == "e3"
+    assert rank(configs, {"e4": 2, "e3": 1, "e1": 1}) == "e4"
+    with pytest.raises(ValueError, match="Missing"):
+        rank(configs, {"e4": 0})

@@ -1,0 +1,745 @@
+"""Build the English report using local, measured evidence and the supplied team details."""
+
+import argparse
+import json
+from pathlib import Path
+
+from layout import AMBER, Report
+
+HERE = Path(__file__).resolve().parent
+FIGURES = HERE / "figures"
+SECTIONS = [
+    "Task Description",
+    "Data Collection",
+    "Policy Training",
+    "Experimental Results",
+    "Discussion",
+    "Work Distribution",
+    "Resources",
+]
+
+
+def section(doc, number, title, *, first=True):
+    name = SECTIONS[number - 1]
+    doc.page(
+        f"{number:02d}   /   {name}",
+        title,
+        bookmark=f"{number}. {name}" if first else None,
+    )
+
+
+def pct(value):
+    return "N/A" if value is None else f"{value:.1%}"
+
+
+def interval(group):
+    if not group["trials"]:
+        return "N/A"
+    return f"{group['wilson_low'] * 100:.1f}–{group['wilson_high'] * 100:.1f}%"
+
+
+def ratio(group):
+    n = group["trials"]
+    return f"{group['successes']}/{n}" if n else "N/A"
+
+
+def result(group):
+    return f"{ratio(group)} ({pct(group['rate'])})" if group["trials"] else "N/A"
+
+
+def task(doc, facts):
+    section(doc, 1, "Cup Stacking with ACT")
+    doc.lead(
+        "Can an imitation policy stack cups when they start beyond the positions it has seen? We compare two ways to spend the same budget of 50 additional demonstrations."
+    )
+    doc.figure(FIGURES / "task.pdf")
+    doc.caption(
+        "Figure 1. Front camera from the official state machine, seed 73, first trial. The robot lifts the blue cup over the pink cup and releases it. These frames show the intended behavior. Only learned-policy rollouts count toward the results."
+    )
+    doc.heading("The 20-second task")
+    doc.paragraph(
+        "A simulated Franka Panda must pick up the blue cup and place it on the pink one. The public evaluator checks the difference between their root positions after every control step. It stops on the first simultaneous match on all three axes or when time runs out."
+    )
+    doc.table(
+        ["Quantity", "Requirement", "Interpretation"],
+        [
+            [
+                "Horizontal x",
+                "|x blue − x pink| ≤ 20 mm",
+                "Independent tolerance along x",
+            ],
+            [
+                "Horizontal y",
+                "|y blue − y pink| ≤ 20 mm",
+                "Independent tolerance along y",
+            ],
+            ["Vertical z", "80 ≤ z blue − z pink ≤ 100 mm", "Blue must be above pink"],
+            ["Time limit", "20 s at 60 Hz", "Up to 1,200 control steps"],
+        ],
+        [23, 37, 40],
+    )
+    doc.paragraph(
+        "The test does not demand a sustained stack or an open gripper at termination. Brief contact can therefore count as success. We separately check whether an expert demonstration still has the desired geometry at its last recorded frame."
+    )
+    doc.heading("What the policy observes")
+    doc.paragraph(
+        "At each policy query, ACT receives two 640 × 480 RGB views and nine joint positions. It predicts seven absolute arm joint targets in radians and a gripper signal. Negative closes the gripper and zero or positive opens it. Exact cup poses, lighting values and task text play no role in ACT inference."
+    )
+    doc.callout("Held-out result", facts["headline"])
+
+
+def collection(doc, facts):
+    c = facts["collections"]
+    n = sum(r["outcomes"]["accepted"] for r in c.values())
+    section(doc, 2, "What the robot saw during collection")
+    doc.lead(
+        f"The official state machine produced all {n} distinct formal demonstrations. Random and targeted collection changed the reset positions while preserving the controller and both cameras."
+    )
+    rows = []
+    for key, label in zip(
+        ("e1", "random", "target"),
+        ("Original positions", "Random addition", "Targeted addition"),
+        strict=True,
+    ):
+        record = c[key]
+        a = record["outcomes"]
+        rows.append(
+            [
+                label,
+                str(record["seed"]),
+                record["attempts"],
+                a["accepted"],
+                record["attempts"] - a["accepted"] - a.get("quota_complete", 0),
+                a.get("quota_complete", 0),
+                record["transient_hits"],
+            ]
+        )
+    doc.table(
+        ["Source", "Seed", "Tried", "Saved", "Rejected", "Unused", "Brief hits"],
+        rows,
+        [28, 10, 10, 11, 14, 12, 15],
+        numeric=(1, 2, 3, 4, 5, 6),
+    )
+    doc.caption(
+        "Each round ran four parallel attempts. Unused slots passed after the quota was filled. Brief hits reached the public pose criterion and lost it before the end. These count among rejected trials, so the columns overlap."
+    )
+    doc.figure(FIGURES / "visualizer.pdf", height=296)
+    viz = json.loads((FIGURES / "visualizer.json").read_text())
+    doc.caption(
+        f"Figure 2. Official LeRobot dataset visualizer recording, E1 episode {viz['episode']} (zero based). The two views correspond to the first saved frame, gripper closure, maximum blue height and final placement. The joint panel compares the measured angle with its target. The gap is the sum of both finger positions."
+    )
+    doc.heading("Independent quality checks")
+    doc.paragraph(
+        "State machine 100%, keyboard teleoperation 0%, custom controller 0%. The seven pilot episodes belong to a separate smoke test. All formal recordings used LeRobot v3. After skipping five steps, the recorder stored 595 samples per episode at 60 Hz. Cameras refresh at 30 Hz, so neighboring samples can share an image."
+    )
+    doc.paragraph(
+        "We checked time alignment, video lengths, finite states and actions, gripper transitions and the final cup offsets. We also read both camera streams and compared all 17 state and action channels in the visualizer export with the original Parquet rows."
+    )
+
+
+def training(doc, facts):
+    section(doc, 3, "A shared ACT training protocol")
+    doc.lead(
+        "One observation predicts the next 100 actions. The baseline executes the entire chunk before computing a new one from the latest camera views and joint positions, about once every 1.67 seconds."
+    )
+    doc.heading("Architecture")
+    doc.paragraph(
+        "We trained the LeRobot 0.4.4 Action Chunking Transformer (ACT) [1, 2]. A ResNet-18 initialized with ImageNet weights encodes the front and wrist views. The Transformer combines visual features, the current joint state and a 32-dimensional latent variable to predict a sequence of eight-dimensional commands."
+    )
+    doc.paragraph(
+        "During training, a conditional variational autoencoder infers a latent distribution from the joint state and demonstrated actions. The objective adds a KL penalty to the L1 action error. Padding masks exclude future actions beyond the end of the episode. Inference uses a zero latent vector."
+    )
+    doc.table(
+        ["Setting", "Value for E1, E2 and E3"],
+        [
+            ["Control and horizon", "60 Hz, 100 predicted steps, 100 executed steps"],
+            ["Transformer", "Width 512, 8 heads, 4 encoder layers, 1 decoder layer"],
+            ["Feed-forward block", "Width 3,200, ReLU, dropout 0.1"],
+            ["Latent encoder", "4 layers, latent width 32, KL weight 10"],
+            ["Optimizer", "AdamW, learning rate 0.00001 including backbone"],
+            ["Regularization", "Weight decay 0.0001, gradient norm limit 10"],
+            ["Updates", "20,000 steps, batch 16, seed 1000, full precision"],
+            ["Checkpointing", "Every 5,000 steps. Evaluate the last step."],
+            [
+                "Augmentation and smoothing",
+                "No image augmentation or temporal ensembling",
+            ],
+        ],
+        [35, 65],
+        row_height=20,
+    )
+    doc.heading("Data and compute budget")
+    doc.paragraph(
+        "All three fits draw 320,000 training windows. That is 10.76 passes over E1 and 5.38 over each larger dataset. The fixed number of updates controls compute but changes exposure per example. We train each model independently and share the same ResNet initialization."
+    )
+    doc.paragraph(
+        "The preprocessor uses ImageNet image statistics and training-set mean and standard deviation for states and actions. The postprocessor converts predictions back to physical units. The official loader can rewrite its configuration during inference, so each evaluation uses a separate checkpoint copy."
+    )
+    doc.heading("Runtime checks")
+    doc.paragraph(
+        "One RTX PRO 6000 Blackwell Max-Q ran Isaac Sim 5.1 and another ran ACT with PyTorch 2.7.0 and CUDA 12.8. The host cache decoded both immutable camera streams with PyAV. We checked exact pixel, state, action and padding-mask agreement at five indices, then reloaded the trained policy and verified a finite eight-value prediction."
+    )
+    doc.caption(
+        "LeRobot 0.4.4 supports temporal ensembling when n_action_steps is 1. The main runs leave the coefficient unset. Each rollout resets the action queue between rounds."
+    )
+
+
+def is_ready(credits, facts):
+    members = credits["members"]
+    if members and (
+        sum(m["share"] for m in members) != 100
+        or not all(m["name"] and m["work"] and 0 < m["share"] <= 100 for m in members)
+    ):
+        raise ValueError("Check the student contributions and total")
+    return bool(
+        credits["group_id"]
+        and members
+        and credits["published_commit"]
+        and set(facts["models"]) <= set(credits["datasets"])
+        and credits["checkpoint"]
+        and credits["verified_public_access"]
+    )
+
+
+def resources(doc, facts, credits):
+    section(doc, 6, "Team contributions")
+    if credits["members"]:
+        doc.paragraph("Group " + str(credits["group_id"] or "TODO"))
+        doc.table(
+            ["Student", "Responsibilities", "Share"],
+            [(m["name"], m["work"], str(m["share"]) + "%") for m in credits["members"]],
+            [23, 64, 13],
+            numeric=(2,),
+        )
+    else:
+        doc.paragraph(
+            "TODO   Add the group ID, student names, responsibilities and confirmed contribution percentages totaling 100%.",
+            color=AMBER,
+        )
+    doc.sections.append(("7. Resources", doc.page_number - 1))
+    doc.y -= 5
+    doc.line(doc.y)
+    doc.y -= 26
+    doc.put(46, doc.y, "07   /   Resources", "Sans-Bold", 12.5, "#006B61")
+    doc.y -= 12
+    doc.heading("Project artifacts")
+    for key, model in facts["models"].items():
+        record = credits["datasets"].get(key)
+        if record:
+            doc.link(
+                f"{model['label']} · Hugging Face dataset · {record['revision'][:12]}",
+                record["url"],
+            )
+    if set(facts["models"]) - set(credits["datasets"]):
+        doc.paragraph(
+            "TODO   Add public Hugging Face dataset links and immutable revisions for every training set.",
+            color=AMBER,
+        )
+    if credits["checkpoint"]:
+        record = credits["checkpoint"]
+        doc.link("Hugging Face checkpoint · " + record["revision"][:12], record["url"])
+    else:
+        doc.paragraph(
+            "TODO   Add the public Hugging Face checkpoint link and revision. The table below identifies the locally evaluated weights.",
+            color=AMBER,
+        )
+    if credits["published_commit"] and credits["verified_public_access"]:
+        doc.link(
+            "Project repository · " + credits["published_commit"][:12],
+            credits["repository"] + "/tree/" + credits["published_commit"],
+        )
+    else:
+        doc.paragraph(
+            "TODO   Confirm a public project revision. The configured GitHub address returned HTTP 404 without login on 20 December 2026.",
+            color=AMBER,
+            gap=3,
+        )
+        doc.caption(credits["repository"])
+    doc.heading("Local reproducibility record")
+    rows = [
+        [m["label"], m["dataset_sha256"][:14], m["weights"][:14], m["git"][:10]]
+        for m in facts["models"].values()
+    ]
+    doc.table(
+        ["Training set", "Data manifest", "ACT weights", "Training code"],
+        rows,
+        [26, 26, 26, 22],
+        font_size=9.2,
+    )
+    doc.caption(
+        "Data and weight columns show SHA-256 prefixes for the file manifest and model.safetensors. The last column identifies the training Git commit. Full hashes, commands, paired results and the report build instructions are in the project records."
+    )
+    doc.heading("References")
+    doc.link(
+        "[1]  Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware",
+        "https://arxiv.org/abs/2304.13705",
+    )
+    doc.caption(
+        "T. Z. Zhao, V. Kumar, S. Levine and C. Finn. Robotics: Science and Systems, 2023.",
+        gap=6,
+    )
+    doc.link("[2]  LeRobot", "https://github.com/huggingface/lerobot")
+    doc.caption(
+        "Hugging Face. Dataset v3, ACT implementation and preprocessing, version 0.4.4.",
+        gap=6,
+    )
+    doc.link(
+        "[3]  Course project code",
+        "https://github.com/HCIS-lab/physical-ai26-course-project",
+    )
+    doc.caption(
+        "HCIS Lab. Public Cup Stacking evaluation, demonstration generator and verification tools. Course Project: Robot Learning from Evaluation Feedback, sections 3.5, 5.4–5.8 and 6–7.",
+        gap=6,
+    )
+    doc.link(
+        "[4]  LeRobot Dataset Visualizer",
+        "https://huggingface.co/spaces/lerobot/visualize_dataset",
+    )
+    doc.caption(
+        "We rendered the local Rerun recording produced by the LeRobot dataset visualizer."
+    )
+
+
+def pose_coverage(doc, facts):
+    section(doc, 4, "Where did the demonstrations start?")
+    doc.lead(
+        "The public evaluator places each cup over a 20 × 20 cm region. The original generator samples a smaller rectangle for each cup, especially for the pink target."
+    )
+    doc.paragraph(
+        "We fixed the Object Poses requirement (VB-POSE) before training. Blue ranges from x = 8.80 to 9.00 m, pink from 9.00 to 9.20 m and both from y = 6.38 to 6.58 m. A 4 × 4 grid resolves 5 cm differences. Requiring two starts per cell tests repeat coverage and is feasible with 32 perfectly balanced episodes. Pairs must start at least 11 cm apart."
+    )
+    doc.figure(FIGURES / "coverage.pdf", height=320)
+    doc.caption(
+        "Figure 3. Each number counts first recorded poses in the official verification store. Rows show separate marginal grids. A demonstration contributes once per cup unless its first position falls outside the bounds. Colors use the same thresholds in all panels."
+    )
+    table = []
+    for k in ("e1", "e2", "e3"):
+        m = facts["models"][k]
+        table.append(
+            [
+                m["label"],
+                m["episodes"],
+                f"{m['covered']['blue_cup']}/16",
+                f"{m['covered']['pink_cup']}/16",
+                m["pose_violations"],
+                m["pose_warnings"],
+                "Met" if m["pose_met"] else "Unmet",
+            ]
+        )
+    doc.table(
+        ["Dataset", "Demos", "Blue", "Pink", "Violations", "Warnings", "Spec"],
+        table,
+        [23, 11, 10, 10, 15, 15, 16],
+        numeric=(1, 2, 3, 4, 5),
+        row_height=19,
+    )
+    c = facts["collections"]["e1"]
+    doc.paragraph(
+        f"The simulator records rollout poses immediately after reset. Training records start at step six. In E1, {c['changed_either_cell']} of 50 accepted episodes changed at least one cell between these times. A warning can reflect a small settling displacement. We kept the original grid and the official counts."
+    )
+
+
+def acquisition(doc, facts):
+    section(doc, 4, "From failures to two new datasets", first=False)
+    base = facts["trials"]["e1"]["dev"]
+    doc.lead(
+        f"On the 32 development trials, E1 succeeded in {ratio(base['groups']['overall'])}. The official comparison placed {base['groups']['out']['trials']} trials outside its two-cup pose coverage."
+    )
+    doc.heading("What changed after E1")
+    doc.paragraph(
+        "The default training resets span x = 8.90–9.00 m and y = 6.47–6.57 m for blue, but only x = 9.09–9.12 m and y = 6.45–6.48 m for pink. The policy could learn to return to a narrow target region without learning how to place the cup across the table."
+    )
+    doc.paragraph(
+        "E2 and E3 keep exactly the same first 50 E1 episodes. Each adds 50 disjoint demonstrations from the public pose range. We checked video hashes, frame order, task labels, revised statistics and 100-step action windows after merging. Neither addition used held-out trials."
+    )
+    doc.heading("Random addition · E2")
+    doc.paragraph(
+        "We sampled both cups uniformly within their public rectangles and rejected pairs closer than 11 cm. Rejection and filtering for successful placement can make the distribution of saved examples uneven."
+    )
+    doc.heading("Targeted addition · E3")
+    doc.paragraph(
+        "We prioritized cells with fewer than two saved examples. Within each priority group we favored lower counts, discounted up to three E1 development failures by 0.25 each and added 0.15 per attempt to limit repeated selection of difficult cells. After eight proposals to a still-underfilled cell, only one slot retained its usual priority. This prevented a few difficult starts from taking all four slots."
+    )
+    doc.paragraph(
+        "The sampler used a 7 mm margin inside each chosen cell to reduce boundary drift, then updated the counts from the accepted first recorded positions. This changes the within-cell distribution as well as the allocation. Differences from E2 could reflect either change."
+    )
+    doc.heading("Demonstration quality")
+    rows = []
+    for key in ("e1", "e2", "e3"):
+        m = facts["models"][key]
+        rows.append(
+            [
+                m["label"],
+                f"{m['frames']:,}",
+                f"{m['gripper_pairs']}/{m['episodes']}",
+                f"{m['max_abs_dx_mm']:.1f}",
+                f"{m['max_abs_dy_mm']:.1f}",
+                f"{m['min_dz_mm']:.1f}–{m['max_dz_mm']:.1f}",
+            ]
+        )
+    doc.table(
+        ["Dataset", "Frames", "Close/open", "Max |Δx|", "Max |Δy|", "Δz range"],
+        rows,
+        [22, 14, 17, 14, 14, 19],
+        numeric=(1, 2, 3, 4, 5),
+    )
+    doc.caption(
+        "The last three columns use millimetres at the final recorded step. Close/open counts episodes with two gripper command transitions. Only successful state-machine trajectories with a valid final position entered training."
+    )
+    doc.paragraph(
+        "The scripted controller checks a looser horizontal tolerance of 5 cm and ignores height. Applying the stricter final check during collection reduces poor demonstrations but can exclude difficult starts. The official evaluation still ends on the first valid placement."
+    )
+
+
+def learn(doc, facts):
+    section(doc, 4, "Learning curves and model selection", first=False)
+    doc.figure(FIGURES / "loss.pdf", height=200)
+    doc.caption(
+        "Figure 4. Total ACT training loss on a logarithmic axis. Faint lines show each 50-step average. Markers trace means over 400 steps. The curves summarize training windows, so a lower value alone cannot establish improved control."
+    )
+    rows = []
+    for m in facts["models"].values():
+        first = m["curve"][0][1]
+        last = m["curve"][-1][1]
+        rows.append(
+            [
+                m["label"],
+                f"{first:.3f}",
+                f"{m['tail_mean']:.3f}",
+                f"{last:.3f}",
+                f"{m['interval']['seconds'] / 60:.1f} min",
+            ]
+        )
+    doc.table(
+        ["Training set", "First 50", "Last 500", "Last 50", "Fit time"],
+        rows,
+        [30, 15, 18, 17, 20],
+        numeric=(1, 2, 3, 4),
+        row_height=19,
+    )
+    doc.paragraph(facts["fit_notes"])
+    doc.heading("Development evaluation")
+    doc.paragraph(
+        "We used the public Cup Stacking evaluation with 32 development episodes generated from seed 4107. Eight environments ran in parallel, with an action queue reset between rounds. Each policy faced matching initial positions, illumination and instructions. The checkpoint for every primary fit comes from step 20,000."
+    )
+    rows = []
+    for key, r in facts["trials"].items():
+        g = r["dev"]["groups"]
+        rows.append(
+            [
+                r["short"],
+                r["horizon"],
+                result(g["overall"]),
+                interval(g["overall"]),
+                ratio(g["in"]),
+                ratio(g["out"]),
+            ]
+        )
+    doc.table(
+        ["Configuration", "Horizon", "Success", "95% CI", "Inside", "Outside"],
+        rows,
+        [24, 11, 22, 18, 11, 14],
+        numeric=(1, 2, 3, 4, 5),
+        font_size=9.0,
+        row_height=19,
+    )
+    doc.caption(
+        "Inside requires both cups to start in covered cells of the training dataset. Outside includes every remaining episode. N/A denotes a zero denominator. Intervals are Wilson 95% intervals for trial-level rates."
+    )
+    doc.paragraph(
+        "E4 uses the identical E3 weights and executes 25 of the 100 predicted actions, allowing a new prediction after 0.42 s. All other inference settings stay fixed. We ranked configurations by development successes, breaking ties in favor of the original horizon and then the earlier experiment."
+    )
+    doc.callout("Choice before held-out evaluation", facts["selection_notes"])
+
+
+def final_runs(facts):
+    return {k: r for k, r in facts["trials"].items() if "final" in r}
+
+
+def heldout(doc, facts):
+    section(doc, 4, "Performance on 100 unseen starts", first=False)
+    doc.lead(facts["heldout_lead"])
+    doc.figure(FIGURES / "heldout.pdf", height=232)
+    doc.caption(
+        "Figure 5. Each point is a success rate across 100 trials from the reserved seed 95173. The whiskers are Wilson 95% intervals. The simulator stops after the first qualifying step or 20 seconds. All configurations use the same initial conditions."
+    )
+    doc.heading("Success by each dataset’s own coverage")
+    rows = []
+    for v in final_runs(facts).values():
+        g = v["final"]["groups"]
+        rows.append(
+            [
+                v["short"],
+                result(g["in"]),
+                interval(g["in"]),
+                result(g["out"]),
+                interval(g["out"]),
+            ]
+        )
+    doc.table(
+        ["Configuration", "Inside", "95% CI", "Outside", "95% CI"],
+        rows,
+        [21, 22, 17, 22, 18],
+        numeric=(1, 2, 3, 4),
+        font_size=9.1,
+    )
+    doc.paragraph(facts["inside_notes"])
+    doc.heading("Fixed trials, different outcomes")
+    rows = []
+    for pair, record in facts["pairs"]["final"].items():
+        group = record["groups"]["overall"]
+        rows.append(
+            [
+                pair.replace("-vs-", " to ").upper(),
+                group["both_succeeded"],
+                group["gained"],
+                group["lost"],
+                group["both_failed"],
+                f"{group['rate_change'] * 100:+.1f} pp",
+            ]
+        )
+    doc.table(
+        ["Comparison", "Both won", "Gained", "Lost", "Both failed", "Change"],
+        rows,
+        [24, 14, 14, 12, 17, 19],
+        numeric=(1, 2, 3, 4, 5),
+        row_height=18,
+        font_size=9.1,
+    )
+    doc.caption(
+        "Gained counts failures that became successes. Lost counts the reverse. The rate difference in percentage points uses the same 100 trials. Intervals for separate rates do not measure uncertainty in their difference."
+    )
+    doc.paragraph(facts["paired_notes"])
+
+
+def spatial(doc, facts):
+    section(doc, 4, "Which starts were difficult?", first=False)
+    doc.figure(FIGURES / "regional.pdf", height=321)
+    doc.caption(
+        "Figure 6. Held-out successes by initial cup cell on the identical test set. Both rows use all trials. A single episode contributes to one blue cell and one pink cell. Cell-level denominators can be small. The archived regional tables give individual Wilson intervals."
+    )
+    doc.paragraph(facts["spatial_notes"])
+    doc.heading("How close was a complete demonstration?")
+    doc.paragraph(
+        "For each trial we measured the horizontal distance between each cup and its counterpart in one demonstration. We used the larger distance, then chose the demonstration that minimized it. This requires both cups to match the same example. The cut points are half, one and two cell widths."
+    )
+    bands = ("0–<25 mm", "25–<50 mm", "50–<100 mm", "100+ mm")
+    rows = []
+    for v in final_runs(facts).values():
+        d = v["final"]["proximity"]
+        rows.append(
+            [
+                v["short"],
+                *[ratio(d["groups"][b]) for b in bands],
+                f"{d['median_distance_mm']:.1f} mm",
+            ]
+        )
+    doc.table(
+        ["Configuration", *bands, "Median"],
+        rows,
+        [21, 14, 17, 19, 13, 16],
+        numeric=(1, 2, 3, 4, 5),
+        font_size=8.9,
+        row_height=18,
+    )
+    doc.caption(
+        "The four distance columns report successes over trials for that configuration. Median refers to the nearest demonstration distance across all 100 trials. The group membership can change between models."
+    )
+    doc.paragraph(facts["proximity_notes"])
+
+
+def fixed_groups(doc, facts):
+    section(doc, 4, "Coverage changes on the same starts", first=False)
+    doc.lead(
+        "A model can face a harder set of in-coverage trials after the dataset expands. Fixing membership to E1 separates changed outcomes from that change in denominators."
+    )
+    rows = []
+    for key, v in facts["pairs"]["final"].items():
+        if key.startswith("e1-vs-"):
+            model = key.split("-")[-1].upper()
+            table = v["groups"]
+            for label, group in [
+                ("Inside E1", "baseline_in"),
+                ("Outside E1", "baseline_out"),
+                ("Newly covered", "newly_covered"),
+                ("Outside both", "outside_both"),
+            ]:
+                data = table[group]
+                rows.append(
+                    [
+                        model,
+                        label,
+                        result(data["baseline"]),
+                        result(data["candidate"]),
+                        data["gained"],
+                        data["lost"],
+                    ]
+                )
+    doc.table(
+        ["Model", "Group", "E1", "Compared model", "Gained", "Lost"],
+        rows,
+        [12, 22, 21, 23, 12, 10],
+        numeric=(2, 3, 4, 5),
+        row_height=17,
+        font_size=9.0,
+    )
+    doc.caption(
+        "Newly covered and outside both are subsets of trials outside E1. A new region can still contain an unseen combination of two individually covered cup cells. Raw paired transitions and interval estimates are archived with the study."
+    )
+    doc.paragraph(facts["fixed_notes"])
+    doc.heading("Sensitivity to when a position is measured")
+    rows = []
+    for k in ("e1", "e2", "e3"):
+        d = facts["trials"][k]["final"]["proximity"]
+        train = d["training"]
+        rows.append(
+            [
+                k.upper(),
+                train["changed_episodes"],
+                "/".join(map(str, train["reset_covered"])),
+                "/".join(map(str, train["recorded_covered"])),
+                train["observed_pairs"],
+                d["changed_trials"],
+            ]
+        )
+    doc.table(
+        ["Dataset", "Moved", "At reset", "Recorded", "Pairs seen", "Reclassified"],
+        rows,
+        [16, 13, 15, 17, 17, 22],
+        numeric=(1, 2, 3, 4, 5),
+        row_height=18,
+    )
+    doc.caption(
+        "Moved counts demonstrations crossing a grid edge for either cup. At reset and recorded give the blue/pink covered-cell counts. Pairs seen counts distinct in-bounds cell pairs. Reclassified counts test trials whose coverage membership would change if demonstration positions came from reset. The official scores stay fixed."
+    )
+    doc.heading("Lighting as a separate diagnostic")
+    doc.paragraph(
+        "Our supplementary V-AUG check splits public light intensity (2,500–8,000) and color temperature (3,000–6,500 K) into three bins each. Two examples per cell require repeat exposure in nine coarse lighting conditions. All primary demonstrations retain the original 4,500–5,500 and 5,300–5,900 K ranges."
+    )
+    rows = []
+    for key, v in final_runs(facts).items():
+        m = facts["models"][v["model"]]
+        f = v["final"]
+        rows.append(
+            [
+                v["short"],
+                str(9 - m["light_violations"]) + "/9",
+                m["light_violations"],
+                result(f["light_in"]),
+                result(f["light_out"]),
+            ]
+        )
+    doc.table(
+        ["Configuration", "Cells", "Violations", "Inside lighting", "Outside lighting"],
+        rows,
+        [22, 13, 16, 23, 26],
+        numeric=(1, 2, 3, 4),
+        row_height=17,
+        font_size=9,
+    )
+    doc.paragraph(facts["light_notes"])
+
+
+def case_study(doc, facts):
+    section(doc, 4, "Two policies, one starting scene", first=False)
+    shot = json.loads((FIGURES / "matched.json").read_text())
+    a, b = shot["cases"].keys()
+    first, second = shot["cases"].values()
+    doc.paragraph(
+        f"These held-out rollouts use seed {first['seed']} and episode {shot['episode']} (zero based). The example is the {shot['reason']} in episode order for the {a} and {b} comparison. It illustrates individual behavior. The tables above include every trial."
+    )
+    doc.figure(FIGURES / "matched_frames.pdf", height=245)
+    doc.caption(
+        "Figure 7. ACT wrist camera near the scripted grasp time and the front camera during transfer and at the end. Labels show simulation time. Each video ends before automatic reset, so the last image may precede the measured outcome by up to five control steps."
+    )
+    doc.figure(FIGURES / "matched_traces.pdf", height=227)
+    doc.caption(
+        "Figure 8. Measured finger gap, signed blue height relative to pink and the larger absolute horizontal error. Green bands show the two geometric requirements. Points mark each last pre-reset sample. All values come from the simulator trace, including the terminal step."
+    )
+    doc.paragraph(
+        f"At termination, {a} had a maximum horizontal error of {first['last_xy_mm']:.1f} mm and a signed height difference of {first['last_z_mm']:.1f} mm. For {b}, the corresponding values were {second['last_xy_mm']:.1f} mm and {second['last_z_mm']:.1f} mm."
+    )
+    doc.paragraph(facts["case_notes"])
+
+
+def discussion(doc, facts):
+    section(doc, 5, "What limited the policy?")
+    doc.lead(facts["discussion_lead"])
+    doc.heading("How far the robot got")
+    cols = ("approach", "grasp", "lift", "transport", "alignment", "release", "unknown")
+    rows = []
+    for key, run in final_runs(facts).items():
+        r = run["final"]
+        s = r["stages"]
+        n = r["groups"]["overall"]["successes"]
+        if sum(s.values()) != 100 - n:
+            raise ValueError("Unaccounted failures")
+        rows.append([key.upper(), n, *[s.get(k, 0) for k in cols]])
+    doc.table(
+        [
+            "Policy",
+            "Hit",
+            "Approach",
+            "Grasp",
+            "Lift",
+            "Carry",
+            "Align",
+            "Release",
+            "Unknown",
+        ],
+        rows,
+        [12, 8, 15, 10, 8, 10, 10, 13, 14],
+        numeric=(1, 2, 3, 4, 5, 6, 7, 8),
+        row_height=19,
+        font_size=8.8,
+    )
+    doc.caption(
+        "Each trial appears once. Hit uses the official result. Carry denotes a transport failure. All remaining labels describe failure stages inferred from the trajectory. Missing or ambiguous evidence stays unknown."
+    )
+    doc.paragraph(
+        "For diagnosis we measured the settled cup positions between 0.25 and 0.50 s. We required sustained events to last 0.10 s. A full lift required blue to rise 80 mm and clear pink by 80 mm. We then checked whether it approached within 60 mm horizontally, aligned to the official tolerance, and separated from an opening gripper."
+    )
+    doc.paragraph(
+        "When the cup stayed still we considered the hand’s distance to blue and the finger gap. A hand always more than 85 mm away suggests an approach miss. A near hand with a persistently open or nearly empty closing grasp suggests grasp failure. The full rules are archived. No force sensor confirms contact."
+    )
+    doc.paragraph(facts["failures"])
+    doc.heading("Limits of the evidence")
+    doc.paragraph(facts["limits"])
+    doc.paragraph(
+        "We trained each primary condition once and reused paired starts under one public evaluation seed. Trial-level intervals do not measure retraining variability. The study cannot isolate the effect of dataset size from a wider reset distribution in E1 versus E2. Selection by development score and filtering failed demonstrations introduce further uncertainty."
+    )
+    doc.callout("Next experiment", facts["next_experiment"])
+
+
+def build(facts, credits, path):
+    doc = Report(draft=not is_ready(credits, facts))
+    for part in (
+        task,
+        collection,
+        training,
+        pose_coverage,
+        acquisition,
+        learn,
+        heldout,
+        spatial,
+        fixed_groups,
+        case_study,
+        discussion,
+    ):
+        part(doc, facts)
+    resources(doc, facts, credits)
+    doc.save(path)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--facts", type=Path, default=HERE / "facts.json")
+    p.add_argument("--credits", type=Path, default=HERE / "credits.json")
+    p.add_argument("--notes", type=Path, default=HERE / "interpretation.json")
+    p.add_argument("--out", type=Path, default=HERE.parent / "report.pdf")
+    args = p.parse_args()
+    measured = json.loads(args.facts.read_text())
+    notes = json.loads(args.notes.read_text())
+    if measured.keys() & notes.keys():
+        raise ValueError("Interpretation cannot override measured results")
+    build({**measured, **notes}, json.loads(args.credits.read_text()), args.out)
