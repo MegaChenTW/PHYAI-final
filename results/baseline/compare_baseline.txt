@@ -1,0 +1,85 @@
+Store   : stores/cupstack-baseline
+Spec    : object_pose
+Rollout : 20261220-081401  (eval/cup_stacking_eval.py, seed 42)
+Runs    : 50 finished, 3 succeeded
+
+[blue_cup] your area x=8.800..9.000 y=6.380..6.580, cell 0.05 x 0.05, 4x4 cells, >= 2 episodes each
+  covered: 6/16 sampled cells, 14/50 runs (28%)
+  success: 1/14 covered vs 2/36 not covered
+
+[pink_cup] your area x=9.000..9.200 y=6.380..6.580, cell 0.05 x 0.05, 4x4 cells, >= 2 episodes each
+  covered: 3/16 sampled cells, 9/50 runs (18%)
+  success: 3/9 covered vs 0/41 not covered
+
+In distribution (covered on every axis: object_pose): 4/50 runs (8%)
+  success 1/4 in distribution vs 2/46 outside
+
+Record more episodes here (45 more at least; cells with failed rollout runs first):
+  blue_cup cell (i=1, j=1) x=[8.850, 8.900] y=[6.430, 6.480] centre (8.875, 6.455): has 0, needs 2 more; 7 rollout run(s) started here, 6 failed
+  pink_cup cell (i=1, j=0) x=[9.050, 9.100] y=[6.380, 6.430] centre (9.075, 6.405): has 0, needs 2 more; 6 rollout run(s) started here, 6 failed
+  pink_cup cell (i=0, j=3) x=[9.000, 9.050] y=[6.530, 6.580] centre (9.025, 6.555): has 0, needs 2 more; 6 rollout run(s) started here, 6 failed
+  pink_cup cell (i=1, j=2) x=[9.050, 9.100] y=[6.480, 6.530] centre (9.075, 6.505): has 1, needs 1 more; 6 rollout run(s) started here, 6 failed
+  blue_cup cell (i=1, j=0) x=[8.850, 8.900] y=[6.380, 6.430] centre (8.875, 6.405): has 0, needs 2 more; 5 rollout run(s) started here, 5 failed
+  pink_cup cell (i=2, j=0) x=[9.100, 9.150] y=[6.380, 6.430] centre (9.125, 6.405): has 0, needs 2 more; 5 rollout run(s) started here, 5 failed
+  blue_cup cell (i=0, j=0) x=[8.800, 8.850] y=[6.380, 6.430] centre (8.825, 6.405): has 0, needs 2 more; 4 rollout run(s) started here, 4 failed
+  blue_cup cell (i=0, j=1) x=[8.800, 8.850] y=[6.430, 6.480] centre (8.825, 6.455): has 0, needs 2 more; 4 rollout run(s) started here, 4 failed
+  blue_cup cell (i=0, j=2) x=[8.800, 8.850] y=[6.480, 6.530] centre (8.825, 6.505): has 0, needs 2 more; 4 rollout run(s) started here, 4 failed
+  blue_cup cell (i=0, j=3) x=[8.800, 8.850] y=[6.530, 6.580] centre (8.825, 6.555): has 0, needs 2 more; 4 rollout run(s) started here, 4 failed
+  blue_cup cell (i=1, j=3) x=[8.850, 8.900] y=[6.530, 6.580] centre (8.875, 6.555): has 0, needs 2 more; 5 rollout run(s) started here, 4 failed
+  pink_cup cell (i=0, j=1) x=[9.000, 9.050] y=[6.430, 6.480] centre (9.025, 6.455): has 0, needs 2 more; 3 rollout run(s) started here, 3 failed
+  pink_cup cell (i=3, j=2) x=[9.150, 9.200] y=[6.480, 6.530] centre (9.175, 6.505): has 0, needs 2 more; 3 rollout run(s) started here, 3 failed
+  pink_cup cell (i=1, j=3) x=[9.050, 9.100] y=[6.530, 6.580] centre (9.075, 6.555): has 0, needs 2 more; 3 rollout run(s) started here, 3 failed
+          ... and 10 more hint lines (all of them are in findings/*.ttl in the store)
+WARNING   'blue_cup': 10 of 16 sampled cell(s) are not covered by the dataset (36 run(s), 34 failed)  [blue_cup/cell/(0, 0), blue_cup/cell/(1, 0), blue_cup/cell/(2, 0) (+7 more)]
+WARNING   'pink_cup': 13 of 16 sampled cell(s) are not covered by the dataset (41 run(s), 41 failed)  [pink_cup/cell/(0, 0), pink_cup/cell/(1, 0), pink_cup/cell/(2, 0) (+10 more)]
+
+RESULT: the dataset does NOT cover every rollout run; see above
+
+================================================================================
+
+Store   : stores/cupstack-baseline
+Spec    : image_augmentation
+Rollout : 20261220-081401  (eval/cup_stacking_eval.py, seed 42)
+Runs    : 50 finished, 3 succeeded
+
+[rect_light] intensity=2500..8000  temperature=3000..6500 K, 4x4 cells, >= 2 episodes each
+  covered: 10/50 runs (20%)
+  success: 0/10 covered vs 3/40 not covered
+
+In distribution (covered on every axis: image_augmentation): 10/50 runs (20%)
+  success 0/10 in distribution vs 3/40 outside
+
+Lighting: where to record more episodes:
+  rect_light: record more episodes with intensity 3875..5250 and 3000..3875 K (has 0, needs 2; 10 run(s), 9 failed)
+  rect_light: record more episodes with intensity 6625..8000 and 3000..3875 K (has 0, needs 2; 5 run(s), 5 failed)
+  rect_light: record more episodes with intensity 3875..5250 and 3875..4750 K (has 0, needs 2; 4 run(s), 4 failed)
+  rect_light: record more episodes with intensity 5250..6625 and 3875..4750 K (has 0, needs 2; 4 run(s), 4 failed)
+  rect_light: record more episodes with intensity 2500..3875 and 3000..3875 K (has 0, needs 2; 3 run(s), 3 failed)
+  rect_light: record more episodes with intensity 6625..8000 and 4750..5625 K (has 0, needs 2; 4 run(s), 3 failed)
+  rect_light: record more episodes with intensity 5250..6625 and 3000..3875 K (has 0, needs 2; 2 run(s), 2 failed)
+  rect_light: record more episodes with intensity 2500..3875 and 3875..4750 K (has 0, needs 2; 2 run(s), 2 failed)
+  rect_light: record more episodes with intensity 2500..3875 and 5625..6500 K (has 0, needs 2; 2 run(s), 2 failed)
+  rect_light: record more episodes with intensity 6625..8000 and 3875..4750 K (has 0, needs 2; 1 run(s), 1 failed)
+  rect_light: record more episodes with intensity 2500..3875 and 4750..5625 K (has 0, needs 2; 2 run(s), 1 failed)
+  rect_light: record more episodes with intensity 6625..8000 and 5625..6500 K (has 0, needs 2; 1 run(s), 1 failed)
+
+WARNING   'rect_light': 40 run(s) started with lighting the dataset does not cover (37 failed)  [rect_light/cell/(2, 1), rect_light/cell/(0, 1), rect_light/cell/(1, 0) (+9 more)]
+
+RESULT: the dataset does NOT cover every rollout run; see above
+
+================================================================================
+
+COMBINED (all spec files together)
+Rollout : 20261220-081401
+Specs   : object_pose, image_augmentation
+
+In distribution on every axis (object_pose, image_augmentation): 0/50 runs (0%)
+  success 0/0 in distribution vs 3/50 outside
+
+RESULT: the dataset does NOT cover every rollout run on every axis
+
+Findings written to stores/cupstack-baseline/findings/
+Figures written to stores/cupstack-baseline/figures/compare/ (3):
+  stores/cupstack-baseline/figures/compare/object_pose__20261220-081401__blue_cup.png
+  stores/cupstack-baseline/figures/compare/object_pose__20261220-081401__pink_cup.png
+  stores/cupstack-baseline/figures/compare/image_augmentation__20261220-081401__rect_light.png
