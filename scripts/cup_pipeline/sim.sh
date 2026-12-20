@@ -16,11 +16,11 @@ exec > >(tee "$out/console.log") 2>&1
 export CUDA_VISIBLE_DEVICES=GPU-dc2faf2a-b0c9-6156-b7bc-6c43b8c18202
 export TORCH_HOME="$PWD/outputs/cache/torch" HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1
 export PYTHONUNBUFFERED=1 CUP_EXPERIMENT_ID=$id CUP_AUDIT="$PWD/$out/audit.jsonl"
-unset CUP_LIVE_PATH CUP_RECORD_DIR
+unset CUP_LIVE_PATH CUP_RECORD_DIR CUP_BATCH
 case "$mode" in
     record) export CUP_RECORD_DIR="$PWD/$out/clips" CUP_LIVE_PATH="$PWD/outputs/live/current.jpg";;
     live) export CUP_LIVE_PATH="$PWD/outputs/live/current.jpg";;
-    batch) ;;
+    batch) export CUP_BATCH=1;;
     *) exit 2;;
 esac
 case "$job" in

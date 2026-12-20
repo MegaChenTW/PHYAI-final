@@ -65,3 +65,20 @@ bash scripts/cup_pipeline/sim.sh live add_random 1102 200 4 collect local/cup_ra
 ```
 
 The first four wider-range attempts logged all 600 end-effector and finger samples. Three were accepted. Their minimum measured finger gaps were 45–48 mm. The rejected trial also lifted its cup, so a failed placement can occur after a successful pickup.
+
+### First training and collection checks · 16:57–17:10
+
+The E1 loader decoded 29,750 paired images into CPU memory and compared five samples with the stock reader before the first optimizer update at 16:57:56. At 17:06:18, the first 5,000-step save contained 234 finite tensors. The 50-update loss was 0.17174. SHA-256 in `outputs/coord/e1-5000.sha256`, Windows TensorBoard evidence `outputs/coord/board-e1.jpg`. This save was excluded from formal model selection. On GPU 1 the 20,000-step run sustained about ten updates per second with the simulator active on GPU 0. The GPU reported a software power cap and no thermal slowdown.
+
+Of the first 68 wider attempts, 46 qualified, 21 failed the scripted check and one passed that check but failed the final geometric test. The [collection amendment](PROTOCOL.md) was committed in d8b914a before any E3 attempt. The file `outputs/runs/add_random/cup-sampling-at-launch.py` records the E2 sampler at launch. The development candidate list and comparison pairs in `report/study.json` were frozen at b7d5df6 before full-length ACT evaluation. The tie breaker prefers the original action horizon then the earlier experiment ID.
+
+### E2 addition and merge · 16:54:53–17:12:17
+
+The final metadata was flushed at 17:11:49 (16 min 56 s). The recorder again reported one semaphore at shutdown. Of 76 attempts, 50 were saved, 23 failed the script, one failed the added final geometry check, and two would have passed after the quota was met. Of 55 trajectories with a strict hit, three subsequently lost it. Diagnostic stages for the 24 failed final geometries were one grasp, four transport, five alignment and 14 unknown. No geometric outcome is a policy score. In 17 of 50 saved demonstrations at least one cup changed cells before recording. Four first recorded cup locations were outside the public bounds. Seed replay recovered all 76 proposed pairs within 0.00144 mm per axis. Minimum separation at reset was 110.15 mm.
+
+```bash
+bash scripts/cup_pipeline/assemble.sh e2
+bash scripts/cup_pipeline/general.sh python -m scripts.cup_trace --audit outputs/runs/add_random/audit.jsonl --out-dir outputs/diagnostics/add_random
+```
+
+Revision b7d5df6. Both commands ran on the CPU in separate sessions, `cup-merge-e2` and `cup-trace-e2`. Independent LeRobot checks passed for 100 episodes, 59,500 frames, 200 camera and action boundary samples and 200 first positions. The E1 files retained all seven hashes. See `outputs/coord/e2-merge.log`, `datasets/local/cup_e2/merge_manifest.json`, `outputs/runs/add_random/collection.json` and `outputs/diagnostics/add_random/episodes.csv`. The general test run at this revision completed with 267 tests passing and four TorchVision warnings in 104.47 s. See `outputs/coord/suite5.log`.

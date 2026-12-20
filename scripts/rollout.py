@@ -682,7 +682,12 @@ def main():
     controller = Controller()
     controller.reset()
 
-    setup_dual_viewports()
+    # The headless launcher already disables the default viewport. Batch runs
+    # need the two sensor render products but no additional Kit windows.
+    if os.environ.get("CUP_BATCH") != "1":
+        setup_dual_viewports()
+    else:
+        print("[rollout] batch mode, skipping viewport windows", flush=True)
     capture = CupCapture(env, args_cli, rollout_log=rollout_log.path)
 
     # Parallel evaluation runs `num_envs` episodes per synchronized round. All
