@@ -16,6 +16,60 @@ def ensure(condition, message):
         raise ValueError(message)
 
 
+def rollout_sources(folder):
+    # E1/E2 predate a collection-only wrapper change. Require the actual rollout
+    # command and its inputs to agree, including the policy and evaluator.
+    inputs = {}
+    for row in (folder / "sources.sha256").read_text().splitlines():
+        digest, name = row.split(maxsplit=1)
+        if name != "scripts/cup_pipeline/sim.sh" and not name.endswith(
+            "/cup_sampling.py"
+        ):
+            inputs[name] = digest
+    factors = "packages/simulator/src/simulator/utils/scene_factors.py"
+    if factors not in inputs:
+        # Checked against git show at both source revisions. Newer launchers
+        # include this file in the manifest directly.
+        rev = (folder / "console.log").read_text().splitlines()[1]
+        ensure(
+            rev
+            in (
+                "c3c52ef66a868413b644863eb65ab089acad009d",
+                "4516f781766be3735c377f1ed769df1fafd3e6f9",
+            ),
+            "Unknown legacy sources",
+        )
+        inputs[factors] = (
+            "cf7d54f58ed9b56a21ff24150cb4970b65200f363edf9e92509f53c0655bdc57"
+        )
+    ensure(
+        {"scripts/rollout.py", "eval/cup_stacking_eval.py"} <= inputs.keys(),
+        "Incomplete sources",
+    )
+    return inputs
+
+
+def invocation(folder, count):
+    commands = [
+        shlex.split(line)
+        for line in (folder / "console.log").read_text().splitlines()
+        if line.startswith("python scripts/rollout.py ")
+    ]
+    ensure(len(commands) == 1, "Missing simulator invocation")
+    args = commands[0]
+    for flag, value in (
+        ("--eval_rounds", str(count)),
+        ("--policy_checkpoint_path", f"outputs/runs/{folder.name}/pretrained_model"),
+    ):
+        index = args.index(flag)
+        ensure(
+            args.count(flag) == 1 and args[index + 1] == value,
+            "Unexpected rollout argument",
+        )
+        del args[index : index + 2]
+    return args
+
+
 def batch(folder):
     args = shlex.split((folder / "command.sh").read_text())
     ensure(args[2] == "record" and args[7] == "act", "Expected a recorded ACT run")
@@ -72,7 +126,7 @@ def batch(folder):
         )
         clip = folder / "clips" / capture["run_id"] / end["video"]
         items.append((official, end, values, clip))
-    return (header, args[4], args[6:]), items
+    return (header, args[4], args[6:], invocation(folder, len(records))), items
 
 
 def decode(path, expected):
@@ -113,11 +167,14 @@ def camera_deltas(a, b):
 
 
 def comparison(original, repeat):
-    for name in ("sources.sha256", "checkpoint.sha256"):
-        ensure(
-            (original / name).read_bytes() == (repeat / name).read_bytes(),
-            f"Different {name}",
-        )
+    ensure(
+        rollout_sources(original) == rollout_sources(repeat), "Rollout source mismatch"
+    )
+    ensure(
+        (original / "checkpoint.sha256").read_bytes()
+        == (repeat / "checkpoint.sha256").read_bytes(),
+        "Different checkpoint",
+    )
     before, left = batch(original)
     after, right = batch(repeat)
     ensure(before == after, "Different evaluator, seed, control interval or checkpoint")
@@ -149,6 +206,51 @@ def comparison(original, repeat):
         ],
         "episodes": results,
     }
+
+
+def flips(rows):
+    counts = {"shared_hits": 0, "shared_misses": 0, "gains": 0, "losses": 0}
+    labels = {
+        ("succeeded", "succeeded"): "shared_hits",
+        ("failed", "failed"): "shared_misses",
+        ("failed", "succeeded"): "gains",
+        ("succeeded", "failed"): "losses",
+    }
+    ensure(
+        [r["episode"] for r in rows] == list(range(8)), "Expected episodes 0 through 7"
+    )
+    for row in rows:
+        pair = tuple(row["status"])
+        ensure(pair in labels, "Invalid result")
+        counts[labels[pair]] += 1
+    return counts
+
+
+def audit(runs, keys, remember):
+    checks = {}
+    for key in keys:
+        paths = [runs / f"{key}_{name}" for name in ("dev", "framecheck")]
+        for folder, count in zip(paths, (32, 8), strict=True):
+            for name in (
+                "sources.sha256",
+                "command.sh",
+                "checkpoint.sha256",
+                "console.log",
+                "rollout.jsonl",
+                "audit.jsonl",
+            ):
+                remember(folder / name)
+            args = shlex.split((folder / "command.sh").read_text())
+            ensure(
+                args[4:7] == ["4107", str(count), "8"], "Unexpected diagnostic design"
+            )
+            with (folder / "audit.jsonl").open() as log:
+                run = json.loads(next(log))["run_id"]
+            for i in range(8):
+                remember(folder / "clips" / run / f"episode-{i:06d}-env-{i:02d}.mp4")
+        record = comparison(*paths)
+        checks[key] = {**record, **flips(record["episodes"])}
+    return checks
 
 
 if __name__ == "__main__":

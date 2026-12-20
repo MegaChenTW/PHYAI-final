@@ -184,6 +184,20 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalo
 
 For shorter wall time, the E7 fit may overlap the delayed collection and the E8 fit may overlap E7 evaluation. Run only one simulation and one fit at a time. `assemble.sh` compares the saved grid with E5's current development grid, replays the position proposals, checks each of the 600 phase labels per attempt and recomputes all light draws, including unsuccessful attempts. It appends the successes to an immutable copy of E5. Both fits use 150 episodes, 89,250 frames and the original 20,000 updates. Allow at least 154 GiB of available RAM for the image cache alone. The two additions can overlap because their proposal streams are matched. The report counts shared trajectory hashes and verifies the common prefix of complete rounds. Neither addition may duplicate any trajectory in the same training set.
 
+### Development repeatability diagnostic
+
+The original E7 development launch logged a camera frame discard. We kept its original outputs, repeated the first eight starts once and then specified the [same check for all eight configurations](PROTOCOL.md#repeatability-check--after-e7-development-and-before-e8-development). These are descriptive checks on development data only. The selection program never reads the repeated evaluations.
+
+On a fresh output tree with all original development trials available, run the following command on GPU 0. On this checkout, E7 was run first with the equivalent command in the [experiment log](EXPERIMENT_LOG.md#separate-e7-repeat--205734205909). Keep those existing results.
+
+```bash
+bash scripts/cup_pipeline/repeat.sh e7 e1 e2 e3 e4 e5 e6 e8
+```
+
+The script checks the source checkpoint, keeps the same camera, weights and action interval, and launches one new eight-slot round per configuration. Each pair of logs must agree on all initial factors, the instruction, evaluation source and execution flags other than the local copy path and number of trials. The E1 and E2 collection wrappers predate additions to the training sampler. Their actual rollout commands and simulator sources match. We verified their previously unlisted `scene_factors.py` hashes against the two original Git revisions. No logged pose or light value is overwritten.
+
+See `outputs/coord/<id>-framecheck.json` for original and repeat outcomes, first observed coordinate differences and decoded frame comparisons. Recordings sample one frame per five control steps and stop before the reset image. Video differences depend on rendering and compression. They do not identify where nondeterminism first arose. The evidence build rechecks every pair from its original logs and clips.
+
 ### Selection and testing
 
 Before opening the reserved split, run the selection check once. It rechecks all six sources, all four merges, hashes, light draws for every recorded frame, the paired controller check, completed training runs, development cohorts and pairwise factors. The choice uses only the number of development hits and the predeclared tie rule. Our original decision uses `report/design.json`. The following commands write a separate one for a new run. Keep the environment variable set across the commands and any new tmux sessions. No part of the final test is used to change the selection.

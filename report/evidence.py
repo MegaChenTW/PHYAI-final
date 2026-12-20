@@ -508,6 +508,8 @@ def acquisition(settings):
 
 
 def export(design):
+    from report.repetition import audit as audit_repeats
+
     settings = read(design)
     runs, audits, timings = acquisition(settings)
     models = {key: model(key, label) for key, label in settings["models"].items()}
@@ -551,6 +553,7 @@ def export(design):
         pairs=pairs,
         expert_timing=timings,
         acquisition_audit=audits,
+        development_repeats=audit_repeats(RUNS, settings["trials"], remember),
         selected=settings["selected"],
         evidence_sha256=dict(sorted(SOURCES.items())),
     )

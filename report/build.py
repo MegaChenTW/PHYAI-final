@@ -951,6 +951,13 @@ def discussion(doc, facts):
     )
     doc.paragraph(facts["failures"])
     doc.heading("Limits of the evidence")
+    repeats = facts["development_repeats"]
+    n = sum(len(r["episodes"]) for r in repeats.values())
+    gains = sum(r["gains"] for r in repeats.values())
+    losses = sum(r["losses"] for r in repeats.values())
+    doc.paragraph(
+        f"After a camera warning in E7 we repeated the first eight development starts for each policy. With the same recorded factors, {gains + losses}/{n} verdicts changed ({gains} gains, {losses} losses). The repeats shared eight starts and did not enter selection or scoring."
+    )
     doc.paragraph(facts["limits"])
     doc.paragraph(
         "We trained each primary condition once and reused paired starts under one public evaluation seed. Trial-level intervals do not measure retraining variability. The study cannot isolate the effect of dataset size from a wider reset distribution in E1 versus E2. Selection by development score and filtering failed demonstrations introduce further uncertainty."
