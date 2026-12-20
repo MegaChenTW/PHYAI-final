@@ -29,7 +29,7 @@ from lerobot.datasets.utils import (
 )
 
 from scripts.cup_merge.__main__ import main
-from scripts.cup_merge.merge import check, merge
+from scripts.cup_merge.merge import check, merge, merge_baseline
 
 FRONT = "observation.images.front"
 WRIST = "observation.images.wrist"
@@ -166,7 +166,9 @@ def sources(tmp_path_factory):
 
 def hashes(path):
     return {
-        p.relative_to(path): hashlib.sha256(p.read_bytes()).hexdigest() for p in path.rglob("*") if p.is_file()
+        str(p.relative_to(path)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in path.rglob("*")
+        if p.is_file()
     }
 
 
@@ -192,6 +194,7 @@ def test_full_cli_merge(sources, tmp_path):
     )
     assert before == [hashes(folder) for folder in sources]
     manifest = json.loads((out / "merge_manifest.json").read_text())
+    assert list(manifest) == ["e1", "addition", "trajectory_sha256", "output_sha256", "checks"]
     assert manifest["checks"] == {
         "episodes": 100,
         "frames": 450,
@@ -201,9 +204,13 @@ def test_full_cli_merge(sources, tmp_path):
         "coverage_positions": 200,
         "video_backend": "pyav",
     }
-    assert manifest["e1"]["episodes"] == [0, 50]
+    assert manifest["e1"] == {
+        "source": str(e1),
+        "episodes": [0, 50],
+        "frames": [0, 223],
+        "sha256": before[0],
+    }
     assert manifest["addition"]["episodes"] == [50, 100]
-    assert manifest["e1"]["frames"] == [0, 223]
     assert manifest["addition"]["frames"] == [223, 450]
     for folder in sources:
         for path in (folder / "videos").rglob("*.mp4"):
@@ -256,6 +263,99 @@ def test_full_cli_merge(sources, tmp_path):
     assert check(out) == manifest["checks"]
     with pytest.raises(FileExistsError):
         merge(e1, addition, out)
+
+
+def test_baseline_cli_merge(tmp_path):
+    # A previous merge is a valid prefix. Its manifest stays with the source.
+    first = synthetic(tmp_path / "first", range(2), [TEXT])
+    second = synthetic(tmp_path / "second", range(2, 3), [TEXT])
+    baseline = tmp_path / "prefix"
+    merge_baseline(first, second, baseline, expected_baseline=2)
+    prefix = json.loads((baseline / "merge_manifest.json").read_text())
+    addition = synthetic(tmp_path / "add", range(3, 5), [COLOR, TEXT])
+    before = hashes(baseline), hashes(addition)
+    out = tmp_path / "combined"
+    args = [
+        "merge",
+        "--baseline",
+        str(baseline),
+        "--expected-baseline",
+        "3",
+        "--addition",
+        str(addition),
+        "--expected-addition",
+        "2",
+        "--output",
+        str(out),
+    ]
+    assert main(args) == 0
+    assert before == (hashes(baseline), hashes(addition))
+    manifest = json.loads((out / "merge_manifest.json").read_text())
+    assert list(manifest) == ["baseline", "addition", "trajectory_sha256", "output_sha256", "checks"]
+    assert manifest["baseline"] == {
+        "source": str(baseline),
+        "episodes": [0, 3],
+        "frames": [0, 12],
+        "sha256": prefix["output_sha256"],
+    }
+    assert manifest["addition"]["source"] == str(addition)
+    assert manifest["addition"]["episodes"] == [3, 5]
+    assert manifest["addition"]["frames"] == [12, 21]
+    assert manifest["addition"]["sha256"] == before[1]
+    output_hashes = hashes(out)
+    del output_hashes["merge_manifest.json"]
+    assert manifest["output_sha256"] == output_hashes
+    for name, digest in before[0].items():
+        if name.startswith(("data/", "meta/episodes/", "videos/")):
+            assert output_hashes[name] == digest
+    for name, dest in manifest["addition"]["shards"].items():
+        if name.startswith("videos/"):
+            assert output_hashes[dest] == before[1][name]
+    assert len(manifest["trajectory_sha256"]) == 5
+    assert manifest["trajectory_sha256"][:3] == prefix["trajectory_sha256"]
+    assert check(out) == manifest["checks"]
+    assert manifest["checks"] == {
+        "episodes": 5,
+        "frames": 21,
+        "tasks": [TEXT, COLOR],
+        "boundary_samples": 10,
+        "action_horizon": 100,
+        "coverage_positions": 10,
+        "video_backend": "pyav",
+    }
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--baseline", "prefix"],
+        ["--baseline", "prefix", "--expected-baseline", "0"],
+        ["--baseline", "prefix", "--expected-baseline", "-1"],
+        ["--baseline", "prefix", "--expected-baseline", "2.5"],
+        ["--e1", "prefix", "--expected-baseline", "3"],
+        ["--e1", "prefix", "--baseline", "other", "--expected-baseline", "3"],
+        ["--expected-baseline", "3"],
+    ],
+)
+def test_rejects_invalid_baseline_options(options, tmp_path, capsys):
+    out = tmp_path / "combined"
+    with pytest.raises(SystemExit) as exc:
+        main(["merge", *options, "--addition", "add", "--output", str(out)])
+    assert exc.value.code == 2
+    assert "baseline" in capsys.readouterr().err.splitlines()[-1]
+    assert not out.exists()
+
+
+def test_baseline_checks_both_counts(tmp_path, capsys):
+    baseline = synthetic(tmp_path / "prefix", range(3), [TEXT])
+    addition = synthetic(tmp_path / "add", range(3, 5), [TEXT])
+    out = tmp_path / "combined"
+    args = ["merge", "--baseline", str(baseline), "--addition", str(addition), "--output", str(out)]
+    assert main([*args, "--expected-baseline", "100"]) == 1
+    assert "Baseline must have exactly 100 episodes, got 3" in capsys.readouterr().err
+    assert main([*args, "--expected-baseline", "3", "--expected-addition", "50"]) == 1
+    assert "Expected 50 addition episodes" in capsys.readouterr().err
+    assert not out.exists()
 
 
 def test_refuses_overlap_and_wrong_counts(sources, tmp_path):

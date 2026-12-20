@@ -1,4 +1,4 @@
-"""Append one disjoint addition to a frozen E1 without re-encoding videos."""
+"""Append one disjoint addition to a frozen dataset without re-encoding videos."""
 
 from __future__ import annotations
 
@@ -61,32 +61,32 @@ def remap_episode(row: dict, arrays: dict, layout: dict, frame_offset: int, epis
     return result
 
 
-def write_dataset(out: Path, e1: Dataset, addition: Dataset) -> dict:
-    """Keep E1 shards byte-for-byte and give each addition shard its own destination."""
-    total_eps = len(e1.episodes) + len(addition.episodes)
-    start = e1.info["total_frames"]
-    tasks = list(dict.fromkeys(e1.tasks + addition.tasks))
+def write_dataset(out: Path, baseline: Dataset, addition: Dataset) -> dict:
+    """Keep baseline shards byte-for-byte and give each addition shard its own destination."""
+    total_eps = len(baseline.episodes) + len(addition.episodes)
+    start = baseline.info["total_frames"]
+    tasks = list(dict.fromkeys(baseline.tasks + addition.tasks))
     task_map = np.array([tasks.index(text) for text in addition.tasks], dtype=np.int64)
     arrays = {
         "index": addition.values["index"] + start,
-        "episode_index": addition.values["episode_index"] + len(e1.episodes),
+        "episode_index": addition.values["episode_index"] + len(baseline.episodes),
     }
     if not np.array_equal(task_map, np.arange(len(task_map))):
         arrays["task_index"] = task_map[addition.values["task_index"]]
 
     # Each camera, frame data and episode metadata have independent file boundaries.
     layout = {}
-    chunk_size = e1.info["chunks_size"]
-    for group, paths in e1.shards.items():
+    chunk_size = baseline.info["chunks_size"]
+    for group, paths in baseline.shards.items():
         for path in paths.values():
-            dest = out / path.relative_to(e1.root)
+            dest = out / path.relative_to(baseline.root)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, dest)
         chunk, file = max(paths)
         first = chunk * chunk_size + file + 1
         layout[group] = {key: divmod(first + i, chunk_size) for i, key in enumerate(addition.shards[group])}
 
-    episodes = list(e1.episodes)
+    episodes = list(baseline.episodes)
     copied = {}
     for group, paths in addition.shards.items():
         for key, path in paths.items():
@@ -105,14 +105,14 @@ def write_dataset(out: Path, e1: Dataset, addition: Dataset) -> dict:
                 pq.write_table(frames, dest)
             elif group == META:
                 meta = pq.read_table(path)
-                rows = [remap_episode(r, arrays, layout, start, len(e1.episodes)) for r in meta.to_pylist()]
+                rows = [remap_episode(r, arrays, layout, start, len(baseline.episodes)) for r in meta.to_pylist()]
                 pq.write_table(pa.Table.from_pylist(rows, schema=meta.schema), dest)
                 episodes.extend(rows)
             else:
                 shutil.copyfile(path, dest)
 
     info = dict(
-        e1.info,
+        baseline.info,
         total_episodes=total_eps,
         total_frames=start + addition.info["total_frames"],
         total_tasks=len(tasks),
@@ -124,10 +124,10 @@ def write_dataset(out: Path, e1: Dataset, addition: Dataset) -> dict:
     return copied
 
 
-def verify_order(merged: Dataset, e1: Dataset, addition: Dataset, copied: dict) -> None:
+def verify_order(merged: Dataset, baseline: Dataset, addition: Dataset, copied: dict) -> None:
     """Compare every frame and all unchanged episode metadata back to their sources."""
-    require(merged.fingerprints == e1.fingerprints + addition.fingerprints, "Trajectory order changed")
-    for src, offset, ep0 in ((e1, 0, 0), (addition, e1.info["total_frames"], len(e1.episodes))):
+    require(merged.fingerprints == baseline.fingerprints + addition.fingerprints, "Trajectory order changed")
+    for src, offset, ep0 in ((baseline, 0, 0), (addition, baseline.info["total_frames"], len(baseline.episodes))):
         segment = slice(offset, offset + src.info["total_frames"])
         for name, original in src.values.items():
             target = merged.values[name][segment]
@@ -142,14 +142,14 @@ def verify_order(merged: Dataset, e1: Dataset, addition: Dataset, copied: dict) 
                 expected = original
             require(np.array_equal(target, expected), f"{name} changed during assembly from {src.root}")
         for name, digest in src.hashes.items():
-            if name.startswith("videos/") or (src is e1 and name.startswith(("data/", "meta/episodes/"))):
-                target = name if src is e1 else copied[name]
+            if name.startswith("videos/") or (src is baseline and name.startswith(("data/", "meta/episodes/"))):
+                target = name if src is baseline else copied[name]
                 require(merged.hashes[target] == digest, f"Copy checksum mismatch for {name}")
         for i, row in enumerate(src.episodes):
             result = merged.episodes[ep0 + i]
             for group in src.shards:
                 old_path = str(relative(group, ref(row, group)))
-                expected_path = old_path if src is e1 else copied[old_path]
+                expected_path = old_path if src is baseline else copied[old_path]
                 require(
                     str(relative(group, ref(result, group))) == expected_path,
                     f"Episode {ep0 + i} references the wrong {group} file",
@@ -165,41 +165,78 @@ def verify_order(merged: Dataset, e1: Dataset, addition: Dataset, copied: dict) 
 
 
 def merge(e1_root: Path, addition_root: Path, output: Path, expected_addition: int | None = None) -> dict:
+    """Append to E1, which always has exactly 50 episodes."""
+    return _merge(e1_root, addition_root, output, expected_addition, source_key="e1", expected_baseline=EPISODES)
+
+
+def merge_baseline(
+    baseline_root: Path,
+    addition_root: Path,
+    output: Path,
+    *,
+    expected_baseline: int,
+    expected_addition: int | None = None,
+) -> dict:
+    """Append to a frozen prefix of an explicitly specified size."""
+    require(expected_baseline > 0, "Expected baseline size must be positive")
+    return _merge(
+        baseline_root,
+        addition_root,
+        output,
+        expected_addition,
+        source_key="baseline",
+        expected_baseline=expected_baseline,
+    )
+
+
+def _merge(
+    baseline_root: Path,
+    addition_root: Path,
+    output: Path,
+    expected_addition: int | None,
+    *,
+    source_key: str,
+    expected_baseline: int,
+) -> dict:
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Refusing to replace {output}")
     target = output.resolve()
-    roots = (e1_root.resolve(strict=True), addition_root.resolve(strict=True))
-    require(roots[0] != roots[1], "E1 and addition must be distinct datasets")
+    source_name = "E1" if source_key == "e1" else "Baseline"
+    roots = (baseline_root.resolve(strict=True), addition_root.resolve(strict=True))
+    require(roots[0] != roots[1], f"{source_name} and addition must be distinct datasets")
     require(not any(target.is_relative_to(p) for p in roots), "Output must be outside both source datasets")
-    e1 = read_dataset(e1_root)
-    require(len(e1.episodes) == EPISODES, f"E1 must have exactly {EPISODES} episodes, got {len(e1.episodes)}")
+    baseline = read_dataset(baseline_root)
+    count = len(baseline.episodes)
+    require(
+        count == expected_baseline, f"{source_name} must have exactly {expected_baseline} episodes, got {count}"
+    )
     addition = read_dataset(addition_root)
     if expected_addition is not None:
         require(len(addition.episodes) == expected_addition, f"Expected {expected_addition} addition episodes")
-    require(e1.info["features"] == addition.info["features"], "Different source feature schemas")
-    duplicates = set(e1.fingerprints) & set(addition.fingerprints)
-    require(not duplicates, f"{len(duplicates)} duplicate trajectories between E1 and addition")
+    require(baseline.info["features"] == addition.info["features"], "Different source feature schemas")
+    duplicates = set(baseline.fingerprints) & set(addition.fingerprints)
+    require(not duplicates, f"{len(duplicates)} duplicate trajectories between {source_name} and addition")
 
     target.parent.mkdir(exist_ok=True, parents=True)
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=".cup-merge-") as work:
         stage = Path(work) / target.name
-        copied = write_dataset(stage, e1, addition)
+        copied = write_dataset(stage, baseline, addition)
         merged = read_dataset(stage)
-        verify_order(merged, e1, addition, copied)
+        verify_order(merged, baseline, addition, copied)
         checks = sample_and_ingest(merged)
-        for src in (e1, addition):
+        for src in (baseline, addition):
             require(dataset_hashes(src.root) == src.hashes, f"Source changed during assembly at {src.root}")
         report = {
-            "e1": {
-                "source": str(e1.root),
-                "episodes": [0, EPISODES],
-                "frames": [0, e1.info["total_frames"]],
-                "sha256": e1.hashes,
+            source_key: {
+                "source": str(baseline.root),
+                "episodes": [0, count],
+                "frames": [0, baseline.info["total_frames"]],
+                "sha256": baseline.hashes,
             },
             "addition": {
                 "source": str(addition.root),
-                "episodes": [EPISODES, checks["episodes"]],
-                "frames": [e1.info["total_frames"], checks["frames"]],
+                "episodes": [count, checks["episodes"]],
+                "frames": [baseline.info["total_frames"], checks["frames"]],
                 "sha256": addition.hashes,
                 "shards": copied,
             },
