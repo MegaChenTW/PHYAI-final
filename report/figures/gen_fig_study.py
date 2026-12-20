@@ -12,6 +12,17 @@ from style import GRAY, INK, PALETTE, plt, save
 
 CUPS = ("blue_cup", "pink_cup")
 ROWS = {"blue_cup": "Blue cup", "pink_cup": "Pink cup"}
+MARKERS = ("o", "s", "^", "D", "v", "X", "P", "h")
+
+
+def series(label, index):
+    """Retain each experiment's symbol in figures that omit the shorter horizons."""
+    code = label.split()[0].upper()
+    if code.startswith("E") and code[1:].isdigit():
+        index = int(code[1:]) - 1
+    else:
+        code = label
+    return code, PALETTE[index], MARKERS[index]
 
 
 def matrix(records, name):
@@ -114,13 +125,13 @@ def location_grids(records, prefix, show_outcomes=False):
 
 
 def losses(training, prefix):
-    fig, ax = plt.subplots(figsize=(7, 2.8))
-    fig.subplots_adjust(left=0.10, right=0.97, bottom=0.22, top=0.83)
+    fig, ax = plt.subplots(figsize=(7, 2.36))
+    fig.subplots_adjust(left=0.10, right=0.964, bottom=0.233, top=0.83)
     for j, (label, run) in enumerate(training.items()):
         x, y = np.array(run["curve"]).T
         if np.any(y <= 0) or np.any(np.diff(x) <= 0):
             raise ValueError("Bad training log")
-        color = PALETTE[j]
+        code, color, marker = series(label, j)
         # Nonoverlapping means retain short-term variation in the faint source curve.
         width = max(1, len(x) // 50)
         centers = np.arange(0, len(x), width)
@@ -130,8 +141,8 @@ def losses(training, prefix):
             [y[i : i + width].mean() for i in centers],
             lw=1.5,
             color=color,
-            label=label,
-            marker=("o", "s", "^", "D", "v", "X")[j],
+            label=code,
+            marker=marker,
             markevery=(j, 9),
             ms=3.7,
         )
@@ -155,8 +166,11 @@ def losses(training, prefix):
 
 
 def rates(evaluations, prefix):
-    fig, ax = plt.subplots(figsize=(7, 0.37 * len(evaluations) + 0.74))
-    fig.subplots_adjust(left=0.19, right=0.77, bottom=0.22, top=0.86)
+    height = max(1.75, 0.26 * len(evaluations) + 0.94)
+    fig, ax = plt.subplots(figsize=(7, height))
+    fig.subplots_adjust(
+        left=0.19, right=0.75, bottom=0.58 / height, top=1 - 0.36 / height
+    )
     results = [r["groups"]["overall"] for r in evaluations.values()]
     high = max(r["wilson_high"] for r in results)
     limit = min(100, max(10, int(np.ceil(high * 10 + 0.1)) * 10))
@@ -167,23 +181,25 @@ def rates(evaluations, prefix):
     ax.set_xlabel("Success rate (%)")
     ax.grid(axis="x")
     ax.spines["left"].set_visible(False)
-    ax.text(
-        1.05,
-        1.035,
-        "Successes    95% CI",
-        transform=ax.transAxes,
-        weight="bold",
-        fontsize=8.5,
-        color=GRAY,
-    )
-    for j, r in enumerate(results):
+    for x, title in [(1.05, "Successes"), (1.235, "95% CI")]:
+        ax.text(
+            x,
+            1.035,
+            title,
+            transform=ax.transAxes,
+            weight="bold",
+            fontsize=8.5,
+            color=GRAY,
+        )
+    for j, (label, r) in enumerate(zip(evaluations, results, strict=True)):
+        _, color, marker = series(label, j)
         y, low, high = 100 * r["rate"], 100 * r["wilson_low"], 100 * r["wilson_high"]
         ax.errorbar(
             y,
             j,
             xerr=[[max(0, y - low)], [max(0, high - y)]],
-            marker=("o", "s", "^", "D", "v", "X")[j % 6],
-            color=PALETTE[j % 6],
+            marker=marker,
+            color=color,
             ecolor=GRAY,
             markersize=6,
             capsize=4,
@@ -235,6 +251,7 @@ def first_closing(evaluations, prefix):
             maximum = max(maximum, seen[-1])
     limit = float(25 * np.ceil(maximum / 25))
     for j, (label, (seen, count)) in enumerate(samples.items()):
+        code, color, marker = series(label, j)
         x = np.r_[0, seen, limit]
         y = np.r_[0, np.arange(1, len(seen) + 1), len(seen)] / count
         for ax in axes:
@@ -242,10 +259,10 @@ def first_closing(evaluations, prefix):
                 x,
                 y,
                 where="post",
-                color=PALETTE[j],
+                color=color,
                 lw=1.35,
-                label=label,
-                marker=("o", "s", "^", "D", "v", "X")[j],
+                label=code,
+                marker=marker,
                 markersize=3.2,
                 markevery=(j + 1, 14),
                 alpha=0.95,
@@ -274,9 +291,9 @@ def first_closing(evaluations, prefix):
 
 def extension(trial, prefix):
     """Keep the two spatial projections and the separate light factors on their own axes."""
-    fig, axes = plt.subplots(2, 3, figsize=(7, 4.4))
+    fig, axes = plt.subplots(2, 3, figsize=(7, 3.40))
     fig.subplots_adjust(
-        left=0.105, right=0.985, top=0.925, bottom=0.125, wspace=0.26, hspace=0.22
+        left=0.113, right=0.965, top=0.897, bottom=0.16, wspace=0.26, hspace=0.23
     )
     grids = [matrix(trial["regions"], k) for k in CUPS] + [
         {(r["i"], r["j"]): r for r in trial["light_regions"]}
@@ -310,7 +327,7 @@ def extension(trial, prefix):
                     color=fg,
                     fontsize=9,
                 )
-            ax.set(xlim=(0, size), ylim=(0, size), aspect="equal")
+            ax.set(xlim=(0, size), ylim=(0, size), aspect="auto")
             if not column:
                 ax.set_ylabel(
                     ("Demos", "Hits / trials")[row], labelpad=5, weight="bold"

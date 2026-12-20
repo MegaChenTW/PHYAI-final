@@ -14,7 +14,7 @@ ORANGE = "#D55E00"
 GOLD = "#E69F00"
 PINK = "#CC79A7"
 GRAY = "#52697E"
-PALETTE = [BLUE, GOLD, GREEN, ORANGE, PINK, "#604C98"]
+PALETTE = [BLUE, GOLD, GREEN, ORANGE, PINK, "#604C98", "#7E542F", "#135063"]
 plt.rcParams.update(
     {
         "font.family": "Liberation Sans",

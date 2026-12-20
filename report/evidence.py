@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.cup_eval.report import rate  # noqa: E402
 from scripts.cup_eval.__main__ import archive  # noqa: E402
 from report.closing import summarize as closing_summary  # noqa: E402
+from report.paired import paired_range  # noqa: E402
 
 STUDY = ROOT / "outputs/study"
 TRAIN = ROOT / "outputs/train"
@@ -492,6 +493,8 @@ def export(design):
             archive(folder, "pair")
             value = read(folder / "pair.json")
             require(value["matched"], "Cannot pool unmatched pairs")
+            for group in value["groups"].values():
+                group["bootstrap_change_95"] = paired_range(group)
             for side, source in (("baseline", left), ("candidate", right)):
                 require(
                     value["groups"]["overall"][side]

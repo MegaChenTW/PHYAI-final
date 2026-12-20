@@ -140,7 +140,7 @@ class Report:
         self.y = H - 119
 
     def heading(self, text):
-        self.y -= 5
+        self.y -= 3
         self.put(LEFT, self.y - 12, text, "Sans-Bold", 12.3, INK, max_width=WIDTH)
         self.y -= 20
 
@@ -150,9 +150,9 @@ class Report:
         *,
         font="Sans-Regular",
         size=10.6,
-        leading=14.6,
+        leading=14.2,
         color=DARK,
-        gap=8,
+        gap=7,
         x=LEFT,
         width=WIDTH,
         markup=False,
@@ -178,7 +178,7 @@ class Report:
             text, font="Text-Regular", size=13.3, leading=16.8, color=INK, gap=12
         )
 
-    def caption(self, text, gap=11):
+    def caption(self, text, gap=8):
         self.paragraph(text, size=9, leading=12.2, color=MUTED, gap=gap)
 
     def callout(self, title, text):
@@ -198,7 +198,7 @@ class Report:
         self.y -= h + 10
 
     def table(
-        self, headers, rows, ratios, *, numeric=(), font_size=9.4, row_height=21, gap=10
+        self, headers, rows, ratios, *, numeric=(), font_size=9.4, row_height=21, gap=8
     ):
         if len(headers) != len(ratios):
             raise ValueError("Column count mismatch")

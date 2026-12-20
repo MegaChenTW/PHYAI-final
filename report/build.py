@@ -43,6 +43,13 @@ def ratio(group):
     return f"{group['successes']}/{n}" if n else "N/A"
 
 
+def change_range(group):
+    span = group["bootstrap_change_95"]
+    if span["low"] is None:
+        return "N/A"
+    return f"{span['low'] * 100:+.0f} to {span['high'] * 100:+.0f}"
+
+
 def result(group):
     return f"{ratio(group)} ({pct(group['rate'])})" if group["trials"] else "N/A"
 
@@ -90,27 +97,31 @@ def task(doc, facts):
 
 def collection(doc, facts):
     c = facts["collections"]
-    n = facts["acquisition_audit"]["distinct"]
+    audit = facts["acquisition_audit"]
+    n = audit["distinct"]
+    total = sum(r["outcomes"]["accepted"] for r in c.values())
     section(doc, 2, "What the robot saw during collection")
-    doc.lead(
-        f"We collected {n} distinct demonstrations with the course state machine. Two additions used identical control settings. A separate extension tested a wider distribution and a timing choice."
-    )
+    lead = f"The course state machine supplied all {total} recorded demonstrations."
+    if "standard" in c:
+        overlap = len(audit["matched_overlap"])
+        lead += f" The two matched additions shared {overlap} trajectory hashes, leaving {n} distinct trajectories. Each training set was free of duplicates."
+    else:
+        lead += f" We verified {n} distinct trajectories. Each additional collection used a separate seed."
+    doc.lead(lead)
     rows = []
-    for key, label in zip(
-        ("e1", "random", "target", "balanced"),
-        (
-            "Original positions",
-            "Random addition",
-            "Targeted addition",
-            "Balanced extension",
-        ),
-        strict=True,
-    ):
-        record = c[key]
+    labels = {
+        "e1": "E1 original",
+        "random": "E2 random addition",
+        "target": "E3 targeted addition",
+        "balanced": "E5 balanced",
+        "standard": "E7 control addition",
+        "delayed": "E8 delayed addition",
+    }
+    for key, record in c.items():
         a = record["outcomes"]
         rows.append(
             [
-                label,
+                labels[key],
                 str(record["seed"]),
                 record["attempts"],
                 a["accepted"],
@@ -124,18 +135,19 @@ def collection(doc, facts):
         rows,
         [28, 10, 10, 11, 14, 12, 15],
         numeric=(1, 2, 3, 4, 5, 6),
+        row_height=18,
     )
     doc.caption(
-        "Each round ran four parallel attempts. Unused slots passed after the quota was filled. Brief hits reached the public pose criterion and lost it before the end. These count among rejected trials, so the columns overlap."
+        "We ran four attempts per round. Unused slots passed after the quota was full. Brief hits met the pose criterion temporarily, then failed the final check. They are included in rejections."
     )
-    doc.figure(FIGURES / "visualizer.pdf", height=276)
+    doc.figure(FIGURES / "visualizer.pdf", height=263)
     viz = json.loads((FIGURES / "visualizer.json").read_text())
     doc.caption(
         f"Figure 2. Official LeRobot dataset visualizer recording, E1 episode {viz['episode']} (zero based). The two views correspond to the first saved frame, gripper closure, maximum blue height and final placement. The joint panel compares the measured angle with its target. The gap is the sum of both finger positions."
     )
     doc.heading("Independent quality checks")
     doc.paragraph(
-        "All training data came from scripted control, with no human teleoperation. We excluded the seven pilot demonstrations and all timing probes. After five skipped steps, LeRobot v3 saved 595 samples per episode at 60 Hz. The 30 Hz cameras can repeat images in adjacent samples."
+        "We used no human teleoperation. We excluded pilot runs and timing probes. After five skipped steps, LeRobot v3 saved 595 samples per episode at 60 Hz. The 30 Hz cameras can repeat images in adjacent samples."
     )
     doc.paragraph(
         "We checked time alignment, video lengths, finite states and actions, gripper transitions and the final cup offsets. We also read both camera streams and compared all 17 state and action channels in the visualizer export with the original Parquet rows."
@@ -174,8 +186,12 @@ def training(doc, facts):
         row_height=20,
     )
     doc.heading("Data and compute budget")
+    passes = ", ".join(
+        f"{320000 / (episodes * 595):.2f} for {episodes} episodes"
+        for episodes in sorted({m["episodes"] for m in facts["models"].values()})
+    )
     doc.paragraph(
-        "Each fit draws 320,000 training windows, or 10.76 passes over E1 and 5.38 over each 100-episode dataset. This controls the number of updates while changing exposure per example. Each model starts from the same ResNet initialization. E4 and E6 reuse weights and only change the policy query interval."
+        f"Each fit draws 320,000 training windows. The equivalent number of passes varies with dataset size ({passes}). We used the same ResNet initialization for every fit. E4 and E6 reuse weights and only change the policy query interval."
     )
     doc.paragraph(
         "The preprocessor uses ImageNet image statistics and training-set mean and standard deviation for states and actions. The postprocessor converts predictions back to physical units. The official loader can rewrite its configuration during inference, so each evaluation uses a separate checkpoint copy."
@@ -352,10 +368,10 @@ def acquisition(doc, facts):
     )
     doc.heading("What changed after E1")
     doc.paragraph(
-        "The default training resets span x = 8.90–9.00 m and y = 6.47–6.57 m for blue, but only x = 9.09–9.12 m and y = 6.45–6.48 m for pink. The policy could learn to return to a narrow target region without learning how to place the cup across the table."
+        "E1 starts blue at x = 8.90–9.00 m and y = 6.47–6.57 m. Pink spans just 3 cm on each axis (x = 9.09–9.12 m, y = 6.45–6.48 m), making a nearly fixed placement a plausible shortcut."
     )
     doc.paragraph(
-        "E2 and E3 keep exactly the same first 50 E1 episodes. Each adds 50 disjoint demonstrations from the public pose range. We checked video hashes, frame order, task labels, revised statistics and 100-step action windows after merging. Neither addition used held-out trials."
+        "E2 and E3 retain E1 and add 50 distinct demonstrations each. After merging we checked video hashes, frame order, task labels, statistics and 100-step action windows."
     )
     doc.heading("Random addition · E2")
     doc.paragraph(
@@ -363,16 +379,23 @@ def acquisition(doc, facts):
     )
     doc.heading("Targeted addition · E3")
     doc.paragraph(
-        "We prioritized cells with fewer than two saved examples. Within each priority group we favored lower counts, discounted up to three E1 development failures by 0.25 each and added 0.15 per attempt to limit repeated selection of difficult cells. After eight proposals to a still-underfilled cell, only one slot retained its usual priority. This prevented a few difficult starts from taking all four slots."
+        "We first prioritized cells below two examples. Within each group we ranked by ascending count, subtracting 0.25 per E1 failure (up to three) and adding 0.15 per attempt. After eight proposals to a persistent gap, only one slot retained priority to prevent repeated failures occupying all four slots."
     )
     doc.paragraph(
-        "The sampler used a 7 mm margin inside each chosen cell to reduce boundary drift, then updated the counts from the accepted first recorded positions. This changes the within-cell distribution as well as the allocation. Differences from E2 could reflect either change."
+        "A 7 mm interior margin reduced boundary crossings. We updated counts with first recorded poses. E3 changed both the frequency of cells and the distribution within each one."
     )
-    doc.heading("Balanced extension · E5")
+    doc.heading("Feedback beyond the primary comparison")
     far = facts["acquisition_audit"]["distal"]["target_first60"]
     doc.paragraph(
-        f"Among the first 60 E3 attempts, blue started in the two far cells (x < 8.90 m, y ≥ 6.53 m) {far['attempts']} times. Of those, {far['accepted']} qualified. We designed E5 to cover more pairs of cells and a wider range of lighting. We also tested whether to change the timing of the grasp."
+        f"Among the first 60 E3 attempts, the two far blue cells (x < 8.90 m, y ≥ 6.53 m) yielded {far['accepted']}/{far['attempts']} demonstrations. E5 started afresh with broader lighting and more emphasis on new pairs of cells."
     )
+    if "matched" in facts["acquisition_audit"]:
+        doc.paragraph(
+            "E7 and E8 each kept E5 and added 50 demonstrations. We cycled through batches targeting blue gaps, pink gaps where available, and covered cells. Only E8 delayed closure by 15 steps in blue-gap batches. The E5 development grid and previous proposals fixed both sequences independently of which demonstrations passed."
+        )
+        doc.paragraph(
+            "Counts of attempts determined priority within each batch. We favored cells with more E5 failures and fewer training examples. Both arms used identical light draws and a 100-step policy horizon."
+        )
     doc.heading("Demonstration quality")
     rows = []
     for key in facts["models"]:
@@ -392,21 +415,21 @@ def acquisition(doc, facts):
         rows,
         [22, 14, 17, 14, 14, 19],
         numeric=(1, 2, 3, 4, 5),
-        row_height=18,
+        row_height=17,
     )
     doc.caption(
-        "The last three columns use millimetres at the final recorded step. Close/open counts episodes with two gripper command transitions. Only successful state-machine trajectories with a valid final position entered training."
+        "Final offsets are in millimetres. Close/open counts episodes with two gripper command transitions."
     )
     doc.paragraph(
-        "The scripted controller checks a looser horizontal tolerance of 5 cm and ignores height. Applying the stricter final check during collection reduces poor demonstrations but can exclude difficult starts. The official evaluation still ends on the first valid placement."
+        "The expert checks only 5 cm horizontal tolerances. We also required the public geometry on the last step. This filter can exclude hard starts. Rollout evaluation ends at the first valid placement."
     )
 
 
 def learn(doc, facts):
     section(doc, 4, "Learning curves and model selection", first=False)
-    doc.figure(FIGURES / "loss.pdf", height=182)
+    doc.figure(FIGURES / "loss.pdf", height=162)
     doc.caption(
-        "Figure 4. Total ACT training loss on a logarithmic axis. Faint lines show each 50-step average. Markers trace means over 400 steps. The curves summarize training windows, so a lower value alone cannot establish improved control."
+        "Figure 4. Total ACT loss. Faint curves show 50-step means and markers trace 400-step means."
     )
     rows = []
     for m in facts["models"].values():
@@ -426,12 +449,12 @@ def learn(doc, facts):
         rows,
         [30, 15, 18, 17, 20],
         numeric=(1, 2, 3, 4),
-        row_height=19,
+        row_height=16,
     )
     doc.paragraph(facts["fit_notes"])
     doc.heading("Development evaluation")
     doc.paragraph(
-        "We used the public Cup Stacking evaluation with 32 development episodes generated from seed 4107. Eight environments ran in parallel, with an action queue reset between rounds. Each policy faced matching initial positions, illumination and instructions. The checkpoint for every primary fit comes from step 20,000."
+        "We tested each final checkpoint on 32 matched starts (seed 4107) using eight parallel environments."
     )
     rows = []
     for key, r in facts["trials"].items():
@@ -452,13 +475,13 @@ def learn(doc, facts):
         [24, 11, 22, 18, 11, 14],
         numeric=(1, 2, 3, 4, 5),
         font_size=9.0,
-        row_height=19,
+        row_height=16,
     )
     doc.caption(
-        "Inside requires both cups to start in covered cells of the training dataset. Outside includes every remaining episode. N/A denotes a zero denominator. Intervals are Wilson 95% intervals for trial-level rates."
+        "Inside requires both cups to start in covered cells. N/A denotes an empty group. Intervals use the Wilson method."
     )
     doc.paragraph(
-        "E4 reuses E3 weights and E6 reuses E5 weights. Both execute 25 of 100 actions before a new query after 0.42 s. All other settings stay fixed. We ranked by development successes, breaking ties by the original horizon and then the earlier experiment."
+        "E4 and E6 query E3 and E5 every 25 steps (0.42 s). We ranked by hits, breaking ties by the original horizon and then the earlier experiment."
     )
     doc.callout("Choice before held-out evaluation", facts["selection_notes"])
 
@@ -470,9 +493,9 @@ def final_runs(facts):
 def heldout(doc, facts):
     section(doc, 4, "Performance on 100 unseen starts", first=False)
     doc.lead(facts["heldout_lead"])
-    doc.figure(FIGURES / "heldout.pdf", height=208)
+    doc.figure(FIGURES / "heldout.pdf", height=194)
     doc.caption(
-        "Figure 5. Each point is a success rate across 100 trials from the reserved seed 95173. The whiskers are Wilson 95% intervals. The simulator stops after the first qualifying step or 20 seconds. All configurations use the same initial conditions."
+        "Figure 5. Success and Wilson 95% intervals on the same 100 starts (seed 95173), lights and instructions."
     )
     doc.heading("Success by each dataset’s own coverage")
     rows = []
@@ -496,15 +519,13 @@ def heldout(doc, facts):
         row_height=17,
     )
     doc.paragraph(facts["inside_notes"])
-    doc.heading("Fixed trials, different outcomes")
+    doc.heading("Changes on the same trials in the primary comparison")
     rows = []
     for pair in (
         "e1-vs-e2",
         "e1-vs-e3",
         "e2-vs-e3",
         "e3-vs-e4",
-        "e3-vs-e5",
-        "e5-vs-e6",
     ):
         record = facts["pairs"]["final"][pair]
         group = record["groups"]["overall"]
@@ -515,33 +536,42 @@ def heldout(doc, facts):
                 group["gained"],
                 group["lost"],
                 group["both_failed"],
-                f"{group['rate_change'] * 100:+.1f} pp",
+                f"{group['rate_change'] * 100:+.0f}",
+                change_range(group),
             ]
         )
     doc.table(
-        ["Comparison", "Both won", "Gained", "Lost", "Both failed", "Change"],
+        [
+            "Comparison",
+            "Both won",
+            "Gained",
+            "Lost",
+            "Both failed",
+            "Δ (pp)",
+            "95% range",
+        ],
         rows,
-        [24, 14, 14, 12, 17, 19],
-        numeric=(1, 2, 3, 4, 5),
+        [19, 14, 12, 9, 15, 11, 20],
+        numeric=(1, 2, 3, 4, 5, 6),
         row_height=18,
         font_size=9.1,
     )
     doc.caption(
-        "Gained counts failures that became successes. Lost counts the reverse. The rate difference in percentage points uses the same 100 trials. Intervals for separate rates do not measure uncertainty in their difference."
+        "Gains turn failures into successes. Losses reverse them. Δ and its 2.5th–97.5th percentile bootstrap range use percentage points. We resampled 100 matched starts with replacement and counted all possible totals."
     )
     doc.paragraph(facts["paired_notes"])
 
 
 def spatial(doc, facts):
     section(doc, 4, "Which starts were difficult?", first=False)
-    doc.figure(FIGURES / "regional.pdf", height=321)
+    doc.figure(FIGURES / "regional.pdf", height=296)
     doc.caption(
-        "Figure 6. Held-out successes by initial cup cell on the identical test set. Both rows use all trials. A single episode contributes to one blue cell and one pink cell. Cell-level denominators can be small. The archived regional tables give individual Wilson intervals."
+        "Figure 6. Each trial contributes to one blue cell and one pink cell. Many cells have few trials. The regional tables include Wilson intervals."
     )
     doc.paragraph(facts["spatial_notes"])
     doc.heading("How close was a complete demonstration?")
     doc.paragraph(
-        "For each trial we measured the horizontal distance between each cup and its counterpart in one demonstration. We used the larger distance, then chose the demonstration that minimized it. This requires both cups to match the same example. The cut points are half, one and two cell widths."
+        "We matched both cups to the same demonstration. For each candidate, we took the larger horizontal cup displacement. The minimum over candidates defines the distance for that trial."
     )
     bands = ("0–<25 mm", "25–<50 mm", "50–<100 mm", "100+ mm")
     rows = []
@@ -563,7 +593,7 @@ def spatial(doc, facts):
         row_height=18,
     )
     doc.caption(
-        "The four distance columns report successes over trials for that configuration. Median refers to the nearest demonstration distance across all 100 trials. The group membership can change between models."
+        "Entries are successes over trials. Each median covers all 100 trials. Distances change with the training data."
     )
     doc.paragraph(facts["proximity_notes"])
 
@@ -571,7 +601,7 @@ def spatial(doc, facts):
 def fixed_groups(doc, facts):
     section(doc, 4, "Coverage changes on the same starts", first=False)
     doc.lead(
-        "A model can face a harder set of in-coverage trials after the dataset expands. Fixing membership to E1 separates changed outcomes from that change in denominators."
+        "As coverage expands, the trials counted as inside can become harder. We held the E1 groups fixed."
     )
     rows = []
     for key, v in facts["pairs"]["final"].items():
@@ -597,7 +627,7 @@ def fixed_groups(doc, facts):
             )
     g = facts["trials"]["e1"]["final"]["groups"]
     doc.paragraph(
-        f"E1 succeeded in {ratio(g['in'])} inside its training coverage and {ratio(g['out'])} outside. Each row gives the new policy’s counts on the same two sets, followed by a breakdown of the outside set."
+        f"E1 succeeded in {ratio(g['in'])} inside its coverage and {ratio(g['out'])} outside. Each row uses these same two groups."
     )
     doc.table(
         [
@@ -612,11 +642,11 @@ def fixed_groups(doc, facts):
         rows,
         [11, 14, 16, 19, 18, 12, 10],
         numeric=(1, 2, 3, 4, 5, 6),
-        row_height=18,
+        row_height=16,
         font_size=9.0,
     )
     doc.caption(
-        "Gained and lost count changed outcomes outside E1. Newly covered and outside both divide this same group according to the new model’s training set. A pair of individually covered cup cells can still be absent from training."
+        "Newly covered and outside both split the original outside group. Gains and losses refer to this same group."
     )
     doc.paragraph(facts["fixed_notes"])
     doc.heading("Sensitivity to when a position is measured")
@@ -639,14 +669,14 @@ def fixed_groups(doc, facts):
         rows,
         [16, 13, 15, 17, 17, 22],
         numeric=(1, 2, 3, 4, 5),
-        row_height=18,
+        row_height=16,
     )
     doc.caption(
-        "Moved counts demonstrations crossing a grid edge for either cup. At reset and recorded give the blue/pink covered-cell counts. Pairs seen counts distinct in-bounds cell pairs. Reclassified counts test trials whose coverage membership would change if demonstration positions came from reset. The official scores stay fixed."
+        "Moved counts grid crossings. Counts give blue/pink covered cells. Reclassified counts test trials switching groups if training used reset poses."
     )
     doc.heading("Lighting as a separate diagnostic")
     doc.paragraph(
-        "Our supplementary V-AUG check splits public light intensity (2,500–8,000) and color temperature (3,000–6,500 K) into three bins each. Two examples per cell require repeat exposure in nine coarse lighting conditions. All primary demonstrations retain the original 4,500–5,500 and 5,300–5,900 K ranges."
+        "V-AUG requires two examples per cell across three intensity bins (2,500–8,000) and three temperature bins (3,000–6,500 K). E1–E3 span 4,500–5,500 and 5,300–5,900 K."
     )
     rows = []
     for key, v in final_runs(facts).items():
@@ -666,7 +696,7 @@ def fixed_groups(doc, facts):
         rows,
         [22, 13, 16, 23, 26],
         numeric=(1, 2, 3, 4),
-        row_height=17,
+        row_height=16,
         font_size=9,
     )
     doc.paragraph(facts["light_notes"])
@@ -747,12 +777,10 @@ def demonstration_timing(doc, facts):
 
 def first_closing(doc, facts):
     section(doc, 4, "Where did the gripper first close?", first=False)
-    doc.lead(
-        "The blue cup can stay on the table for several reasons. We measured where the hand closed, including trials whose failure stage was unclear."
-    )
+    doc.lead("We measured the hand’s position even when the failure stage was unclear.")
     doc.figure(FIGURES / "closing.pdf", height=215)
     doc.caption(
-        "Figure 10. At each horizontal offset, the curves show the fraction of all held-out trials in which the first closing motion was at most that far from the blue cup. Both panels show the same trials. The left panel enlarges the first 25 mm. Dotted lines mark 10 and 25 mm."
+        "Figure 10. Fraction of trials in which the hand first closed within a given distance of blue. The left panel enlarges the first 25 mm. Dotted lines mark 10 and 25 mm."
     )
     doc.paragraph(
         "After the first 0.5 s, we looked for six consecutive finger gaps of at least 75 mm, then the first gap at or below 60 mm. At that instant we measured the horizontal distance from the simulator’s end-effector frame to the blue cup root. A missing reading stays unobserved. The median uses observed trials."
@@ -786,7 +814,7 @@ def first_closing(doc, facts):
         rows,
         [11, 10, 17, 14, 17, 14, 17],
         numeric=(1, 2, 3, 4, 5, 6),
-        row_height=19,
+        row_height=17,
         font_size=9.1,
     )
     doc.caption(
@@ -804,22 +832,30 @@ def extension(doc, facts):
     delta = timing["pairs"]["grid"]
     delay = facts["acquisition_audit"]["delay_steps"]
     decision = "delayed closure by 15 steps" if delay else "kept the original timing"
-    doc.lead(
-        "E5 replaces all 100 demonstrations. It tests whether we can obtain broader coverage and better task performance together. We cannot attribute the result to any one change."
+    doc.lead("E5 tests the combined effect of changing pose sampling and lighting.")
+    doc.paragraph(
+        f"Two batches covered every cell once per cup (seeds 2213 and 2214). Delaying closure changed final placements from {ratio(before)} to {ratio(after)}, with {delta['gained']} gains and {delta['lost']} losses. Our rule required at least as many placements to adopt the delay, so we {decision} for E5."
     )
     doc.paragraph(
-        f"Before collecting E5, we tested two new batches with one position in each cell per cup (seeds 2213 and 2214). The state machine retained {ratio(before)} placements with the original schedule and {ratio(after)} with later closure. It gained {delta['gained']} and lost {delta['lost']}. We had specified a delay only if the overall count held or improved, so we {decision} for E5."
+        "E5 used E3’s ranking from zero counts without failure weights. Each previous use of a cell pair added eight to its rank sum. We sampled both lighting variables over their full public ranges."
     )
-    doc.paragraph(
-        "We ranked positions as in E3 with zero initial counts and no regional failure weights. Each previous use of a joint cell pair added eight places to its rank sum. We also sampled intensity and color temperature across their full public ranges."
-    )
-    doc.figure(FIGURES / "extension.pdf", height=273)
+    doc.figure(FIGURES / "extension.pdf", height=228)
     doc.caption(
-        "Figure 11. E5 demonstrations above and held-out successes over trials below. Each panel uses the same 100 episodes within its row. The vertical axis is y in metres for both cups and color temperature in kelvin for lighting. A dash marks an empty test cell."
+        "Figure 11. E5 demonstration counts (top) and held-out successes over trials (bottom). Vertical axes show y in metres or color temperature in kelvin. A dash marks an empty test cell."
     )
-    doc.heading("Paired changes under both action horizons")
+    pairs = ["e3-vs-e5", "e4-vs-e6", "e3-vs-e4", "e5-vs-e6"]
+    if "matched" in facts["acquisition_audit"]:
+        arms = facts["acquisition_audit"]["matched"]
+        gap = arms["blue_gap"]
+        other = arms["other"]
+        doc.heading("A second collection based on E5 failures")
+        doc.paragraph(
+            f"The E7 and E8 additions had {arms['common']} paired starts under identical lighting. On blue-gap starts, later closure changed terminal hits from {ratio(gap['baseline'])} to {ratio(gap['candidate'])} ({gap['gained']} gains, {gap['lost']} losses). Other starts used the original timing in both runs ({ratio(other['baseline'])} and {ratio(other['candidate'])}). Each fit used the first 50 accepted additions."
+        )
+        pairs.extend(["e5-vs-e7", "e5-vs-e8", "e7-vs-e8"])
+    doc.heading("Paired changes in held-out policy performance")
     rows = []
-    for key in ("e3-vs-e5", "e4-vs-e6", "e3-vs-e4", "e5-vs-e6"):
+    for key in pairs:
         g = facts["pairs"]["final"][key]["groups"]["overall"]
         share = g["share_gained_among_changes"]
         rows.append(
@@ -829,20 +865,30 @@ def extension(doc, facts):
                 ratio(g["candidate"]),
                 g["gained"],
                 g["lost"],
+                change_range(g),
                 pct(share["rate"]),
                 interval(share),
             ]
         )
     doc.table(
-        ["Comparison", "Before", "After", "Gained", "Lost", "Gain share", "95% CI"],
+        [
+            "Comparison",
+            "Before",
+            "After",
+            "Gained",
+            "Lost",
+            "Δ range",
+            "Gain share",
+            "95% CI",
+        ],
         rows,
-        [19, 13, 13, 12, 10, 15, 18],
-        numeric=(1, 2, 3, 4, 5, 6),
-        font_size=9.0,
-        row_height=18,
+        [16, 10, 10, 10, 8, 15, 13, 18],
+        numeric=(1, 2, 3, 4, 5, 6, 7),
+        font_size=8.7,
+        row_height=16,
     )
     doc.caption(
-        "Gain share is the fraction of changed outcomes that became successes. The interval is conditional on these discordant trials. It is undefined if no outcomes changed."
+        "Δ range uses the paired bootstrap in percentage points. Gain share and its Wilson interval use changed trials only."
     )
     doc.paragraph(facts["extension_notes"])
 
