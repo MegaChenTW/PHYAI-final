@@ -9,7 +9,10 @@ import stat
 import time
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from string import Template
+from zipfile import is_zipfile
 
 if __package__:
     from .telemetry import Dashboard
@@ -22,6 +25,10 @@ DEFAULT_PATH = Path(__file__).resolve().parents[2] / "outputs/live/current.jpg"
 MAX_BYTES = 8 * 1024 * 1024
 PAGE = Path(__file__).with_name("index.html").read_bytes()
 RECORDINGS = Path(__file__).with_name("recordings.html").read_bytes()
+REPORT = Template(Path(__file__).with_name("report.html").read_text(encoding="utf-8"))
+REPORT_PAGES = tuple(f"/report-{n:02d}.png" for n in range(1, 16))
+REPORT_ROUTES = ("/report", "/report.pdf", "/report.zip", *REPORT_PAGES)
+MAX_REPORT = 64 * 1024 * 1024
 SLOTS = ("scripted", "smoke", "development", "baseline", "selected", "failure")
 MAX_VIDEO = 24 * 1024 * 1024
 MAX_INDEX = 2 * 1024 * 1024
@@ -32,14 +39,14 @@ def live_path() -> Path:
     return Path(os.environ.get("CUP_LIVE_PATH") or DEFAULT_PATH).expanduser().absolute()
 
 
-def open_local_file(path: str, flags: int) -> int:
+def open_local_file(path: str | Path, flags: int, *, dir_fd=None) -> int:
     # Avoid blocking on a FIFO or following a replaced file into another path.
-    return os.open(path, flags | os.O_NONBLOCK | os.O_NOFOLLOW)
+    return os.open(path, flags | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=dir_fd)
 
 
-def read_limited(path: Path, limit: int):
+def read_limited(path: Path, limit: int, *, opener=open_local_file):
     try:
-        with open(path, "rb", opener=open_local_file) as source:
+        with open(path, "rb", opener=opener) as source:
             info = os.fstat(source.fileno())
             if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit:
                 return None
@@ -47,6 +54,57 @@ def read_limited(path: Path, limit: int):
             return body if len(body) == info.st_size else None
     except (OSError, ValueError):
         return None
+
+
+def open_report_file(path: str, flags: int) -> int:
+    # Open the live directory without following a link, even during replacement.
+    file = Path(path)
+    folder = open_local_file(file.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        return open_local_file(file.name, flags, dir_fd=folder)
+    finally:
+        os.close(folder)
+
+
+def report_manifest(path: Path):
+    raw = read_limited(path, 16 * 1024, opener=open_report_file)
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+        pages, hashes = data["pages"], data["page_sha256"]
+        if (
+            isinstance(data["draft"], bool)
+            and type(pages) is int
+            and 1 <= pages <= len(REPORT_PAGES)
+            and isinstance(hashes, list)
+            and len(hashes) == pages
+            and all(
+                re.fullmatch(r"[0-9a-f]{64}", value)
+                for value in (data["pdf_sha256"], data["zip_sha256"], *hashes)
+            )
+            and re.fullmatch(r"[A-Za-z0-9_-]{1,248}_cp\.zip", data["zip"])
+        ):
+            return data
+    except (KeyError, TypeError, ValueError, RecursionError):
+        pass
+    return None
+
+
+def report_page(data):
+    # Only fixed labels and bounded page numbers enter the HTML.
+    pages = data["pages"] if data else 0
+    preview = "".join(
+        f"<figure><figcaption>Page {n} of {pages}</figcaption>"
+        f'<img src="{url}" loading="lazy" alt="Cup stacking report, page {n}"></figure>'
+        for n, url in enumerate(REPORT_PAGES[:pages], 1)
+    )
+    return REPORT.substitute(
+        draft="Draft" if data and data["draft"] else "",
+        ready="" if data else "hidden",
+        preview=preview
+        or '<p role="status">Report pending. <a href="/report">Check again</a></p>',
+    ).encode()
 
 
 @dataclass(frozen=True)
@@ -189,14 +247,57 @@ class ViewerHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         super().end_headers()
 
-    def reply(self, code: int, content_type: str, body: bytes):
+    def reply(self, code: int, content_type: str, body: bytes, *, download=None):
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if download:
+            self.send_header(
+                "Content-Disposition", f'attachment; filename="{download}"'
+            )
         if code == 503:
             self.send_header("Retry-After", "1")
         self.end_headers()
         self.wfile.write(body)
+
+    def report(self):
+        folder = self.server.path.parent
+        data = report_manifest(folder / "report.json")
+        if self.path == "/report":
+            return self.reply(200, "text/html; charset=utf-8", report_page(data))
+        if not data:
+            return self.send_error(404)
+
+        def verified(name, limit, digest):
+            body = read_limited(folder / name, limit, opener=open_report_file)
+            if body and hashlib.sha256(body).hexdigest() == digest:
+                return body
+            return None
+
+        if self.path == "/report.pdf":
+            body = verified("report.pdf", MAX_REPORT, data["pdf_sha256"])
+            if (
+                body
+                and body.startswith(b"%PDF-")
+                and body[-1024:].rstrip().endswith(b"%%EOF")
+            ):
+                return self.reply(200, "application/pdf", body, download="report.pdf")
+        elif self.path == "/report.zip":
+            body = verified("report.zip", MAX_REPORT, data["zip_sha256"])
+            if body and body.startswith(b"PK\x03\x04") and is_zipfile(BytesIO(body)):
+                return self.reply(200, "application/zip", body, download=data["zip"])
+        else:
+            index = REPORT_PAGES.index(self.path)
+            if index < data["pages"]:
+                name = REPORT_PAGES[index][1:]
+                body = verified(name, MAX_BYTES, data["page_sha256"][index])
+                if (
+                    body
+                    and body.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
+                    and body.endswith(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82")
+                ):
+                    return self.reply(200, "image/png", body)
+        self.send_error(404)
 
     def do_GET(self):
         # Accept an alternate local port on the Windows side of the tunnel.
@@ -209,6 +310,9 @@ class ViewerHandler(BaseHTTPRequestHandler):
         route = self.path.partition("?")[0]
         if route == "/":
             self.reply(200, "text/html; charset=utf-8", PAGE)
+            return
+        if self.path in REPORT_ROUTES:
+            self.report()
             return
         if route == "/recordings":
             self.reply(200, "text/html; charset=utf-8", RECORDINGS)

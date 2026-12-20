@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cup stacking · Report</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden], #draft:empty { display: none; }
+  body { margin: 0; background: #10151c; color: #f0f4fa; font: 16px/1.45 system-ui, sans-serif; }
+  main { width: min(100%, 62rem); margin: auto; padding: 1rem; }
+  header, nav, h1 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  header { justify-content: space-between; }
+  h1 { font-size: 1.3rem; margin: 0; }
+  #draft { color: #f5c66a; border: 1px solid #8c6f38; padding: .1rem .55rem;
+           border-radius: .4rem; font-size: .9rem; font-weight: 600; }
+  a { color: #8aceff; text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid #8aceff; outline-offset: 3px; }
+  .downloads { margin: 1rem 0; gap: .6rem; }
+  .downloads a { text-align: center; text-decoration: none; background: #171e28; padding: .6rem 1rem;
+                 border: 1px solid #516070; border-radius: .4rem; color: #e1ecfa; font-weight: 600; }
+  .downloads a:last-child { background: #dceeff; border-color: #dceeff; color: #102339; }
+  .downloads a:hover { border-color: #8aceff; text-decoration: underline; }
+  figure { margin: 1rem 0 1.5rem; }
+  figcaption, footer, p { color: #bdcbdc; text-align: center; }
+  figcaption { margin-bottom: .5rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
+  img { display: block; width: 100%; aspect-ratio: auto 210 / 297; background: white; color: #10151c; }
+  p { padding: 3rem 1rem; background: #080b10; border-radius: .5rem; }
+  @media (max-width: 36rem) {
+    main { padding: .75rem; }
+    .downloads a { flex: 1; font-size: .9rem; padding: .7rem .3rem; }
+  }
+</style>
+<main id="top">
+  <header>
+    <h1>Cup stacking · Report <span id="draft">$draft</span></h1>
+    <nav aria-label="Viewer">
+      <a href="/">Live cameras</a>
+      <a href="/trials">ACT trials</a>
+    </nav>
+  </header>
+  <nav class="downloads" aria-label="Report downloads" $ready>
+    <a href="/report.pdf" download>Download PDF</a>
+    <a href="/report.zip" download>Download ZIP</a>
+  </nav>
+  <section aria-label="Report preview">$preview</section>
+  <footer $ready><a href="#top">Back to top</a></footer>
+</main>
+</html>
