@@ -44,11 +44,14 @@ def outcomes(pairs: list[tuple[bool, bool]]) -> dict:
     n = len(pairs)
     before = sum(a for a, _ in pairs)
     after = sum(b for _, b in pairs)
+    gained = sum(not a and b for a, b in pairs)
+    lost = sum(a and not b for a, b in pairs)
     return dict(
         baseline=rate(before, n),
         candidate=rate(after, n),
-        gained=sum(not a and b for a, b in pairs),
-        lost=sum(a and not b for a, b in pairs),
+        gained=gained,
+        lost=lost,
+        share_gained_among_changes=rate(gained, gained + lost),
         both_succeeded=sum(a and b for a, b in pairs),
         both_failed=sum(not a and not b for a, b in pairs),
         rate_change=(after - before) / n if n else None,
@@ -84,6 +87,7 @@ def pair(
         lines += ["**Pairing failed.** No paired effects were calculated.", "", *[f"- {s}" for s in problems]]
     else:
         inside, outside = [], []
+        by_coverage = {(True, True): [], (False, True): [], (True, False): [], (False, False): []}
         newly_covered = no_longer_covered = 0
         for seed, (log, old_in) in baseline.items():
             other, new_in = candidate[seed]
@@ -92,12 +96,18 @@ def pair(
             by_episode = {r.index: r for r in other.runs}
             for r in log.runs:
                 group = inside if r.index in old_in else outside
-                group.append((r.succeeded, by_episode[r.index].succeeded))
+                outcome = (r.succeeded, by_episode[r.index].succeeded)
+                group.append(outcome)
+                by_coverage[r.index in old_in, r.index in new_in].append(outcome)
         result.update(
             groups={
                 "overall": outcomes(inside + outside),
                 "baseline_in": outcomes(inside),
                 "baseline_out": outcomes(outside),
+                "inside_both": outcomes(by_coverage[True, True]),
+                "newly_covered": outcomes(by_coverage[False, True]),
+                "lost_coverage": outcomes(by_coverage[True, False]),
+                "outside_both": outcomes(by_coverage[False, False]),
             },
             newly_covered=newly_covered,
             no_longer_covered=no_longer_covered,
@@ -106,13 +116,15 @@ def pair(
             f"All {len(inside) + len(outside)} recorded trials matched on logged initial conditions. "
             f"The candidate dataset newly covered {newly_covered} trials and lost coverage of {no_longer_covered}.",
             "",
-            "The baseline defines both coverage groups. Wilson intervals describe each rate separately. "
-            "Gained and lost count failure-to-success and success-to-failure transitions.",
+            "The first two subgroups use baseline coverage. The last four partition trials by coverage in both "
+            "datasets. Wilson intervals describe each rate separately. Gained and lost count failure-to-success "
+            "and success-to-failure transitions. Gain share uses only trials on which the outcomes differ.",
             "",
-            "| Group | Baseline [95% CI] | Candidate [95% CI] | Gained | Lost |",
-            "| --- | --- | --- | ---: | ---: |",
+            "| Group | Baseline [95% CI] | Candidate [95% CI] | Gained | Lost | Gain share [95% CI] |",
+            "| --- | --- | --- | ---: | ---: | --- |",
             *[
-                f"| {k} | {display(v['baseline'])} | {display(v['candidate'])} | {v['gained']} | {v['lost']} |"
+                f"| {k} | {display(v['baseline'])} | {display(v['candidate'])} | {v['gained']} | {v['lost']} "
+                f"| {display(v['share_gained_among_changes'])} |"
                 for k, v in result["groups"].items()
             ],
         ]

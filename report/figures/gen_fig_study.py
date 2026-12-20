@@ -1,0 +1,237 @@
+"""Print-ready coverage, training and outcome charts from the verified study export."""
+
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from matplotlib.patches import Patch, Rectangle
+from matplotlib.ticker import FuncFormatter
+
+from style import GRAY, INK, PALETTE, plt, save
+
+CUPS = ("blue_cup", "pink_cup")
+ROWS = {"blue_cup": "Blue cup", "pink_cup": "Pink cup"}
+
+
+def matrix(records, name):
+    cells = {
+        (r["i"], r["j"]): r for r in records if r["object"] == name and r["in_area"]
+    }
+    if set(cells) != {(i, j) for i in range(4) for j in range(4)}:
+        raise ValueError("Expected a complete four-by-four grid")
+    if any(
+        r["covered"] != (r["episodes"] >= 2) or r["minimum"] != 2
+        for r in cells.values()
+    ):
+        raise ValueError("Coverage differs from the fixed minimum")
+    return cells
+
+
+def location_grids(records, prefix, show_outcomes=False):
+    count = len(records)
+    fig, axes = plt.subplots(2, count, figsize=(7, 5.00), squeeze=False)
+    fig.subplots_adjust(
+        left=0.085, right=0.975, top=0.925, bottom=0.152, wspace=0.21, hspace=0.37
+    )
+    for col, (name, rows) in enumerate(records.items()):
+        for row, cup in enumerate(CUPS):
+            ax = axes[row, col]
+            cells = matrix(rows, cup)
+            if row == 0:
+                ax.set_title(name, pad=7)
+            for (i, j), info in cells.items():
+                n = info["episodes"]
+                if show_outcomes:
+                    t, k = info["trials"], info["successes"]
+                    label = f"{k}/{t}" if t else "–"
+                    p = k / t if t else 0
+                    bg = plt.cm.Blues(0.16 + 0.82 * p) if t else "#F2F2F2"
+                    fg = "white" if p > 0.52 else INK
+                else:
+                    label = str(n)
+                    bg = "#FFD4B8" if n < 2 else "#CBEBE0" if n < 5 else "#006B61"
+                    fg = INK if n < 5 else "white"
+                ax.add_patch(
+                    Rectangle(
+                        (i, j), 1, 1, facecolor=bg, edgecolor="white", linewidth=1.4
+                    )
+                )
+                ax.text(
+                    i + 0.5,
+                    j + 0.5,
+                    label,
+                    ha="center",
+                    va="center",
+                    color=fg,
+                    size=9.2,
+                    weight="bold" if not show_outcomes else "normal",
+                )
+            ax.set(xlim=(0, 4), ylim=(0, 4), aspect="equal")
+            ax.set_xticks(
+                [0, 2, 4],
+                labels=[
+                    f"{v:.2f}"
+                    for v in [
+                        cells[0, 0]["x_min"],
+                        cells[2, 0]["x_min"],
+                        cells[3, 0]["x_max"],
+                    ]
+                ],
+            )
+            ax.set_yticks(
+                [0, 2, 4], labels=["6.38", "6.48", "6.58"] if col == 0 else ["", "", ""]
+            )
+            if col == 0:
+                ax.set_ylabel(ROWS[cup] + "   ·   y (m)", labelpad=4, fontsize=9)
+            if row == 1:
+                ax.set_xlabel("x (m)", labelpad=2)
+            ax.tick_params(length=2, pad=2)
+    if show_outcomes:
+        fig.text(
+            0.5,
+            0.031,
+            "Entries show successes / trials. A dash indicates no trials. Darker blue means higher success.",
+            ha="center",
+            color=GRAY,
+            fontsize=8.4,
+        )
+    else:
+        fig.legend(
+            handles=[
+                Patch(color=color, label=title)
+                for color, title in [
+                    ("#FFD4B8", "0–1   Below minimum"),
+                    ("#CBEBE0", "2–4   Covered"),
+                    ("#006B61", "5+   Covered"),
+                ]
+            ],
+            ncol=3,
+            loc="lower center",
+            bbox_to_anchor=(0.5, 0),
+        )
+    save(fig, prefix)
+
+
+def losses(training, prefix):
+    fig, ax = plt.subplots(figsize=(7, 2.8))
+    fig.subplots_adjust(left=0.10, right=0.97, bottom=0.22, top=0.83)
+    for j, (label, run) in enumerate(training.items()):
+        x, y = np.array(run["curve"]).T
+        if np.any(y <= 0) or np.any(np.diff(x) <= 0):
+            raise ValueError("Bad training log")
+        color = PALETTE[j]
+        # Nonoverlapping means retain short-term variation in the faint source curve.
+        width = max(1, len(x) // 50)
+        centers = np.arange(0, len(x), width)
+        ax.plot(x, y, lw=0.5, color=color, alpha=0.26)
+        ax.plot(
+            [x[i : i + width].mean() for i in centers],
+            [y[i : i + width].mean() for i in centers],
+            lw=1.5,
+            color=color,
+            label=label,
+            marker=("o", "s", "^", "D", "v", "X")[j],
+            markevery=(j, 9),
+            ms=3.7,
+        )
+    ax.set_yscale("log")
+    ax.set(
+        xlabel="Optimizer step",
+        ylabel="ACT loss (log scale)",
+        xlim=(0, max(run["curve"][-1][0] for run in training.values())),
+    )
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda x, p: f"{x:,.0f}"))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda y, p: f"{y:g}"))
+    ax.grid(axis="both", which="major")
+    ax.grid(axis="y", which="minor", alpha=0.08)
+    ax.legend(
+        loc="lower center",
+        bbox_to_anchor=(0.5, 1.01),
+        ncol=len(training),
+        borderaxespad=0,
+    )
+    save(fig, prefix)
+
+
+def rates(evaluations, prefix):
+    fig, ax = plt.subplots(figsize=(7, 0.56 * len(evaluations) + 1.05))
+    fig.subplots_adjust(left=0.19, right=0.77, bottom=0.22, top=0.86)
+    results = [r["groups"]["overall"] for r in evaluations.values()]
+    high = max(r["wilson_high"] for r in results)
+    limit = min(100, max(10, int(np.ceil(high * 10 + 0.1)) * 10))
+    ax.set(xlim=(0, limit), ylim=(-0.48, len(results) - 0.52))
+    ax.set_yticks(np.arange(len(results)), labels=list(evaluations.keys()))
+    ax.invert_yaxis()
+    ax.tick_params(axis="y", length=0, pad=8, labelsize=9.5)
+    ax.set_xlabel("Success rate (%)")
+    ax.grid(axis="x")
+    ax.spines["left"].set_visible(False)
+    ax.text(
+        1.05,
+        1.035,
+        "Successes    95% CI",
+        transform=ax.transAxes,
+        weight="bold",
+        fontsize=8.5,
+        color=GRAY,
+    )
+    for j, r in enumerate(results):
+        y, low, high = 100 * r["rate"], 100 * r["wilson_low"], 100 * r["wilson_high"]
+        ax.errorbar(
+            y,
+            j,
+            xerr=[[max(0, y - low)], [max(0, high - y)]],
+            marker=("o", "s", "^", "D", "v", "X")[j % 6],
+            color=PALETTE[j % 6],
+            ecolor=GRAY,
+            markersize=6,
+            capsize=4,
+            lw=1.25,
+            clip_on=False,
+        )
+        ax.text(
+            1.05,
+            j,
+            f"{r['successes']}/{r['trials']}",
+            va="center",
+            ha="left",
+            transform=ax.get_yaxis_transform(),
+            fontsize=9,
+        )
+        ax.text(
+            1.235,
+            j,
+            f"{low:.1f}–{high:.1f}%",
+            va="center",
+            ha="left",
+            transform=ax.get_yaxis_transform(),
+            fontsize=9,
+        )
+    save(fig, prefix)
+
+
+def build(data, folder):
+    models = data["models"]
+    primary = ["e1", "e2", "e3"]
+    location_grids(
+        {models[k]["label"]: models[k]["regions"] for k in primary}, folder / "coverage"
+    )
+    location_grids(
+        {models[k]["label"]: data["trials"][k]["final"]["regions"] for k in primary},
+        folder / "regional",
+        show_outcomes=True,
+    )
+    losses({v["label"]: v for v in models.values()}, folder / "loss")
+    rates(
+        {t["short"]: t["final"] for t in data["trials"].values() if "final" in t},
+        folder / "heldout",
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("facts", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    build(json.loads(args.facts.read_text()), args.folder)

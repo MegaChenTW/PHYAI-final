@@ -173,6 +173,12 @@ def test_end_to_end(tmp_path):
     assert result["matched"]
     assert result["groups"]["overall"]["gained"] == 4
     assert result["groups"]["overall"]["lost"] == 2
+    assert result["groups"]["overall"]["share_gained_among_changes"] == rate(4, 6)
+    parts = [result["groups"][k] for k in ("inside_both", "newly_covered", "lost_coverage", "outside_both")]
+    assert sum(r["gained"] for r in parts) == 4
+    assert sum(r["lost"] for r in parts) == 2
+    assert sum(r["baseline"]["trials"] for r in parts) == 10
+    assert parts[1]["baseline"]["trials"] == result["newly_covered"]
     assert result["groups"]["baseline_in"]["candidate"] == rate(2, 4)
     assert result["groups"]["baseline_out"]["candidate"] == rate(4, 6)
     # Any change to archived logs must stop reuse.

@@ -76,9 +76,7 @@ def verify(args, manifest: dict) -> None:
     )
     result = official(out, manifest, "verify", "--store", out / "store", "--spec", spec)
     if dataset_fingerprint(dataset) != manifest["dataset_fingerprint"]:
-        raise ValueError(
-            "The dataset changed during verification. Verify the finished version in a new directory."
-        )
+        raise ValueError("The dataset changed during verification. Verify the finished version in a new directory.")
     (check,) = result["checks"]
     write_report(out, check, [], [])
     print(
@@ -185,7 +183,11 @@ def audit(args, manifest: dict) -> bool:
     if left["sha256"][SPEC.name] != right["sha256"][SPEC.name]:
         raise ValueError("Experiments used different Object Poses specs")
     manifest.update(baseline=str(a), candidate=str(b))
-    return pair(args.output, experiment(a), experiment(b), a.name, b.name)
+
+    def label(path: Path):
+        return f"{path.parent.name}/{path.name}" if a.name == b.name else path.name
+
+    return pair(args.output, experiment(a), experiment(b), label(a), label(b))
 
 
 def main(argv=None) -> int:
