@@ -179,3 +179,28 @@ bash scripts/cup_pipeline/general.sh python -m scripts.cup_pipeline.trial_catalo
 ```
 
 Each call for the final split checks that the requested model, horizon, weights and all original development logs match the decision. It then runs 100 episodes in eight slots, with four active slots in the last round. The evaluator supplies a 20-second limit at 60 Hz and uses episode IDs to reset pose, light and text. The comparison checks the logged factors for equality. `outputs/study/pairs/<split>/<left>-vs-<right>/` stores the paired counts. Each dataset has its own coverage groups. Inside and outside rates from two different training sets can have different denominators, so compare the fixed subsets and raw paired changes as well.
+
+## Rebuild the English report
+
+The report source is in [report/](../report/). Reuse the general environment plus the two PDF libraries in project-local `outputs/report_deps`. For a fresh machine, install those two packages there once. The command does not modify system Python. Rendering uses Liberation fonts under `/usr/share/fonts/truetype/liberation` and Poppler's `pdftoppm` on the lab host. Use the same fonts and rendering versions when comparing bytes.
+
+```bash
+export PATH="$HOME/.local/share/phyai-tools/bin:$PATH"
+uv pip install --python .venv/bin/python --target outputs/report_deps --no-deps reportlab==4.4.5 pypdf==6.4.0
+bash report/make.sh typeset
+```
+
+The default typesetting path reads the verified measurement export, the English interpretation, the team and resource record, the matched-trial metadata and the vector figures. It writes `report.pdf`, the flat local ZIP in `outputs/submission/` and a separate `checks.json`. Checks cover page count, seven ordered headings and bookmarks, extractable text, links, displayed scores, weight and data hashes, TODO markers, archive contents and CRC. Every preview page is rasterized from the checked PDF. The loopback service can then display the pages and serve the exact PDF and ZIP. No resource is pushed or published.
+
+To regenerate numerical evidence from the lab logs and checkpoints, run the following on the reserved comparison after the six evaluations finish. These commands write new report inputs. Use a separate checkout if reproducing a new run. Leave `CUP_DESIGN` unset for the original selection file. The task image derives from a separate 30 Hz camera recording of seed 73. A reproduction without that recording can use the original tracked figure and its source fingerprint. The remaining figures require the archived .rrd, Parquet data, evaluation clips and trajectories. Every generated chart has a PDF and a 300 dpi PNG.
+
+```bash
+bash report/make.sh evidence
+# Review interpretation.json and any numeric prose against the regenerated results.
+bash report/make.sh typeset
+python3 -m scripts.cup_pipeline.replay
+```
+
+`bash report/make.sh full` combines evidence generation and typesetting when the interpretation already matches the archived experiment. The original measured facts and curated English commentary are separate. Commentary cannot override an exported metric. The replay command selects the first held-out improvement over E1 if there is one, or a documented fallback, and preserves the original camera frames. Development clips remain in the original run directories.
+
+The current team fields are deliberately pending. Add only confirmed student names, shares and work descriptions to `report/credits.json`. Confirm the publication URLs, revisions, permissions and institutional requirements separately. The packager uses `TODO_cp.zip` while the group ID is unknown. The archive has only `report.pdf` in its root. The course allows an additional `video.mp4` only if the institution requires it. The current report-only packager does not add video.
