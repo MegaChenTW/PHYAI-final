@@ -161,7 +161,7 @@ def model(key, label):
     cfg = read(directory / "config.json")
     params = read(directory / "train_config.json")
     opts = details["options"]
-    if key in ("e1", "e2", "e3", "e5"):
+    if key in ("e1", "e2", "e3", "e5", "e7", "e8"):
         base = {
             "type": "act",
             "chunk_size": 100,
@@ -457,6 +457,10 @@ def acquisition(settings):
         "The balanced collection did not follow the timing decision",
     )
     audits["delay_steps"] = delay
+    if "standard" in runs or "delayed" in runs:
+        from report.recovery import audit_recovery
+
+        audits["matched"] = audit_recovery(ROOT, runs, remember)
     return runs, audits, timings
 
 

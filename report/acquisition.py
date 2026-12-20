@@ -6,25 +6,34 @@ from collections import Counter
 import numpy as np
 
 
-def verify_lights(seed, attempts, recorded, *, wide=False):
-    """Replay the private collection RNG, including the attempts that were rejected."""
-    intensity, kelvin = (
-        ((2500, 8000), (3000, 6500)) if wide else ((4500, 5500), (5300, 5900))
-    )
+def light_ranges(wide):
+    return ((2500, 8000), (3000, 6500)) if wide else ((4500, 5500), (5300, 5900))
+
+
+def light_draws(seed, count, *, wide):
+    """Recreate all proposals in order, including rejected and unused slots."""
+    intensity, kelvin = light_ranges(wide)
     rng = random.Random(f"{seed}:rect_light")
-    targets = []
-    for k, a in enumerate(attempts, start=1):
-        if int(a["attempt"]) != k:
-            raise ValueError("Out-of-order light draws")
+    for _ in range(count):
         level = rng.uniform(*intensity)
         # The course randomizer consumes RGB offsets even with zero color variation.
         for _ in range(3):
             rng.uniform(0, 0)
-        temperature = rng.uniform(*kelvin)
+        yield level, rng.uniform(*kelvin)
+
+
+def verify_lights(seed, attempts, recorded, *, wide=False):
+    """Replay the private collection RNG, including the attempts that were rejected."""
+    intensity, kelvin = light_ranges(wide)
+    targets = []
+    draws = light_draws(seed, len(attempts), wide=wide)
+    for k, (a, light) in enumerate(zip(attempts, draws, strict=True), start=1):
+        if int(a["attempt"]) != k:
+            raise ValueError("Out-of-order light draws")
         if a["outcome"] == "accepted":
             if int(a["episode"]) != len(targets):
                 raise ValueError("Unexpected light-to-episode assignment")
-            targets.append((level, temperature))
+            targets.append(light)
     if not targets or recorded.shape != (595 * len(targets), 2):
         raise ValueError("Number of lighting records does not match accepted attempts")
     expected = np.repeat(np.asarray(targets, dtype=np.float32), 595, axis=0)
@@ -40,7 +49,7 @@ def verify_lights(seed, attempts, recorded, *, wide=False):
 
 
 def audit_acquisition(root, collections, read, table, remember):
-    """Hash the four sources, check disjointness and reconstruct the two shared prefixes."""
+    """Check each source, overlap and the order of each shared prefix."""
     from scripts.cup_merge.dataset import read_dataset
     from scripts.cup_pipeline.collection_evidence import attempt_poses
 
@@ -51,8 +60,12 @@ def audit_acquisition(root, collections, read, table, remember):
         "random": ("random", 1102, 50),
         "target": ("target", 1103, 50),
         "balanced": ("e5", 1105, 100),
+        "standard": ("standard", 1107, 50),
+        "delayed": ("delayed", 1107, 50),
     }
     sources, trajectories, lights = {}, set(), {}
+    matched = {"standard", "delayed"}
+    shared = set()
     distal = {}
     for name, collection in collections.items():
         dataset, seed, n = settings[name]
@@ -64,10 +77,13 @@ def audit_acquisition(root, collections, read, table, remember):
             or collection["envs"] != 4
         ):
             raise ValueError("Unexpected collection budget or seed")
-        if trajectories.intersection(raw.fingerprints):
-            raise ValueError(
-                "Common trajectory between supposedly distinct collections"
-            )
+        if len(set(raw.fingerprints)) != n:
+            raise ValueError("Duplicated trajectory within a collection")
+        for earlier, previous in sources.items():
+            overlap = set(previous.fingerprints).intersection(raw.fingerprints)
+            if overlap and {earlier, name} != matched:
+                raise ValueError("Common trajectory between distinct collections")
+            shared.update(overlap)
         trajectories.update(raw.fingerprints)
         attempts = table(run / "attempts.csv")
         if len(attempts) != collection["attempts"] or (
@@ -75,7 +91,10 @@ def audit_acquisition(root, collections, read, table, remember):
         ):
             raise ValueError("Collection outcome counts changed")
         lights[name] = verify_lights(
-            seed, attempts, raw.values["lighting.rect_light"], wide=name == "balanced"
+            seed,
+            attempts,
+            raw.values["lighting.rect_light"],
+            wide=name == "balanced" or name in matched,
         )
         if name != "e1":
             audit = run / "audit.jsonl"
@@ -100,7 +119,13 @@ def audit_acquisition(root, collections, read, table, remember):
                     ),
                 }
             replay = collection["sampling"]
-            profile = "targeted" if name == "target" else name
+            profile = (
+                "recovery"
+                if name in matched
+                else "targeted"
+                if name == "target"
+                else name
+            )
             if (
                 replay["profile"] != profile
                 or replay["replayed"] != len(attempts)
@@ -109,18 +134,29 @@ def audit_acquisition(root, collections, read, table, remember):
                 raise ValueError("Unverified proposals")
         remember(run / "starts.csv")
         sources[name] = raw
-    for key, addition in (("e2", "random"), ("e3", "target")):
+    for key, addition in (
+        ("e2", "random"),
+        ("e3", "target"),
+        ("e7", "standard"),
+        ("e8", "delayed"),
+    ):
         if addition not in sources:
             continue
         data = read_dataset(datasets / ("cup_" + key))
         manifest = read(data.root / "merge_manifest.json")
-        prefix = sources["e1"]
+        base = "baseline" if addition in matched else "e1"
+        prefix = sources["balanced" if addition in matched else "e1"]
         extra = sources[addition]
+        cut = len(prefix.fingerprints)
         if not (
             prefix.fingerprints + extra.fingerprints
             == manifest["trajectory_sha256"]
             == data.fingerprints
-            and prefix.hashes == manifest["e1"]["sha256"]
+            and prefix.hashes == manifest[base]["sha256"]
+            and manifest[base]["episodes"] == [0, cut]
+            and manifest["addition"]["episodes"] == [cut, cut + 50]
+            and manifest[base]["frames"] == [0, cut * 595]
+            and manifest["addition"]["frames"] == [cut * 595, (cut + 50) * 595]
             and extra.hashes == manifest["addition"]["sha256"]
             and data.hashes == manifest["output_sha256"]
             and np.array_equal(
@@ -131,4 +167,9 @@ def audit_acquisition(root, collections, read, table, remember):
             )
         ):
             raise ValueError(f"Source, ordering or annotation mismatch in {key}")
-    return {"distinct": len(trajectories), "lights": lights, "distal": distal}
+    return {
+        "distinct": len(trajectories),
+        "lights": lights,
+        "distal": distal,
+        "matched_overlap": sorted(shared),
+    }

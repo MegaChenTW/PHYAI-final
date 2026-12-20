@@ -228,3 +228,9 @@ bash scripts/cup_pipeline/sim.sh live e5 1105 360 4 collect local/cup_e5 100 bal
 ```
 
 The E5 run began at 18:14:30, revision 18c45cd, `cup-balanced`, GPU 0 alongside the E3 optimizer on GPU 1. Recorded controller phase lengths and light ranges matched the whole-grid decision. C is independently testing support for an optional 100-episode prefix in the append tool.
+
+### Preparing the second feedback comparison · 18:21–18:24
+
+Task `task_aa265103a39f` delivered commit 407b762. Coordinator verification passed all 25 CPU tests before integration as 016d98f. For a separate layout check, we temporarily appended the 50 targeted trajectories to a copy of the 100 E2 episodes using the new baseline option. The tool validated 150 distinct trajectories, 89,250 frames, 300 episode boundaries and 300 object positions, while retaining the source order. See `outputs/coord/{merge-c-accept,check-150}.log`. This temporary layout was discarded after the check and never used for learning or evaluation.
+
+The independent sampler replay matched 76 random and 132 targeted starts, including rejected slots, within 0.00144 mm per axis. The E1, random and targeted sources contained 150 distinct trajectory hashes. All 89,250 saved light records matched their seeded draws. The E3 checkpoint at 5,000 steps contained 234 finite tensors, SHA-256 `4acc3b51fd661ff811bd79278c187cb980e35ba6cb050f6582a8f7bd252ea925`.
