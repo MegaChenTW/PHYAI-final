@@ -5,7 +5,12 @@ import math
 
 import pytest
 
-from packages.simulator.src.simulator.utils.cup_sampling import CELLS, ORIGINS, CupSampler, cell
+from packages.simulator.src.simulator.utils.cup_sampling import (
+    CELLS,
+    ORIGINS,
+    CupSampler,
+    cell,
+)
 
 
 def feedback(path):
@@ -64,3 +69,26 @@ def test_edges():
     assert cell("pink_cup", (9.2, 6.58)) == (3, 3)
     assert cell("blue_cup", (8.85, 6.38)) == (1, 0)
     assert cell("blue_cup", (9.001, 6.48)) is None
+
+
+def test_hard_cells_still_get_proposals_without_taking_every_slot(tmp_path):
+    s = CupSampler(1103, feedback(tmp_path / "feedback.csv"))
+    hard = {"blue_cup": (0, 3), "pink_cup": (3, 3)}
+    for k in ORIGINS:
+        for ij in CELLS:
+            s.counts[k, ij] = 0 if ij == hard[k] else 3
+        s.tries[k, hard[k]] = 8
+    for _ in range(24):
+        samples = s.batch(4)
+        for i, name in enumerate(ORIGINS):
+            assert [
+                j
+                for j, pos in enumerate(samples)
+                if cell(name, pos[name]) == hard[name]
+            ] == [i]
+        # Two persistent failures per round. Other slots must still advance the quota.
+        for poses in samples[2:]:
+            s.accept(poses)
+    for k in ORIGINS:
+        assert s.counts[k, hard[k]] == 0
+        assert sum(s.counts[k, ij] for ij in CELLS) == 3 * 15 + 48

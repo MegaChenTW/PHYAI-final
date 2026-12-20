@@ -68,20 +68,27 @@ class CupSampler:
         pending = Counter()
         output = []
 
-        def priority(name, ij):
+        def priority(name, ij, slot):
             key = name, ij
             observed = self.counts[key] + pending[key]
-            # Coverage first. Penalize persistent collection failures to avoid starvation.
+            tier = int(observed >= 2)
+            # E2 showed repeated distal failures. Keep trying an undersampled cell
+            # after eight proposals, but let the other slots work on different
+            # starts. Separate retry slots avoid pairing two hard cups by default.
+            retry_slot = 0 if name == "blue_cup" or n == 1 else 1
+            if self.counts[key] < 2 and self.tries[key] >= 8 and slot != retry_slot:
+                tier = 2
             return (
-                int(observed >= 2),
+                tier,
                 observed + 0.15 * self.tries[key] - 0.25 * min(3, self.failures[key]),
                 self.rng.random(),
             )
 
-        for _ in range(n):
+        for slot in range(n):
             if self.targeted:
                 ranked = {
-                    k: sorted(CELLS, key=lambda ij: priority(k, ij)) for k in ORIGINS
+                    k: sorted(CELLS, key=lambda ij: priority(k, ij, slot))
+                    for k in ORIGINS
                 }
                 pairs = sorted(((a, b) for a in range(16) for b in range(16)), key=sum)
             else:
