@@ -51,6 +51,7 @@ def bins(axis, records, overall):
 
 def export(facts, output):
     datasets, groups, regions, failures, pairs = [], [], [], [], []
+    findings = []
     phases = (
         "approach",
         "grasp",
@@ -120,6 +121,18 @@ def export(facts, output):
                 r["stages"]
             ) - set(phases):
                 raise ValueError("Unaccounted failure")
+            if sum(row["trials"] for row in r["failure_observations"]) != sum(
+                stages.values()
+            ):
+                raise ValueError("Missing failure observations")
+            for row in r["failure_observations"]:
+                findings.append(
+                    {
+                        **common,
+                        **row,
+                        "median_max_shift_mm": fraction(row["median_max_shift_mm"]),
+                    }
+                )
             failures.append(
                 {
                     **common,
@@ -166,6 +179,7 @@ def export(facts, output):
         ("groups", groups),
         ("regions", regions),
         ("failures", failures),
+        ("observations", findings),
         ("pairs", pairs),
     ):
         if not records:

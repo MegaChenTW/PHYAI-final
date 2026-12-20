@@ -36,3 +36,39 @@ def test_export_preserves_grid_and_checks_totals(axis, width):
     grid[1]["covered"] = True
     with pytest.raises(ValueError, match="coverage"):
         list(bins(axis, grid, overall))
+
+
+def test_unknown_failures_keep_measured_subgroups():
+    from report.evidence import failure_observations
+
+    row = dict(
+        official_status="failed",
+        failure_stage="unknown",
+        finding="Observed motion",
+        min_finger_gap_m="0.01",
+        max_blue_xy_shift_m="0.140",
+        first_clearance_step="",
+    )
+    rows = [
+        row,
+        dict(row, min_finger_gap_m="", max_blue_xy_shift_m="0.08"),
+        dict(
+            row,
+            finding="Uncertain",
+            min_finger_gap_m="0.055",
+            max_blue_xy_shift_m="",
+            first_clearance_step="420",
+        ),
+        {"official_status": "succeeded"},
+    ]
+    a, b = failure_observations(rows, {"unknown": 3})
+    assert a["stage"] == "unknown" and a["trials"] == 2
+    assert a["median_max_shift_mm"] == 110 and a["shift_observed"] == 2
+    assert a["gap_at_most_10mm"] == 1 and a["gap_observed"] == 1
+    assert b["sustained_clearance"] == 1 and b["median_max_shift_mm"] is None
+    with pytest.raises(ValueError, match="categories"):
+        failure_observations(rows, {"grasp": 3})
+    with pytest.raises(ValueError, match="finite"):
+        failure_observations([dict(row, min_finger_gap_m="nan")], {"unknown": 1})
+    with pytest.raises(ValueError, match="aborted"):
+        failure_observations([{"official_status": "aborted"}], {})

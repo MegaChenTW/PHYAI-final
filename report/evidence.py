@@ -6,8 +6,10 @@ import hashlib
 import json
 import math
 import sys
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
+from statistics import median
 
 import numpy as np
 
@@ -313,6 +315,45 @@ def light_regions(comparison, counts):
     return grid
 
 
+def failure_observations(clips, stages):
+    """Summarize measured motions even when no failure stage can be assigned."""
+    groups = defaultdict(list)
+    by_stage = Counter()
+    for r in clips:
+        if r["official_status"] == "failed":
+            by_stage[r["failure_stage"]] += 1
+            groups[r["failure_stage"], r["finding"]].append(r)
+        elif r["official_status"] != "succeeded":
+            raise ValueError("An aborted episode cannot enter the failure analysis")
+    if by_stage != Counter(stages):
+        raise ValueError("Failure categories differ from the trace summary")
+    observations = []
+    for (stage, text), group in sorted(groups.items()):
+        gaps = [float(r["min_finger_gap_m"]) for r in group if r["min_finger_gap_m"]]
+        shifts = [
+            1000 * float(r["max_blue_xy_shift_m"])
+            for r in group
+            if r["max_blue_xy_shift_m"]
+        ]
+        if not all(math.isfinite(x) for x in gaps + shifts):
+            raise ValueError("Non-finite hand or cup measurement")
+        observations.append(
+            {
+                "stage": stage,
+                "finding": text,
+                "trials": len(group),
+                "gap_observed": len(gaps),
+                "gap_at_most_10mm": sum(g <= 0.01 for g in gaps),
+                "shift_observed": len(shifts),
+                "median_max_shift_mm": median(shifts) if shifts else None,
+                "sustained_clearance": sum(
+                    bool(r["first_clearance_step"]) for r in group
+                ),
+            }
+        )
+    return observations
+
+
 def outcome(root, analysis, light, trace, run, expected, seed):
     archive(analysis, "compare")
     s = read(analysis / "summary.json")
@@ -377,6 +418,7 @@ def outcome(root, analysis, light, trace, run, expected, seed):
         light_out=rate(c["successes"] - k, expected - n),
         light_regions=light_regions(v, light_check["axes"][0]["coverage"][0]["counts"]),
         stages=t["failure_stages"],
+        failure_observations=failure_observations(clips, t["failure_stages"]),
         hand_at_hit=hit_positions(run, clips),
         first_closing=closing_summary(clips, trace / "trajectory.csv"),
         evidence_frames=t["evidence_frames"],
