@@ -22,6 +22,8 @@ To inspect the effect of filling gaps, select **E1 original** for A and **E3 tar
 
 The [English report](http://127.0.0.1:8765/report) opens on the same forwarded port. After packaging, scroll through its pages or use **Download PDF** or **Download ZIP**. The draft badge indicates that some official fields are still pending. The preview uses images rendered from the verified PDF, so an embedded PDF viewer is optional. If the page says pending, see [report generation](REPRODUCE.md#rebuild-the-english-report).
 
+Open **Download result tables · CSV** on the report page to inspect the six summaries in a spreadsheet. Filter **Grid cells** by split, policy and axis to see a separate count and interval for each starting region. **Matched changes** gives the gains and losses on identical trials. See the [column guide](../report/tables/README.md). The tables remain outside the submission ZIP.
+
 **Live** means the simulator is producing frames. Watch the controller label. The two images are the fixed front and moving wrist views. During dataset video encoding the simulation can pause for tens of seconds. A stale indicator will clear when the next round begins. Idle marks a run that has ended. Leave the page open to join the next live run. Batch mode has no camera stream. There is no public viewer, remote robot control or direct WebRTC client login. Never forward to 0.0.0.0.
 
 ## Remote Linux · initialize only what is missing

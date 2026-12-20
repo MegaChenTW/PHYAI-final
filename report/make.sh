@@ -30,4 +30,4 @@ case "${1:-typeset}" in
 esac
 "$python" report/build.py
 "$python" report/package.py
-"$python" report/preview.py
+"$python" -m report.preview

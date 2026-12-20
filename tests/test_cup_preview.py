@@ -56,3 +56,43 @@ def test_invalid_package_fields_not_staged(tmp_path, field, value):
     with pytest.raises(ValueError):
         stage(tmp_path)
     assert not (tmp_path / "outputs/live/report.json").exists()
+
+
+@pytest.mark.skipif(not shutil.which("pdftoppm"), reason="Poppler is needed")
+def test_only_reproduced_tables_accompany_the_report(tmp_path):
+    from report.tables import export
+
+    fixture(tmp_path)
+    facts = {
+        "models": {
+            "e1": dict(
+                episodes=2,
+                frames=1190,
+                covered={"blue_cup": 0, "pink_cup": 0},
+                pose_violations=32,
+                pose_warnings=0,
+                light_violations=9,
+                light_warnings=0,
+                tail_mean=0.1,
+                dataset_sha256="a" * 64,
+                weights="b" * 64,
+                git="c" * 40,
+            )
+        },
+        "trials": {},
+    }
+    tables = tmp_path / "report/tables"
+    export(facts, tables)
+    (tables.parent / "facts.json").write_text(json.dumps(facts))
+    (tables / "other.csv").write_text("private")
+    index = stage(tmp_path)
+    live = tmp_path / "outputs/live"
+    data = (tables / "datasets.csv").read_bytes()
+    assert index["table_sha256"] == {"datasets": digest(data)}
+    assert (live / "report-datasets.csv").read_bytes() == data
+    assert not (live / "report-other.csv").exists()
+    (tables / "datasets.csv").write_bytes(b"edited")
+    with pytest.raises(ValueError, match="datasets.csv"):
+        stage(tmp_path)
+    assert index == json.loads((live / "report.json").read_text())
+    assert (live / "report-datasets.csv").read_bytes() == data

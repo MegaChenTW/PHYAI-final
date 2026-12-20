@@ -223,6 +223,34 @@ def test_no_symlinked_live_directory(viewer, tmp_path, report):
     assert get(viewer, "/report.pdf")[0] == 404
 
 
+def test_checked_aggregate_downloads_are_separate_from_the_zip(
+    viewer, tmp_path, report
+):
+    file = tmp_path / "report-groups.csv"
+    file.write_text("split,policy,successes,trials\ndev,e1,1,2\n", encoding="utf-8-sig")
+    manifest = tmp_path / "report.json"
+    route = "/" + file.name
+    assert get(viewer, route)[0] == 404
+    report["table_sha256"] = {"groups": digest(file)}
+    manifest.write_text(json.dumps(report))
+    code, headers, data = get(viewer, route)
+    assert code == 200 and data == file.read_bytes()
+    assert headers["Content-Disposition"] == 'attachment; filename="groups.csv"'
+    assert headers["Content-Type"] == "text/csv; charset=utf-8"
+    page = get(viewer, "/report")[2]
+    assert route.encode() in page and b"/report-pairs.csv" not in page
+    assert get(viewer, route, Host="example.org")[0] == 403
+    assert get(viewer, route + "?name=other")[0] == 404
+    with ZipFile(BytesIO(get(viewer, "/report.zip")[2])) as archive:
+        assert archive.namelist() == ["report.pdf"]
+    file.write_bytes(data + b"extra")
+    assert get(viewer, route)[0] == 404
+    report["table_sha256"] = {"other": digest(file)}
+    file.rename(tmp_path / "report-other.csv")
+    manifest.write_text(json.dumps(report))
+    assert get(viewer, "/report-other.csv")[0] == 404
+
+
 @pytest.mark.parametrize("name", ["report.pdf", "report.zip", "report-01.png"])
 def test_limit_inclusive_for_verified_files(
     viewer, tmp_path, report, monkeypatch, name

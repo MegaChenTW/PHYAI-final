@@ -21,6 +21,10 @@
                  border: 1px solid #516070; border-radius: .4rem; color: #e1ecfa; font-weight: 600; }
   .downloads a:last-child { background: #dceeff; border-color: #dceeff; color: #102339; }
   .downloads a:hover { border-color: #8aceff; text-decoration: underline; }
+  details { background: #171e28; border: 1px solid #334054; border-radius: .4rem; padding: .7rem 1rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  details nav { margin: .7rem 0; }
+  small { color: #bdcbdc; }
   figure { margin: 1rem 0 1.5rem; }
   figcaption, footer, p { color: #bdcbdc; text-align: center; }
   figcaption { margin-bottom: .5rem; font-size: .9rem; font-variant-numeric: tabular-nums; }
@@ -43,6 +47,12 @@
     <a href="/report.pdf" download>Download PDF</a>
     <a href="/report.zip" download>Download ZIP</a>
   </nav>
+  <details $available>
+    <summary>Download result tables · CSV</summary>
+    <nav aria-label="Result tables">$tables</nav>
+    <small>These tables are separate from the submission ZIP. Rates are fractions of trials.
+      N/A indicates an empty group. Filter by split to separate development and final results.</small>
+  </details>
   <section aria-label="Report preview">$preview</section>
   <footer $ready><a href="#top">Back to top</a></footer>
 </main>

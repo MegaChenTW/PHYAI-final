@@ -8,6 +8,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from report.tables import export
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -26,6 +28,24 @@ def checked(path, sha):
     if digest(data) != sha:
         raise ValueError("Artifact changed after packaging")
     return data
+
+
+def stage_tables(root, scratch):
+    """Only serve aggregates reproduced from the same measurements as the PDF."""
+    facts = root / "report/facts.json"
+    if not facts.is_file():
+        return {}
+    tables = scratch / "tables"
+    export(json.loads(facts.read_text()), tables)
+    hashes = {}
+    for path in sorted(tables.glob("*.csv")):
+        data = path.read_bytes()
+        source = root / "report/tables" / path.name
+        if not source.is_file() or source.read_bytes().replace(b"\r\n", b"\n") != data:
+            raise ValueError(f"Regenerate {path.name} from the measured report facts")
+        hashes[path.stem] = digest(data)
+        path.replace(scratch / ("report-" + path.name))
+    return hashes
 
 
 def stage(root=ROOT):
@@ -48,6 +68,7 @@ def stage(root=ROOT):
     live.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=live) as tmp:
         scratch = Path(tmp)
+        manifest["table_sha256"] = stage_tables(root, scratch)
         (scratch / "report.pdf").write_bytes(pdf)
         (scratch / "report.zip").write_bytes(archive)
         with zipfile.ZipFile(scratch / "report.zip") as zf:

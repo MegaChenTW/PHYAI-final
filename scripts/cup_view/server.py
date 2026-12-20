@@ -27,7 +27,16 @@ PAGE = Path(__file__).with_name("index.html").read_bytes()
 RECORDINGS = Path(__file__).with_name("recordings.html").read_bytes()
 REPORT = Template(Path(__file__).with_name("report.html").read_text(encoding="utf-8"))
 REPORT_PAGES = tuple(f"/report-{n:02d}.png" for n in range(1, 16))
-REPORT_ROUTES = ("/report", "/report.pdf", "/report.zip", *REPORT_PAGES)
+TABLE_LABELS = {
+    "datasets": "Training sets",
+    "groups": "Success rates",
+    "regions": "Grid cells",
+    "pairs": "Matched changes",
+    "failures": "Failure stages",
+    "observations": "Failure observations",
+}
+TABLE_URLS = {f"/report-{name}.csv": name for name in TABLE_LABELS}
+REPORT_ROUTES = ("/report", "/report.pdf", "/report.zip", *REPORT_PAGES, *TABLE_URLS)
 MAX_REPORT = 64 * 1024 * 1024
 SLOTS = ("scripted", "smoke", "development", "baseline", "selected", "failure")
 MAX_VIDEO = 24 * 1024 * 1024
@@ -74,15 +83,23 @@ def report_manifest(path: Path):
     try:
         data = json.loads(raw)
         pages, hashes = data["pages"], data["page_sha256"]
+        tables = data.get("table_sha256", {})
         if (
             isinstance(data["draft"], bool)
             and type(pages) is int
             and 1 <= pages <= len(REPORT_PAGES)
             and isinstance(hashes, list)
             and len(hashes) == pages
+            and isinstance(tables, dict)
+            and tables.keys() <= TABLE_LABELS.keys()
             and all(
                 re.fullmatch(r"[0-9a-f]{64}", value)
-                for value in (data["pdf_sha256"], data["zip_sha256"], *hashes)
+                for value in (
+                    data["pdf_sha256"],
+                    data["zip_sha256"],
+                    *hashes,
+                    *tables.values(),
+                )
             )
             and re.fullmatch(r"[A-Za-z0-9_-]{1,248}_cp\.zip", data["zip"])
         ):
@@ -95,6 +112,11 @@ def report_manifest(path: Path):
 def report_page(data):
     # Only fixed labels and bounded page numbers enter the HTML.
     pages = data["pages"] if data else 0
+    links = "".join(
+        f'<a href="{url}" download>{TABLE_LABELS[name]}</a>'
+        for url, name in TABLE_URLS.items()
+        if data and name in data.get("table_sha256", {})
+    )
     preview = "".join(
         f"<figure><figcaption>Page {n} of {pages}</figcaption>"
         f'<img src="{url}" loading="lazy" alt="Cup stacking report, page {n}"></figure>'
@@ -103,6 +125,8 @@ def report_page(data):
     return REPORT.substitute(
         draft="Draft" if data and data["draft"] else "",
         ready="" if data else "hidden",
+        tables=links,
+        available="" if links else "hidden",
         preview=preview
         or '<p role="status">Report pending. <a href="/report">Check again</a></p>',
     ).encode()
@@ -301,6 +325,15 @@ class ViewerHandler(BaseHTTPRequestHandler):
             body = verified("report.zip", MAX_REPORT, data["zip_sha256"])
             if body and body.startswith(b"PK\x03\x04") and is_zipfile(BytesIO(body)):
                 return self.reply(200, "application/zip", body, download=data["zip"])
+        elif self.path in TABLE_URLS:
+            name = TABLE_URLS[self.path]
+            expected = data.get("table_sha256", {}).get(name)
+            if expected:
+                body = verified(f"report-{name}.csv", MAX_INDEX, expected)
+                if body and body.startswith(b"\xef\xbb\xbf") and body.endswith(b"\n"):
+                    return self.reply(
+                        200, "text/csv; charset=utf-8", body, download=name + ".csv"
+                    )
         else:
             index = REPORT_PAGES.index(self.path)
             if index < data["pages"]:
