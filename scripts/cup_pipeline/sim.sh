@@ -41,6 +41,7 @@ case "$job" in
             label='State machine diagnostic'
             cp "$7" "$out/starts.json"
             args+=(--cup_probe "$out/starts.json" --cup_early_descent "$8")
+            if [[ -n ${9:-} ]]; then args+=(--cup_close_delay "$9"); fi
         fi
         if [[ $job == collect ]]; then
             [[ $7 =~ ^local/[a-zA-Z0-9_-]+$ && ! -e datasets/$7 ]] || exit 2

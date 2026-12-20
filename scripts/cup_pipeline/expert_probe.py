@@ -28,11 +28,10 @@ def compare(proposals, runs, outfile):
         if len(reset) != len(proposals):
             raise ValueError("Different number of trials")
         with (folder / "audit.jsonl").open() as f:
-            at_close = {
-                r["episode"]: r
-                for r in map(json.loads, f)
-                if r["type"] == "step" and r["step"] == 240
-            }
+            at_close = {}
+            for r in map(json.loads, f):
+                if r["type"] == "step" and r["phase"] == 1:
+                    at_close[r["episode"]] = r
         for i, (attempt, xy) in enumerate(proposals.items()):
             for k in ORIGINS:
                 np.testing.assert_allclose(
@@ -47,6 +46,7 @@ def compare(proposals, runs, outfile):
                     "experiment": folder.name,
                     "seed": head["seed"],
                     "source_attempt": attempt,
+                    "last_open_step": r["step"],
                     "ee_xy_before_close_mm": float(np.linalg.norm(delta[:2])),
                     "ee_z_before_close_mm": float(delta[2]),
                     "first_hit": result[i]["first_strict_step"],

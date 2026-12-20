@@ -57,14 +57,16 @@ parser.add_argument("--cup_sampling", choices=("default", "random", "targeted"),
 parser.add_argument("--cup_feedback", help="E1 development regions.csv for targeted collection")
 parser.add_argument("--cup_probe", help="One batch of fixed starts for a non-training expert diagnostic")
 parser.add_argument("--cup_early_descent", type=int, choices=(0, 15), default=0)
+parser.add_argument("--cup_close_delay", type=int, choices=(0, 15), default=0)
 args_cli = parser.parse_args()
 if args_cli.cup_probe and (
     args_cli.task != "HCIS-CupStacking-SingleArm-v0" or args_cli.record or args_cli.cup_sampling != "default"
     or args_cli.num_demos != args_cli.num_envs
 ):
     parser.error("--cup_probe requires a single non-recording batch of Cup Stacking demonstrations")
-if args_cli.cup_early_descent and not args_cli.cup_probe:
-    parser.error("The timing diagnostic requires --cup_probe")
+if args_cli.cup_early_descent or args_cli.cup_close_delay:
+    if not args_cli.cup_probe or (args_cli.cup_early_descent and args_cli.cup_close_delay):
+        parser.error("Specify only one timing adjustment and use --cup_probe")
 if args_cli.cup_sampling != "default" and not args_cli.cup_target:
     parser.error("Additional sampling profiles require --cup_target")
 if (args_cli.cup_sampling == "targeted") != bool(args_cli.cup_feedback):
@@ -370,7 +372,8 @@ def main():
         if sm._events_dt != [160, 80, 20, 100, 120, 40, 80]:
             raise ValueError("Unrecognized expert phase durations")
         sm._events_dt[0] -= args_cli.cup_early_descent
-        sm._events_dt[1] += args_cli.cup_early_descent
+        sm._events_dt[1] += args_cli.cup_early_descent + args_cli.cup_close_delay
+        sm._events_dt[6] -= args_cli.cup_close_delay
         print(f"[expert diagnostic] phase durations {sm._events_dt}", flush=True)
     sm.setup(env)
     env.reset()
