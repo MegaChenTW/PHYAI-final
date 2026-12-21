@@ -40,7 +40,7 @@ evaluator was not modified.
 
 *Table 1. Task and evaluation settings.*
 
-![Fig. 1](../figures/dataset_example_cup_v5_eval_ep0.png)
+![Fig. 1](contribution/figures/fig_dataset_example.png)
 *Fig. 1. One recorded demonstration (`cup_v5_eval`, episode 0) as the policy sees it: front and wrist frames at five
 key frames, and the 9-D state and 8-D action over the episode.*
 
@@ -59,7 +59,7 @@ environment, the inverse kinematics (official DLS IK) and the evaluator are unch
 diagnostic record (step-by-step reference, hand and cup positions) next to the dataset, so that rejected attempts
 remain in the denominator. Fig. 2 shows the official LeRobot dataset viewer on the same episode as Fig. 1.
 
-![Fig. 2](../figures/viz_cup_v5_eval_ep0_rerun.png)
+![Fig. 2](contribution/figures/fig_dataset_viewer.png)
 *Fig. 2. `lerobot-dataset-viz` (rerun viewer) on `cup_v5_eval` episode 0, timeline at the last frame (950):
 action, state, front and wrist streams.*
 
@@ -212,7 +212,7 @@ each cup. Only two episodes lie slightly outside (episode 18 blue X +2.2 mm, epi
 The V7.8-C2 training set also passes with 9/9 cells for each cup (Fig. 3b); its two outside episodes have the same
 starts as these two V5 episodes.
 
-![Fig. 3](../figures/coverage_datasets.png)
+![Fig. 3](contribution/figures/fig_coverage_iterations.png)
 *Fig. 3. Initial cup-position coverage of the four datasets on the same grid and colour scale; cells with fewer
 than two episodes are outlined. Counts match `store.py verify`.*
 
@@ -235,7 +235,7 @@ starts placing at 0.004–0.020 mm/step. The blue-to-pink XY distance at the sta
 2.3–2.7 mm. The price is time: the carry takes 252–340 steps instead of 166–215, which reduces the margin to the
 20 s limit (V5 records a median of 891 frames per episode at 60 Hz).
 
-![Fig. 4](../figures/carry_v5_vs_v78.png)
+![Fig. 4](contribution/figures/fig_carry_overshoot.png)
 *Fig. 4. Carry phase of V5 (formal recording, episodes 0–2) and V7.8-C2 (scratch runs) on identical starts.
 Left: along-track hand speed. Middle: hand position past the goal (dashed: reference). Right: blue-to-pink cup
 distance. One run per controller and start.*
@@ -273,7 +273,7 @@ Their last observations were 0.046 at 58,500 and 0.043 and 0.044 at 56,000, resp
 curves overlap despite differences in rollout success. Training loss alone cannot establish generalisation
 or identify the best checkpoint without independent evaluation.
 
-![Fig. 5](../figures/p4_loss.png)
+![Fig. 5](contribution/figures/fig_loss_p4.png)
 *Fig. 5. ACT training loss every 500 updates. The right panel shows late training by nominal passes
 (updates × batch size / saved frames). The last log precedes each final checkpoint.*
 
@@ -397,7 +397,7 @@ horizontal alignment. Figure 6 illustrates the two most frequent failures and on
 V7.8-C2 lost alignment before descent in seven of nine aligned failures. One remained aligned through descent,
 and the onset of descent could not be determined in the other.
 
-![Fig. 6](../figures/p1_rollout_frames_044936.png)
+![Fig. 6](contribution/figures/fig_rollout_failure_modes.png)
 *Fig. 6. Rollouts of V5 checkpoint 044936 (front camera): success, aligned then lost alignment, missed grasp.
 Window captures every 4 s; times approximate.*
 

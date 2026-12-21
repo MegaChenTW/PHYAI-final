@@ -15,6 +15,10 @@ The two comparisons reuse the same 50 V5-150 episodes. Each opponent contributed
 
 All paths are relative to the workspace root (personal archive). Every figure can be rebuilt offline (no simulator,
 no GPU) with `physical-ai26-course-project/.venv/bin/python experiment_records/<script>`.
+In this branch, six of these outputs are kept only under their report names in `contribution/figures/`:
+`dataset_example_cup_v5_eval_ep0` → `fig_dataset_example`, `viz_cup_v5_eval_ep0_rerun` → `fig_dataset_viewer`,
+`coverage_datasets` → `fig_coverage_iterations`, `carry_v5_vs_v78` → `fig_carry_overshoot`,
+`p4_loss` → `fig_loss_p4` and `p1_rollout_frames_044936` → `fig_rollout_failure_modes`.
 
 | Report item | Source | Rebuild |
 |---|---|---|
