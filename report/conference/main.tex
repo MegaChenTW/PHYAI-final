@@ -1,0 +1,444 @@
+% Two-column course manuscript. Build with pdfLaTeX, BibTeX, pdfLaTeX twice.
+\documentclass[conference,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,graphicx,cite,microtype}
+
+\usepackage[pdfencoding=auto,hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Demonstration Coverage and Grasp Timing in Cup Stacking with an Action Chunking Transformer},
+  pdfauthor={Physical AI Course Project},
+  pdfsubject={Robot Learning from Evaluation Feedback, Entry Level, Fall 2026},
+  pdfkeywords={imitation learning, robot manipulation, data collection, ACT, cup stacking}
+}
+\graphicspath{{figures/}}
+\input{numbers}
+\input{project}
+\newcommand{\figref}[1]{Fig.~\ref{fig:#1}}
+\newcommand{\tabref}[1]{Table~\ref{tab:#1}}
+\newcommand{\tableformat}{\centering\footnotesize\setlength{\tabcolsep}{2.1pt}\renewcommand{\arraystretch}{1.09}}
+\newenvironment{results}[1]{\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}\toprule}{\bottomrule\end{tabular*}}
+\hyphenation{Le-Ro-bot check-point check-points data-set data-sets tele-op-er-a-tion}
+\begin{document}
+\title{Demonstration Coverage and Grasp Timing in\\
+Cup Stacking with an Action Chunking Transformer}
+\author{\projectauthor}
+\maketitle
+\pagestyle{plain}
+\thispagestyle{plain}
+
+\begin{abstract}
+A robot trained on 50 successful cup-stacking demonstrations reached the target pose in only 2 of 100 held-out trials.
+We asked whether directing new demonstrations toward poorly represented starting positions would improve an Action Chunking Transformer (ACT).
+Adding 50 random demonstrations yielded 13 successes, while adding 50 targeted demonstrations yielded 18 on the same starts.
+We had selected the targeted policy on development data (15/32). The five-point difference had a paired 95\% bootstrap range of $-4$ to $+14$ percentage points.
+In two difficult regions, delaying gripper closure by 0.25~s increased the number of usable scripted demonstrations from 1 to 8 on 20 fresh starts.
+A separate policy trained on 150 demonstrations with selective delays led the held-out comparison at 31/100.
+Even with full coverage of both position grids, the policy missed 69 starts. Coverage identifies where to collect data, but it gives limited information about grasp accuracy.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Imitation learning, robot manipulation, demonstration collection, action chunking, generalization.
+\end{IEEEkeywords}
+
+\suppressfloats[t]
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{overview}
+  \caption{The scripted task and the eight learned policy configurations. The top row shows a demonstration from the front camera (seed 73). Each point below summarizes 100 matched held-out trials with a 95\% Wilson interval. The square marks the development choice (E3) and the diamond marks the highest observed held-out score (E8).}
+  \label{fig:overview}
+\end{figure}
+
+\section{Task Description}
+\label{sec:task}
+A simulated Franka Panda must lift a blue cup and place it on a pink cup in the Entry Level task of the Physical AI course~\cite{course}.
+The two objects play different roles. A small error at the blue cup can prevent a grasp, while an error at the pink cup can spoil an otherwise successful transfer. In the original dataset, 36 of 50 pink cups occupied a single $5\times5$\,cm cell. A nearly fixed placement could therefore fit much of the training data.
+
+ACT predicts a sequence of commands from one observation~\cite{Zhao-RSS-23}. Belkhale et al.~\cite{belkhale2023neurips-data} relate imitation data quality to the states a learned policy visits during execution. Here we examine a measurable part of that problem. We vary the initial positions represented in the demonstrations and ask where a policy reaches the target in simulation.
+
+We compare random and targeted additions of equal size, then test whether changing the timing of the scripted grasp helps collect demonstrations at difficult positions (\figref{overview}).
+
+\subsection{What counts as a success}
+The public evaluator checks the cup roots at 60~Hz for up to 20~s (1,200 control steps). Let $\Delta$ denote the blue root position minus the pink root position in millimetres. A trial ends in success at the first step satisfying
+\begin{equation}
+   \max(|\Delta x|,|\Delta y|)\leq 20,\qquad 80\leq\Delta z\leq100 .
+   \label{eq:hit}
+\end{equation}
+Both horizontal tolerances apply independently. A robot can pass while holding the cup. The evaluator requires neither release nor a minimum time in alignment.
+
+\subsection{Evaluation scenes}
+At reset, the blue and pink cups have $x$ coordinates in $[8.80,9.00]$ and $[9.00,9.20]$~m, respectively. Both $y$ coordinates lie in $[6.38,6.58]$~m. The simulator draws positions uniformly and rejects pairs less than 11~cm apart. It varies light intensity from 2,500 to 8,000 simulator units and color temperature from 3,000 to 6,500~K. We matched positions, lighting and instruction text across policies within each split.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{recording}
+  \caption{One of the 50 baseline demonstrations (E1, zero-based episode 49) from the LeRobot Dataset Visualizer~\cite{visualizer}. The four columns show the first saved frame, the close command, peak blue-cup height and the final frame. The plots compare the measured and commanded angle of joint 2 and show the gap between the fingers. Shading marks the interval when the controller commands closure.}
+  \label{fig:recording}
+\end{figure*}
+
+\section{Data Collection}
+\label{sec:data}
+\subsection{Demonstrations and acceptance criteria}
+We ran the state machine in four parallel environments. Each attempt took 600 steps (10~s). We skipped five steps and saved 595 samples in LeRobotDataset v3~\cite{cadene2024lerobot}. A 30~Hz frame can appear twice at 60~Hz (\figref{recording}).
+
+\begin{table}[t]
+  \caption{Collection attempts by source before merging datasets}
+  \label{tab:acquisition}
+  \tableformat
+  \begin{results}{lrrrrrr}
+    Source & Seed & Tried & Kept & Rejected & Unused & Brief hits\\
+    \midrule
+    \AcquisitionRows
+    \midrule
+    Total & --- & 768 & 350 & 412 & 6 & 47\\
+  \end{results}
+\end{table}
+
+We required script success (5~cm horizontal tolerances) and~\eqref{eq:hit} at the final step. Table~\ref{tab:acquisition} counts transient hits as rejections. Unused attempts passed after a quota was filled. We excluded pilots and diagnostics.
+
+The state machine supplied all 350 demonstrations (100\%), including 19 with a timing change. Teleoperation and custom controllers each supplied 0\%. The two matched additions shared 31 trajectory hashes, leaving 319 distinct trajectories overall. Each training set was free of duplicates.
+
+Table~\ref{tab:acquisition} counts only new demonstrations. Table~\ref{tab:geometry} counts complete training sets. For example, E3 combines its 50 targeted demonstrations with the original 50, giving 59,500 samples.
+
+\subsection{Random and targeted additions}
+E1 used 50 demonstrations with initial coordinates in metres of $x=8.90$--$9.00$, $y=6.47$--$6.57$ for blue and $x=9.09$--$9.12$, $y=6.45$--$6.48$ for pink. At least one cup lay outside covered cells in 29 of 32 development starts. We created two 100-episode datasets by adding 50 demonstrations to E1 in each case.
+
+\emph{Random (E2).} We drew both cups over the public rectangles and enforced the 11~cm separation. Filtering by final success could still leave some regions sparsely represented.
+
+\emph{Targeted (E3).} We prioritized cells with fewer than two examples. Within each group we ranked cells by demonstration count $n$ (including provisional slots), E1 development failures $f$ and previous attempts $a$, using
+\begin{equation}
+    s=n-0.25\min(f,3)+0.15a .
+    \label{eq:score}
+\end{equation}
+We tried low scores first and updated counts from the first recorded poses. A 7~mm margin reduced boundary crossings. After eight proposals to a persistent gap, only one designated slot per cup kept its priority. We introduced this retry rule after inspecting 40 E2 attempts, before collecting E3. All three datasets used intensities of 4,500--5,500 and temperatures of 5,300--5,900~K.
+
+\subsection{A second round of feedback}
+E5 started with an empty dataset and used the full lighting range. It omitted the failure term in~\eqref{eq:score} and added eight to the sum of the two cell ranks for each prior use of the same pair. All 100 retained demonstrations had distinct cell pairs.
+
+E7 and E8 each retained E5 and added 50 demonstrations from the same proposal stream. Successive batches targeted gaps in blue coverage, gaps in pink coverage when available, and covered cells. We prioritized fewer proposals, more E5 development failures and fewer E5 demonstrations. Both runs used the same light draws. Only E8 postponed closure by 15 steps in batches aimed at blue gaps. Section~\ref{sec:timing} describes the timing tests that motivated this choice.
+
+\begin{table}[t]
+  \caption{Merged training sets and final cup offsets in millimetres}
+  \label{tab:geometry}
+  \tableformat
+  \begin{results}{lrrrrr}
+    Fit & Episodes & Samples & $\max|\Delta x|$ & $\max|\Delta y|$ & $\Delta z$ range\\
+    \midrule
+    \GeometryRows
+  \end{results}
+\end{table}
+
+\subsection{Data checks}
+Every retained episode had a close and an open transition. We verified video hashes, lengths, frame order, labels, finite values, statistics and 100-step windows after merging. All 17 channels in \figref{recording} matched the Parquet rows. Table~\ref{tab:geometry} reports final offsets.
+
+\section{Policy Training}
+\label{sec:training}
+\subsection{Observations, actions and architecture}
+We trained six ACT models with LeRobot 0.4.4~\cite{cadene2024lerobot}. Each query uses one front and one wrist RGB image ($640\times480$ pixels each), seven arm joint positions and two finger positions. The learner has no access to cup coordinates, light parameters or task text. Each step predicts seven absolute joint targets in radians and one gripper command. A negative command closes the gripper. Other values open it.
+
+A ResNet-18 pretrained on ImageNet encodes both views. A Transformer with width 512, eight attention heads, four encoder layers and one decoder layer predicts 100 eight-dimensional actions. The feed-forward layers have width 3,200, ReLU activations and dropout 0.1. Image preprocessing uses ImageNet statistics. Joint states and actions use the corresponding training-set means and standard deviations. We convert predictions back to physical units before execution.
+
+During training, a four-layer conditional variational autoencoder (CVAE) uses the joint state $q_t$ and demonstrated action chunk $A_t$. It produces a distribution over a 32-dimensional latent vector $z$. With $\hat A_t$ denoting the prediction, the objective is
+\begin{equation}
+ \mathcal L = \mathcal L_{1}(\hat A_t,A_t)
+   +10 D_{\mathrm{KL}}\!\left(q_\phi(z\mid q_t,A_t)\,\Vert\,\mathcal N(0,I)\right).
+ \label{eq:loss}
+\end{equation}
+The $L_1$ term masks commands padded beyond the episode. At inference, ACT sets $z=0$ and receives only the current observation.
+
+\subsection{Training budget and execution}
+Each fit used seed 1000, 20,000 full-precision AdamW updates, learning rate $10^{-5}$ for both backbone and Transformer, weight decay $10^{-4}$ and gradient norm limit 10. We disabled image augmentation and temporal ensembling. Each batch samples 16 starting times. For each start $t$, the target sequence runs from $t$ to $t+99$, with padding where needed. A training episode can thus contribute many overlapping windows. The common budget of 320,000 windows corresponds to 10.76, 5.38 and 3.59 passes over the 50-, 100- and 150-episode datasets. We saved a checkpoint every 5,000 updates and evaluated the final one.
+
+We used two RTX PRO 6000 Blackwell Max-Q GPUs, one for Isaac Sim 5.1 and rollout inference, the other for training with PyTorch 2.7.0 and CUDA 12.8. We cached video in RAM with PyAV, checked pixel, state, action and padding agreement at five indices, then reloaded every policy and verified a finite eight-value output. Each evaluation used a separate checkpoint copy because the loader can rewrite its configuration.
+
+The default controller executes all 100 commands before querying ACT again (1.67~s). E4 and E6 reuse the E3 and E5 weights, respectively. They execute only the first 25 commands, discard the other 75 and replan from a new observation after 0.42~s. We reset the action queue between rounds. This gives eight policy configurations from six trained models.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{training}
+  \caption{Training loss for each independent ACT fit, on a common logarithmic scale. Faint lines show 50-update means. Dark lines average 400 updates at a time. E4 and E6 reuse weights and have no additional training curves.}
+  \label{fig:training}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Mean training loss over each window and elapsed fit time}
+  \label{tab:loss}
+  \tableformat
+  \begin{results}{lrrrr}
+    Fit & First 50 & Last 500 & Last 50 & Time (min)\\
+    \midrule
+    \LossRows
+  \end{results}
+\end{table}
+
+\section{Experimental Results}
+\label{sec:results}
+\subsection{Learning curves and model selection}
+Mean loss fell from over 15 to about 0.05 in all six fits (\figref{training}, \tabref{loss}). E1 had the lowest final 500-update mean yet only three development successes. The flattening training curves describe imitation on recorded states. Deployment also requires recovery from the policy's own errors.
+
+We ran 32 development trials per configuration on identical starts (seed 4107, four rounds of eight parallel environments). Each trial lasted from reset to first hit or timeout. We ranked by successes, with ties favoring 100 actions per query and then the earlier experiment. E3 led E8 by one hit, 15/32 to 14/32. We recorded the E3 choice in \texttt{12ef2bc} before opening the held-out split.
+
+We evaluated all eight configurations on 100 new starts (seed 95173). The two splits yielded $8(32+100)=1{,}056$ scored rollouts on 132 distinct starts. In each split, all eight configurations faced the same scenes. We report \href{https://doi.org/10.1080/01621459.1927.10502953}{Wilson} 95\% intervals for individual rates. Dashes mark empty groups.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{coverage}
+  \caption{Training demonstrations by first recorded position and lighting. Each column is one training set. For each cup, $x$ increases to the right and $y$ upward in metres. The last row plots intensity horizontally and temperature in kelvin vertically. Gray cells have no examples and amber cells have one. Blue shades indicate 2--4, 5--9 and at least 10 demonstrations. Each cup contributes to its own grid if its first recorded pose is in bounds.}
+  \label{fig:coverage}
+\end{figure*}
+
+\begin{table*}[t]
+  \caption{Hits on matched starts by each policy's own pose coverage. Confidence intervals are in percent.}
+  \label{tab:results}
+  \tableformat
+  \begin{results}{llrrrrrrrrr}
+    & & & \multicolumn{4}{c}{Development, seed 4107} & \multicolumn{4}{c}{Held out, seed 95173}\\
+    \cmidrule(lr){4-7}\cmidrule(lr){8-11}
+    Policy & Weights & Actions per query & Hits & 95\% CI & Inside & Outside & Hits & 95\% CI & Inside & Outside\\
+    \midrule
+    \ResultRows
+  \end{results}
+\end{table*}
+
+\subsection{Coverage criteria and verification}
+We fixed the object-pose specification (VB-POSE) before training. Each cup has a $4\times4$ grid of 5~cm cells. A cell needs two demonstrations to test repeat coverage, so 32 balanced episodes can meet the requirement. A trial is \emph{inside} if both cups start in covered cells. Their cells may come from different demonstrations.
+
+\begin{table}[t]
+  \caption{Coverage, verification findings and distinct cup pairs}
+  \label{tab:coverage}
+  \tableformat\renewcommand{\arraystretch}{1.20}
+  \begin{results}{lrrrrrrr}
+    &\multicolumn{4}{c}{Object positions}&\multicolumn{2}{c}{Lighting}&\\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-7}
+    Fit & Blue & Pink & Viol. & Warn. & Cells & Viol. & Pairs\\
+    \midrule
+    \CoverageRows
+  \end{results}
+\end{table}
+
+\begin{table*}[t]
+  \caption{Paired outcomes on 100 held-out starts. Changes and bootstrap ranges use percentage points.}
+  \label{tab:pairs}
+  \tableformat
+  \begin{results}{lrrrrrrrr}
+    Change & Both hit & Gained & Lost & Both failed & $\Delta$ & 95\% range & Gain share (\%) & 95\% Wilson CI (\%)\\
+    \midrule
+    \PairedRows
+  \end{results}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{regional}
+  \caption{Held-out successes over trials for the six policies executing 100 actions per query. The axes match \figref{coverage}. Darker shades indicate a larger fraction of hits. Each row projects the same 100 starts onto one variable. Counts should be added within a grid only. Several high rates rest on very few trials.}
+  \label{fig:regional}
+\end{figure*}
+
+We checked lighting separately. V-AUG divides intensity and temperature into thirds. Its nine cells distinguish low, medium and high values at a modest sampling cost. Each needs two demonstrations.
+
+E1 covered 5 blue and 3 pink cells (\figref{coverage}). E2, E3 and E5 covered 13 and 15 at different densities. E5 covered all nine light cells. Only E8 passed both tests (\tabref{coverage}).
+
+\subsection{Outcomes on paired starts}
+The selected E3 policy reached the target on 18/100 starts, compared with 2/100 for E1 and 13/100 for E2 (\tabref{results}). Relative to E1, E3 gained 17 successes and lost one, a net increase of 16 percentage points (paired range $+9$ to $+24$). This contrast includes changes in both dataset size and starting positions. At equal size, E3 gained 13 hits on E2 failures and lost eight E2 hits. The net gain fell to five points.
+
+We assigned $+1$ to each gain, $-1$ to each loss and zero to each tie. We convolved the empirical counts over 100 draws with replacement and took the 2.5th and 97.5th percentiles of the resulting paired means. Gain share is the proportion of gains among changed outcomes (\tabref{pairs}). The E2-to-E3 range spans $-4$ to $+14$ points. The advantage of targeting remains uncertain.
+
+Replanning every 25 steps reduced E3 from 18 to 10 hits (E4). With the E5 weights (E6), 14 gains offset 14 losses. E5 and E6 thus tied at 21/100 even though 28 of the 100 starts changed outcome.
+
+\subsection{Which positions improved?}
+E3 scored 15/67 inside (22.4\%) and 3/33 outside (9.1\%). Only three starts fell inside E1 coverage and none outside E8 (\tabref{groups}).
+
+\begin{table}[t]
+  \caption{Held-out hits by pose and lighting coverage}
+  \label{tab:groups}
+  \tableformat
+  \begin{results}{lrrrrrr}
+    &\multicolumn{4}{c}{Position, Wilson intervals in \%}&\multicolumn{2}{c}{Lighting}\\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-7}
+    ID & In & 95\% CI & Out & 95\% CI & In & Out\\
+    \midrule
+    \GroupRows
+  \end{results}
+\end{table}
+
+E3 covered 64 of 97 starts outside E1. Hits rose from 0 to 13 there and from 1 to 3 on the other 33 (\tabref{fixed}).
+
+\begin{table}[t]
+  \caption{Held-out hits with E1 membership held fixed}
+  \label{tab:fixed}
+  \tableformat
+  \begin{results}{lrrrrrr}
+    & \multicolumn{2}{c}{E1 groups} & \multicolumn{4}{c}{Among the 97 outside E1}\\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-7}
+    ID & In & Out & Newly in & Still out & Gained & Lost\\
+    \midrule
+    \FixedRows
+  \end{results}
+\end{table}
+
+E1--E3 all failed on the 30 starts with blue at $x<8.85$~m (\figref{regional}). E3 covered the lower two cells but scored 0/14 there. Blue reached sustained clearance on 1/30 E3 trials in that column and 30/70 elsewhere.
+
+E3 scored 2/24 inside its light coverage and 16/76 outside. E5 varied poses and lighting together, so we cannot isolate the effect of lighting.
+
+\subsection{Measurement time and joint coverage}
+Rollouts use reset positions. The verifier uses the first training sample after five skipped steps. During settling, at least one cup changed cells in 16 of 50 E1 demonstrations. One blue pose fell outside the grid in each of E1 and E3. In E2 three blue and two pink positions fell outside. This explains the shortfalls in the training grids.
+
+\begin{table}[t]
+  \caption{Sensitivity to measurement time and seen cup pairs}
+  \label{tab:drift}
+  \tableformat
+  \begin{results}{lrrrrrr}
+    &\multicolumn{4}{c}{Cell assignment}&\multicolumn{2}{c}{Pair in training}\\
+    \cmidrule(lr){2-5}\cmidrule(lr){6-7}
+    Fit & Moved & Reset & Saved & Switched & Seen & Unseen\\
+    \midrule
+    \SensitivityRows
+  \end{results}
+\end{table}
+
+Table~\ref{tab:drift} counts cell changes in demonstrations and held-out starts that switched groups under the reset definition. The reset and saved columns show blue/pink cell counts. E2 retained the same totals, yet 18 memberships changed. We kept the saved-pose definition. E8 covered both grids but saw only 129 cell pairs. It scored 20/58 on seen pairs and 11/42 on unseen ones.
+
+\begin{table}[t]
+  \caption{Held-out hits by nearest demonstration distance (mm)}
+  \label{tab:proximity}
+  \tableformat
+  \begin{results}{lrrrrr}
+    ID & $[0,25)$ & $[25,50)$ & $[50,100)$ & $\geq100$ & Median\\
+    \midrule
+    \ProximityRows
+  \end{results}
+\end{table}
+
+As a continuous check, let $p_c$ be the horizontal position of cup $c$ in a trial and $p_{jc}$ its position in demonstration $j$. We compare both cups with the same demonstration using
+\begin{equation}
+   d=\min_{j}\,\max_{c\in\{\mathrm{blue},\mathrm{pink}\}}\|p_c-p_{jc}\|_2 .
+   \label{eq:distance}
+\end{equation}
+E3 scored 17/70 within 50~mm and 1/30 farther away. E2 scored 7/72 and 6/28 (\tabref{proximity}). Their median distances were similar despite the different success patterns.
+
+\subsection{Why the expert missed two regions}
+\label{sec:timing}
+Neither random nor targeted collection yielded a usable demonstration in the two blue cells at $x<8.90$~m and $y\geq6.53$~m. E2 produced 0/10 there. E3 produced 0/20 there in its first 60 proposals and 0/32 across the full run.
+
+\begin{table}[t]
+  \caption{Scripted timing tests excluded from training and scoring}
+  \label{tab:timing}
+  \tableformat
+  \begin{results}{lrrrrr}
+    Starts, schedule & $XY$ & $Z$ & Lift & Any hit & Final hit\\
+    \midrule
+    \TimingRows
+  \end{results}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{timing}
+  \caption{Same initial cup positions with original (top) and delayed (bottom) scripted closure. The wrist views precede closure at 4.00 and 4.25~s. The front views show the lift attempt and the final state. This is the first additional success in the fresh comparison (seed 2211, episode 1).}
+  \label{fig:timing}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\linewidth]{matched}
+  \caption{Three policies on held-out start 8 (zero-based, seed 95173), the first success of E3 on an E1 failure. Last frames precede reset and occur at 19.92, 8.83 and 19.92~s from top to bottom. Traces show finger gap, blue height relative to pink, and the larger absolute horizontal error. Shaded bands indicate the geometric tolerances in~\eqref{eq:hit}. Markers identify the final readings before reset.}
+  \label{fig:matched}
+\end{figure*}
+
+We replayed the ten E2 starts (seed 2210, \tabref{timing}). Here $XY$ is the median horizontal distance from hand to blue before closure. $Z$ is the median signed vertical offset, also in millimetres. A lift requires a peak rise of 80~mm. Any hit and final hit use~\eqref{eq:hit} at any step and at step 600, respectively.
+
+Starting descent 15 steps earlier kept closure time fixed, but changed the approach interpolation. Both schedules lifted blue by 80~mm just three times. We next kept the original approach and extended open-finger descent from 80 to 95 steps. Closure, lift and release shifted 0.25~s later. A shorter retreat preserved the 600-step duration. All ten trials reached an 80~mm lift and six ended in valid placements.
+
+On 20 new starts in the same two cells (seeds 2211 and 2212), the delay gained seven final placements and lost none (\figref{timing}). The rates were 1/20 (95\% Wilson interval 0.9--23.6\%) and 8/20 (21.9--61.3\%). Finger gaps reached 10~mm or less in 14 original trials and no delayed trials. A shorter retreat leaves less time for a late slip, but lifts also rose from 6 to 19.
+
+\subsection{Where a delay helped}
+Two batches of 16 starts each covered every cell once per cup (seeds 2213 and 2214). Delaying closure gained four placements and lost six, reducing final hits from 19/32 to 17/32. Our rule required at least as many hits to adopt the delay. E5 therefore retained the original timing.
+
+E7 and E8 shared 80 proposals under identical lighting. On starts targeting blue gaps, delayed closure increased final hits from 4/28 to 19/28. Both controllers scored 31/52 elsewhere.
+
+These 80 matched attempts let us compare both controllers on identical scenes before the runs diverged in length.
+
+E8 filled its quota of 50 additions in 80 attempts and E7 needed 116. Their 150-episode datasets shared 131 trajectories.
+
+E8 gained 12 hits and lost eight against E7, a four-point increase with a paired range of $-5$ to $+13$. On 17 held-out starts in the blue cells below the E5 minimum, E7 and E8 scored 2 and 8 hits. On the other 83 they scored 25 and 23. We explored this partition after seeing E5 results.
+
+\subsection{One scene, three grasp outcomes}
+On held-out start 8 (\figref{matched}), E1 closed its fingers to 0.2~mm. E3 carried blue with a 51~mm gap and passed at 8.90~s with a maximum horizontal error of 17.7~mm and a height difference of 92.4~mm. E8 moved blue 179~mm horizontally but raised it only 4~mm.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{closing}
+  \caption{Cumulative percentage of the 100 held-out starts with a first closing offset at or below each distance. The left panel expands the first 25~mm of the right panel. Dotted guides indicate 10 and 25~mm.}
+  \label{fig:closing}
+\end{figure}
+
+\begin{table}[t]
+  \caption{Sustained clearance by first closing offset (mm)}
+  \label{tab:closing}
+  \tableformat
+  \begin{results}{lrrrrr}
+    ID & Median & $\leq10$ & $(10,25]$ & $>25$ & All trials\\
+    \midrule
+    \ClosureRows
+  \end{results}
+\end{table}
+
+\subsection{Grasp accuracy across starts}
+We used the first closing movement to quantify how close the gripper came to the blue cup. After 0.5~s we required six consecutive samples with a finger gap of at least 75~mm, followed by a gap at or below 60~mm. At this step we measured the horizontal distance from the end-effector frame to the blue cup root (\figref{closing}). We observed this transition in all 100 held-out trials per policy. We chose the three distance bands in Table~\ref{tab:closing} after inspecting the E1 development results. The cumulative curves describe where the hand closed and cannot establish contact.
+
+We counted \emph{sustained clearance} when the blue cup rose at least 80~mm from its settled position and cleared the pink cup by at least 80~mm for 0.10~s. A later recovery can qualify.
+
+For E3, all 17 trials within 10~mm met this diagnostic, compared with just 2 of 56 beyond 25~mm (\tabref{closing}). None of the latter reached the official target. Where blue started at $x<8.85$~m, E3 had a median offset of 37.2~mm, compared with 22.5~mm elsewhere.
+
+\section{Discussion}
+\label{sec:discussion}
+\subsection{What failures reveal}
+\begin{table}[t]
+  \caption{Official hits and inferred failure stages per 100 starts}
+  \label{tab:failures}
+  \tableformat
+  \begin{results}{lrrrrrrrr}
+    ID & Hit & Reach & Grasp & Lift & Carry & Align & Release & Unknown\\
+    \midrule
+    \FailureRows
+  \end{results}
+\end{table}
+
+We inferred failure stages from trajectories (\tabref{failures}), using poses at 0.25--0.50~s as the settled baseline. After clearance we checked whether blue came within 60~mm of pink horizontally, aligned and separated from the opening gripper. For a stationary cup, a hand always over 85~mm away suggested an approach miss. A nearby hand that stayed open or closed nearly empty suggested a missed grasp.
+
+Without force measurements many failures remain ambiguous. In 65 of the 75 unknown E3 failures, blue moved horizontally without sustained clearance. The median maximum shift was 134~mm. In all 65 the fingers came within 10~mm of one another, consistent with disturbing the cup without securing it.
+
+The public success criterion measures the first instant of alignment. It gives limited evidence of release. At termination, the fingers were at most 60~mm apart in 14 of 18 E3 successes and 29 of 31 E8 successes. A gripper may still be holding the cup when the trial ends. Post-release stability remains unresolved.
+
+\subsection{Limits of the comparison}
+After an E7 camera warning, we repeated the first eight development starts per policy. Seven of 64 verdicts changed (three gains, four losses) under the same recorded conditions. The repeats shared eight scenes and affected neither selection nor scores.
+
+We trained each model once and used one held-out seed. Intervals condition on the fitted weights and omit training variability, batch dependence and multiple-comparison adjustments. E3 led E8 by one development hit and trailed by 13 on the held-out split. The small development set gave an uncertain ranking.
+
+% Start the last subsection in the second column of the closing page.
+\newpage
+\subsection{Conclusion}
+Both broader datasets improved on the baseline. At equal size, the benefit of targeting over random sampling was uncertain. A second barrier emerged where the expert rarely grasped the cup. Delaying closure there changed which demonstrations qualified and which motions ACT imitated. E7 and E8 therefore cannot isolate the effect of coverage. We would next fix lighting, pose pairs and training budget across several training seeds and measure grasp offset and post-release stability separately.
+
+\section{Work Distribution}
+\workdistribution
+
+\section{Resources}
+\resourceavailability
+
+\begin{table}[t]
+  \caption{Local experiment identifiers for reproducibility}
+  \label{tab:identity}
+  \tableformat
+  \begin{results}{llll}
+    Fit & Data manifest & ACT weights & Training code\\
+    \midrule
+    \HashRows
+  \end{results}
+\end{table}
+
+Table~\ref{tab:identity} lists SHA-256 prefixes for the dataset manifest and \texttt{model.safetensors}, then the training commit. The records preserve full hashes and commands. E3 was selected before testing.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
