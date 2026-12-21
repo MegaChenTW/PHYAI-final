@@ -1,0 +1,2 @@
+Wrote stores/cup_v5_p6_150/dataset.ttl: 150 episode(s), objects blue_cup, pink_cup
+Next: verify --store stores/cup_v5_p6_150 --spec <your spec>.ttl (one --spec per axis; copies of specs/<task>/*.ttl, filled in)

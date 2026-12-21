@@ -1,0 +1,339 @@
+[INFO][AppLauncher]: Using device: cuda
+[INFO][AppLauncher]: Loading experience file: physical-ai26-course-project/dependencies/IsaacLab/apps/isaaclab.python.rendering.kit
+Loading user config located at: 'physical-ai26-course-project/.venv-sim/lib/python3.11/site-packages/isaacsim/kit/data/Kit/Isaac-Sim/5.1/user.config.json'
+[Info] [carb] Logging to file: physical-ai26-course-project/.venv-sim/lib/python3.11/site-packages/isaacsim/kit/logs/Kit/Isaac-Sim/5.1/kit_20261221_182751.log
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 0 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 1 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 2 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 3 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 4 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 5 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 6 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 7 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 8 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 9 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 10 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to find the package that core 11 belongs to.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] all CPU packages were empty!  Failed to find any available CPU cores.
+2026-12-21T10:27:51Z [188ms] [Error] [omni.platforminfo.plugin] failed to retrieve CPU information.
+
+|---------------------------------------------------------------------------------------------|
+| Driver Version: 580.196.07    | Graphics API: Vulkan
+|=============================================================================================|
+| GPU | Name                             | Active | LDA | GPU Memory | Vendor-ID | LUID       |
+|     |                                  |        |     |            | Device-ID | UUID       |
+|     |                                  |        |     |            | Bus-ID    |            |
+|---------------------------------------------------------------------------------------------|
+| 0   | NVIDIA GeForce RTX 5070 Ti       | Yes: 0 |     | 16303   MB | 10de      | 0          |
+|     |                                  |        |     |            | 2c05      | 5b133e53.. |
+|     |                                  |        |     |            | 1         |            |
+|=============================================================================================|
+| OS: 24.04.5 LTS (Noble Numbat) ubuntu, Version: 24.04.5, Kernel: 7.0.0-44-generic
+| XServer Vendor: The X.Org Foundation, XServer Version: 12101011 (1.21.1.11)
+| Processor: AMD Ryzen 5 7600 6-Core Processor
+| Cores: Unknown | Logical Cores: 0
+|---------------------------------------------------------------------------------------------|
+| Total Memory (MB): 31183 | Free Memory: 18268
+| Total Page/Swap (MB): 8191 | Free Page/Swap: 6693
+|---------------------------------------------------------------------------------------------|
+2026-12-21T10:27:52Z [774ms] [Warning] [gpu.foundation.plugin] Different types of CPU governors are being used accross cores.
+2026-12-21T10:27:52Z [783ms] [Warning] [gpu.foundation.plugin] IOMMU is enabled.
+2026-12-21T10:27:56Z [4,484ms] [Warning] [omni.log] Source: omni.hydra was already registered.
+2026-12-21T10:27:56Z [4,654ms] [Warning] [carb] Acquiring non optional plugin interface which is not listed as dependency: [omni::physx::IPhysxBenchmarks v1.0] (plugin: <default plugin>), by client: omni.physics.physx.plugin. Add it to CARB_PLUGIN_IMPL_DEPS() macro of a client.
+2026-12-21T10:27:56Z [4,710ms] [Warning] [omni.isaac.dynamic_control] omni.isaac.dynamic_control is deprecated as of Isaac Sim 4.5. No action is needed from end-users.
+2026-12-21T10:27:57Z [6,129ms] [Warning] [pxr.Semantics] pxr.Semantics is deprecated - please use Semantics instead
+2026-12-21T10:27:57Z [6,370ms] [Warning] [omni.graph.core.plugin] Found duplicate of category 'Replicator' - was 'Annotators', adding 'Fabric Reader'
+2026-12-21T10:27:57Z [6,370ms] [Warning] [omni.graph.core.plugin] Category 'Replicator' not accepted on node type 'omni.replicator.core.FabricReader' in extension 'omni.replicator.core'
+2026-12-21T10:27:57Z [6,371ms] [Warning] [omni.replicator.core.scripts.extension] No material configuration file, adding configuration to material settings directly.
+2026-12-21T10:27:59Z [7,873ms] [Warning] [omni.kvdb.plugin] Disabling key-value database because another kit process is locking it
+2026-12-21T10:27:59Z [7,895ms] [Warning] [omni.fabric.plugin] Warning: attribute viewportHandle not found for bucket id 9
+
+2026-12-21T10:27:59Z [8,341ms] [Warning] [carb.graphics-vulkan.plugin] NGX does not support feature SuperSamplingDenoising.Available.
+2026-12-21T10:27:59Z [8,341ms] [Warning] [rtx.postprocessing.plugin] NGX cannot find DLSS-RR feature or it is not supported for the current hardware/driver.
+2026-12-21T10:27:59Z [8,341ms] [Error] [rtx.postprocessing.plugin] createDLSSContext error: unable to initialize context. Optional DLSS feature is disabled.
+[INFO]: Parsing configuration from: _physicalai_external_task_993a394ffbfd4200b1c810d8829dfd14:CupStackingEvalEnvCfg
+[rollout] seed = 20261230
+[rollout] episode_length_s = 20.0
+
+[36m======================================================================================[0m
+[36m[1m[INFO][IsaacLab]: Logging to file: /tmp/isaaclab/logs/isaaclab_2026-12-21_18-28-05.log[0m
+[36m======================================================================================[0m
+
+[33m18:28:05 [simulation_context.py] WARNING: The `enable_external_forces_every_iteration` parameter in the PhysxCfg is set to False. If you are experiencing noisy velocities, consider enabling this flag. You may need to slightly increase the number of velocity iterations (setting it to 1 or 2 rather than 0), together with this flag, to improve the accuracy of velocity updates.[0m
+[INFO]: Base environment:
+	Environment device    : cuda:0
+	Environment seed      : 20261230
+	Physics step-size     : 0.016666666666666666
+	Rendering step-size   : 0.016666666666666666
+	Environment step-size : 0.016666666666666666
+[33m18:28:06 [prims.py] WARNING: Could not perform 'modify_mass_properties' on any prims under: '/World/envs/env_0/Scene/pink_cup'. This might be because of the following reasons:
+	(1) The desired attribute does not exist on any of the prims.
+	(2) The desired attribute exists on an instanced prim.
+		Discovered list of instanced prim paths: [][0m
+[INFO]: Time taken for scene creation : 1.668491 seconds
+[INFO]: Scene manager:  <class InteractiveScene>
+	Number of environments: 1
+	Environment spacing   : 15.0
+	Source prim name      : /World/envs/env_0
+	Global prim paths     : []
+	Replicate physics     : True
+[INFO]: Starting the simulation. This may take a few seconds. Please wait...
+2026-12-21T10:28:08Z [16,818ms] [Warning] [omni.fabric.plugin] USD->Fabric: Unhandled array type string[]
+2026-12-21T10:28:08Z [16,820ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:transmittance_color)
+2026-12-21T10:28:08Z [16,820ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:reflection_roughness_constant)
+2026-12-21T10:28:08Z [16,820ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:ior_constant)
+2026-12-21T10:28:09Z [18,323ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:transmittance_color)
+2026-12-21T10:28:09Z [18,323ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:reflection_roughness_constant)
+2026-12-21T10:28:09Z [18,324ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:ior_constant)
+[INFO]: Time taken for simulation start : 3.282192 seconds
+[INFO] Command Manager:  <CommandManager> contains 0 active terms.
++------------------------+
+|  Active Command Terms  |
++--------+-------+-------+
+| Index  | Name  |  Type |
++--------+-------+-------+
++--------+-------+-------+
+
+[INFO] Event Manager:  <EventManager> contains 1 active terms.
++-------------------------------------+
+| Active Event Terms in Mode: 'reset' |
++---------+---------------------------+
+|  Index  | Name                      |
++---------+---------------------------+
+|    0    | reset_all                 |
+|    1    | domain_randomize_0        |
+|    2    | domain_randomize_1        |
+|    3    | domain_randomize_2        |
++---------+---------------------------+
+
+[INFO] Recorder Manager:  <RecorderManager> contains 0 active terms.
++---------------------+
+| Active Recorder Terms |
++-----------+---------+
+|   Index   | Name    |
++-----------+---------+
++-----------+---------+
+
+[INFO] Action Manager:  <ActionManager> contains 2 active terms.
++------------------------------------+
+|   Active Action Terms (shape: 8)   |
++-------+----------------+-----------+
+| Index | Name           | Dimension |
++-------+----------------+-----------+
+|   0   | arm_action     |         7 |
+|   1   | gripper_action |         1 |
++-------+----------------+-----------+
+
+[INFO] Observation Manager: <ObservationManager> contains 1 groups.
++-----------------------------------------------+
+|  Active Observation Terms in Group: 'policy'  |
++--------+--------------------+-----------------+
+| Index  | Name               |      Shape      |
++--------+--------------------+-----------------+
+|   0    | joint_pos          |       (9,)      |
+|   1    | joint_vel          |       (9,)      |
+|   2    | joint_pos_rel      |       (9,)      |
+|   3    | joint_vel_rel      |       (9,)      |
+|   4    | actions            |       (8,)      |
+|   5    | wrist              |  (480, 640, 3)  |
+|   6    | front              |  (480, 640, 3)  |
+|   7    | joint_pos_target   |       (9,)      |
++--------+--------------------+-----------------+
+
+[INFO] Termination Manager:  <TerminationManager> contains 2 active terms.
++-----------------------------+
+|   Active Termination Terms  |
++-------+----------+----------+
+| Index | Name     | Time Out |
++-------+----------+----------+
+|   0   | time_out |   True   |
+|   1   | success  |  False   |
++-------+----------+----------+
+
+[INFO] Reward Manager:  <RewardManager> contains 0 active terms.
++-----------------------+
+|  Active Reward Terms  |
++-------+------+--------+
+| Index | Name | Weight |
++-------+------+--------+
++-------+------+--------+
+
+[INFO] Curriculum Manager:  <CurriculumManager> contains 0 active terms.
++----------------------+
+| Active Curriculum Terms |
++-----------+----------+
+|   Index   | Name     |
++-----------+----------+
++-----------+----------+
+
+Creating window for environment.
+[INFO]: Completed setting up the environment...
+[rollout] warming up renderer (20 app updates)...
+[rollout] resetting environment...
+[diag] per-step diagnostics: physical-ai26-course-project/outputs/p6/eval/t15/diag.jsonl
+[rollout] per-episode log: outputs/rollout/20261221-182811.jsonl
+[rollout] env.reset() returned
+[rollout] camera_infos = {'wrist': (480, 640), 'front': (480, 640)}; loading policy...
+Loading local LeRobot policy 'act' from physical-ai26-course-project/outputs/p6/eval/t15/pretrained_model...
+[rollout] stripped LeRobot-incompatible config fields: ['use_peft']
+Loading weights from local directory
+[SyncPolicy] n_action_steps: checkpoint 100 -> override 100
+[SyncPolicy] chunk_size=100, n_action_steps=100
+Local LeRobot policy is ready.
+2026-12-21T10:28:12Z [20,451ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:ior_constant)
+2026-12-21T10:28:12Z [20,452ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:reflection_roughness_constant)
+2026-12-21T10:28:12Z [20,452ms] [Warning] [usdrt.population.plugin] [UsdNoticeHandler] Unhandled attribute type VtArray<std::string> (prim attribute: omni:rtx:material:db:flattener:transmittance_color)
+Viewports docked: [Viewport (Persp)] | [Viewport 2 (Camera)]
+[Evaluation] Evaluating episodes 1-1 across 1 parallel env(s)...
+2026-12-21T10:28:13Z [21,457ms] [Warning] [carb] Client gpu.foundation.plugin has acquired [gpu::unstable::IMemoryBudgetManagerFactory v0.1] 100 times. Consider accessing this interface with carb::getCachedInterface() (Performance warning)
+[diag] episode 0: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=494 release_step=None end_offset=[0.0131, 0.0118, 0.1011]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 1.000 [1/1]
+[Evaluation] Evaluating episodes 2-2 across 1 parallel env(s)...
+[diag] episode 1: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.2992, -0.0002, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.500 [1/2]
+[Evaluation] Evaluating episodes 3-3 across 1 parallel env(s)...
+[diag] episode 2: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=531 release_step=None end_offset=[0.012, -0.0001, 0.1]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.667 [2/3]
+[Evaluation] Evaluating episodes 4-4 across 1 parallel env(s)...
+[diag] episode 3: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=503 release_step=None end_offset=[0.0061, 0.0026, 0.1003]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.750 [3/4]
+[Evaluation] Evaluating episodes 5-5 across 1 parallel env(s)...
+[diag] episode 4: timeout label=released_off_target flags=['blue_tipped', 'blue_tipped_at_end'] lift_step=540 release_step=855 end_offset=[0.1313, 0.0332, -0.0617]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.600 [3/5]
+[Evaluation] Evaluating episodes 6-6 across 1 parallel env(s)...
+[diag] episode 5: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=486 release_step=None end_offset=[-0.0142, 0.0136, 0.1002]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.667 [4/6]
+[Evaluation] Evaluating episodes 7-7 across 1 parallel env(s)...
+[diag] episode 6: timeout label=no_grasp_empty flags=[] lift_step=None release_step=None end_offset=[-0.0507, 0.1574, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.571 [4/7]
+[Evaluation] Evaluating episodes 8-8 across 1 parallel env(s)...
+[diag] episode 7: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.21, -0.0271, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.500 [4/8]
+[Evaluation] Evaluating episodes 9-9 across 1 parallel env(s)...
+[diag] episode 8: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=495 release_step=None end_offset=[-0.0084, -0.003, 0.1004]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.556 [5/9]
+[Evaluation] Evaluating episodes 10-10 across 1 parallel env(s)...
+[diag] episode 9: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=496 release_step=None end_offset=[-0.0171, 0.0111, 0.1006]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.600 [6/10]
+[Evaluation] Evaluating episodes 11-11 across 1 parallel env(s)...
+[diag] episode 10: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=499 release_step=None end_offset=[-0.0034, 0.0001, 0.1012]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.636 [7/11]
+[Evaluation] Evaluating episodes 12-12 across 1 parallel env(s)...
+[diag] episode 11: succeeded label=released_off_target flags=['sm_eval_mismatch'] lift_step=484 release_step=801 end_offset=[-0.0178, 0.0059, 0.1008]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.667 [8/12]
+[Evaluation] Evaluating episodes 13-13 across 1 parallel env(s)...
+[diag] episode 12: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=509 release_step=None end_offset=[0.006, -0.0037, 0.1002]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.692 [9/13]
+[Evaluation] Evaluating episodes 14-14 across 1 parallel env(s)...
+[diag] episode 13: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=507 release_step=None end_offset=[0.0074, -0.0052, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.714 [10/14]
+[Evaluation] Evaluating episodes 15-15 across 1 parallel env(s)...
+[diag] episode 14: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=494 release_step=None end_offset=[-0.0025, 0.0019, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.733 [11/15]
+[Evaluation] Evaluating episodes 16-16 across 1 parallel env(s)...
+[diag] episode 15: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=525 release_step=None end_offset=[0.01, 0.0037, 0.101]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.750 [12/16]
+[Evaluation] Evaluating episodes 17-17 across 1 parallel env(s)...
+[diag] episode 16: timeout label=released_off_target flags=['blue_tipped', 'blue_tipped_at_end'] lift_step=462 release_step=776 end_offset=[0.1321, 0.0234, -0.0617]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.706 [12/17]
+[Evaluation] Evaluating episodes 18-18 across 1 parallel env(s)...
+[diag] episode 17: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=498 release_step=None end_offset=[0.0136, -0.0041, 0.1011]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.722 [13/18]
+[Evaluation] Evaluating episodes 19-19 across 1 parallel env(s)...
+[diag] episode 18: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=542 release_step=None end_offset=[0.0065, 0.001, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.737 [14/19]
+[Evaluation] Evaluating episodes 20-20 across 1 parallel env(s)...
+[diag] episode 19: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=542 release_step=None end_offset=[0.0037, -0.002, 0.1001]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.750 [15/20]
+[Evaluation] Evaluating episodes 21-21 across 1 parallel env(s)...
+[diag] episode 20: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=452 release_step=None end_offset=[0.0006, 0.0021, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.762 [16/21]
+[Evaluation] Evaluating episodes 22-22 across 1 parallel env(s)...
+[diag] episode 21: succeeded label=not_released flags=['blue_pushed_before_lift', 'sm_eval_mismatch'] lift_step=537 release_step=None end_offset=[-0.0007, 0.008, 0.1004]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.773 [17/22]
+[Evaluation] Evaluating episodes 23-23 across 1 parallel env(s)...
+[diag] episode 22: timeout label=released_off_target flags=['blue_pushed_before_lift', 'blue_tipped', 'blue_tipped_at_end'] lift_step=522 release_step=820 end_offset=[0.1306, 0.0347, -0.0616]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.739 [17/23]
+[Evaluation] Evaluating episodes 24-24 across 1 parallel env(s)...
+[diag] episode 23: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=534 release_step=None end_offset=[0.0068, 0.0068, 0.1008]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.750 [18/24]
+[Evaluation] Evaluating episodes 25-25 across 1 parallel env(s)...
+[diag] episode 24: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.1603, -0.0108, 0.0026]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.720 [18/25]
+[Evaluation] Evaluating episodes 26-26 across 1 parallel env(s)...
+[diag] episode 25: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=504 release_step=None end_offset=[-0.0145, 0.0037, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.731 [19/26]
+[Evaluation] Evaluating episodes 27-27 across 1 parallel env(s)...
+[diag] episode 26: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=480 release_step=None end_offset=[0.0038, 0.0048, 0.1005]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.741 [20/27]
+[Evaluation] Evaluating episodes 28-28 across 1 parallel env(s)...
+[diag] episode 27: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=535 release_step=None end_offset=[-0.0091, 0.0071, 0.1007]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.750 [21/28]
+[Evaluation] Evaluating episodes 29-29 across 1 parallel env(s)...
+[diag] episode 28: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.2621, 0.0455, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.724 [21/29]
+[Evaluation] Evaluating episodes 30-30 across 1 parallel env(s)...
+[diag] episode 29: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.1974, -0.053, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.700 [21/30]
+[Evaluation] Evaluating episodes 31-31 across 1 parallel env(s)...
+[diag] episode 30: succeeded label=released_off_target flags=['sm_eval_mismatch'] lift_step=493 release_step=931 end_offset=[0.0032, 0.0125, 0.1006]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.710 [22/31]
+[Evaluation] Evaluating episodes 32-32 across 1 parallel env(s)...
+[diag] episode 31: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=486 release_step=None end_offset=[-0.0098, -0.003, 0.1009]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.719 [23/32]
+[Evaluation] Evaluating episodes 33-33 across 1 parallel env(s)...
+[diag] episode 32: succeeded label=not_released flags=['blue_pushed_before_lift', 'sm_eval_mismatch'] lift_step=499 release_step=None end_offset=[0.0009, -0.0019, 0.1001]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.727 [24/33]
+[Evaluation] Evaluating episodes 34-34 across 1 parallel env(s)...
+[diag] episode 33: timeout label=no_grasp_empty flags=[] lift_step=None release_step=None end_offset=[-0.2549, -0.1405, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.706 [24/34]
+[Evaluation] Evaluating episodes 35-35 across 1 parallel env(s)...
+[diag] episode 34: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=432 release_step=None end_offset=[0.0053, -0.0046, 0.1013]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.714 [25/35]
+[Evaluation] Evaluating episodes 36-36 across 1 parallel env(s)...
+[diag] episode 35: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=494 release_step=None end_offset=[-0.0037, 0.0006, 0.1008]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.722 [26/36]
+[Evaluation] Evaluating episodes 37-37 across 1 parallel env(s)...
+[diag] episode 36: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.2607, -0.0917, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.703 [26/37]
+[Evaluation] Evaluating episodes 38-38 across 1 parallel env(s)...
+[diag] episode 37: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=484 release_step=None end_offset=[0.0066, -0.0023, 0.1001]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.711 [27/38]
+[Evaluation] Evaluating episodes 39-39 across 1 parallel env(s)...
+[diag] episode 38: succeeded label=released_off_target flags=['sm_eval_mismatch'] lift_step=475 release_step=801 end_offset=[-0.0138, 0.0126, 0.1009]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.718 [28/39]
+[Evaluation] Evaluating episodes 40-40 across 1 parallel env(s)...
+[diag] episode 39: timeout label=released_off_target flags=['blue_pushed_before_lift'] lift_step=874 release_step=1187 end_offset=[-0.0395, 0.0196, 0.0893]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.700 [28/40]
+[Evaluation] Evaluating episodes 41-41 across 1 parallel env(s)...
+[diag] episode 40: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=499 release_step=None end_offset=[-0.0005, -0.0109, 0.1004]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.707 [29/41]
+[Evaluation] Evaluating episodes 42-42 across 1 parallel env(s)...
+[diag] episode 41: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.2997, -0.0096, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.690 [29/42]
+[Evaluation] Evaluating episodes 43-43 across 1 parallel env(s)...
+[diag] episode 42: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=486 release_step=None end_offset=[0.0163, 0.0076, 0.1001]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.698 [30/43]
+[Evaluation] Evaluating episodes 44-44 across 1 parallel env(s)...
+[diag] episode 43: timeout label=released_off_target flags=['blue_tipped', 'blue_tipped_at_end'] lift_step=482 release_step=860 end_offset=[0.1114, 0.0754, -0.061]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.682 [30/44]
+[Evaluation] Evaluating episodes 45-45 across 1 parallel env(s)...
+[diag] episode 44: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=491 release_step=None end_offset=[-0.0202, 0.0086, 0.0932]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.689 [31/45]
+[Evaluation] Evaluating episodes 46-46 across 1 parallel env(s)...
+[diag] episode 45: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=507 release_step=None end_offset=[0.0071, -0.0218, 0.0924]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.696 [32/46]
+[Evaluation] Evaluating episodes 47-47 across 1 parallel env(s)...
+[diag] episode 46: timeout label=released_off_target flags=['blue_tipped', 'blue_tipped_at_end'] lift_step=480 release_step=737 end_offset=[0.1064, 0.0819, -0.061]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.681 [32/47]
+[Evaluation] Evaluating episodes 48-48 across 1 parallel env(s)...
+[diag] episode 47: succeeded label=not_released flags=['sm_eval_mismatch'] lift_step=482 release_step=None end_offset=[0.0036, 0.0062, 0.1007]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.688 [33/48]
+[Evaluation] Evaluating episodes 49-49 across 1 parallel env(s)...
+[diag] episode 48: succeeded label=released_off_target flags=['sm_eval_mismatch'] lift_step=525 release_step=853 end_offset=[-0.0042, 0.0095, 0.1007]
+[Evaluation] round done: 1/1 succeeded; cumulative success rate: 0.694 [34/49]
+[Evaluation] Evaluating episodes 50-50 across 1 parallel env(s)...
+[diag] episode 49: timeout label=no_grasp_empty flags=['blue_pushed_before_lift'] lift_step=None release_step=None end_offset=[-0.116, 0.2005, 0.0025]
+[Evaluation] round done: 0/1 succeeded; cumulative success rate: 0.680 [34/50]
+[Evaluation] Final success rate: 0.680  [34/50]
+[rollout] per-episode log written to outputs/rollout/20261221-182811.jsonl; compare it with your dataset's store: uv run python scripts/store.py compare --store stores/<repo_name> --spec <your spec>.ttl --rollout-log outputs/rollout/20261221-182811.jsonl

@@ -1,0 +1,116 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "store": "stores/cup_v5_p6_150",
+      "spec": "object_pose",
+      "spec_path": "physical-ai26-course-project/my_specs/object_pose.ttl",
+      "num_episodes": 150,
+      "errors": [],
+      "violations": [],
+      "warnings": [
+        {
+          "severity": "Warning",
+          "message": "Episode 139: initial position of 'blue_cup' at (8.88414, 6.580632) is outside the required area; it does not count toward coverage",
+          "focus_nodes": [
+            "http://taica.course/cp/data/cup_v5_p6_150"
+          ],
+          "verifier": "object_pose"
+        },
+        {
+          "severity": "Warning",
+          "message": "Episode 18: initial position of 'blue_cup' at (9.002213, 6.557432) is outside the required area; it does not count toward coverage",
+          "focus_nodes": [
+            "http://taica.course/cp/data/cup_v5_p6_150"
+          ],
+          "verifier": "object_pose"
+        },
+        {
+          "severity": "Warning",
+          "message": "Episode 34: initial position of 'pink_cup' at (9.200574, 6.426886) is outside the required area; it does not count toward coverage",
+          "focus_nodes": [
+            "http://taica.course/cp/data/cup_v5_p6_150"
+          ],
+          "verifier": "object_pose"
+        },
+        {
+          "severity": "Warning",
+          "message": "Episode 58: initial position of 'blue_cup' at (8.865897, 6.580245) is outside the required area; it does not count toward coverage",
+          "focus_nodes": [
+            "http://taica.course/cp/data/cup_v5_p6_150"
+          ],
+          "verifier": "object_pose"
+        }
+      ],
+      "axes": [
+        {
+          "axis": "object_pose",
+          "findings": [],
+          "coverage": [
+            {
+              "object_name": "blue_cup",
+              "x_range": [
+                8.8,
+                9.0
+              ],
+              "y_range": [
+                6.38,
+                6.58
+              ],
+              "min_episodes_per_cell": 2,
+              "counts": [
+                [
+                  10,
+                  23,
+                  19
+                ],
+                [
+                  16,
+                  21,
+                  13
+                ],
+                [
+                  21,
+                  14,
+                  10
+                ]
+              ]
+            },
+            {
+              "object_name": "pink_cup",
+              "x_range": [
+                9.0,
+                9.2
+              ],
+              "y_range": [
+                6.38,
+                6.58
+              ],
+              "min_episodes_per_cell": 2,
+              "counts": [
+                [
+                  9,
+                  23,
+                  16
+                ],
+                [
+                  11,
+                  18,
+                  20
+                ],
+                [
+                  16,
+                  12,
+                  24
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "comparisons": [],
+  "combined": []
+}

@@ -1,0 +1,1 @@
+python -u ../rollout-p5w.py --diag-out physical-ai26-course-project/outputs/p6/eval/v5/diag.jsonl --task=eval/cup_stacking_eval.py --policy_type=lerobot-act --policy_checkpoint_path=physical-ai26-course-project/outputs/p6/eval/v5/pretrained_model --device=cuda --enable_cameras --eval_rounds=50 --seed=20261230 --num_envs=1 --policy_action_horizon=100 --episode_length_s=20 

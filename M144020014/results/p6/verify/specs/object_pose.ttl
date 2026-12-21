@@ -1,0 +1,235 @@
+@prefix cp: <http://taica.course/cp/ontology#> .
+@prefix spec: <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<http://taica.course/cp/data/cup_v5_p6_150> cp:hasGeneralizationAxis spec:object_pose_axis .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose> a cp:Spec ;
+    cp:declaresAxis spec:object_pose_axis ;
+    cp:ingestedAt "2026-12-21T09:59:06+00:00"^^xsd:dateTime ;
+    cp:name "object_pose" ;
+    cp:sourcePath "physical-ai26-course-project/my_specs/object_pose.ttl" ;
+    cp:sourceSha256 "213a6e88084f0be5070a455b57e8b09d8c0d47d44855e58a3305052ec33734cc" .
+
+spec:blue_cup a cp:TaskObject ;
+    cp:name "blue_cup" .
+
+spec:blue_cup_area a cp:AreaConfiguration ;
+    cp:areaXMax 9.00 ;
+    cp:areaXMin 8.80 ;
+    cp:areaYMax 6.58 ;
+    cp:areaYMin 6.38 ;
+    cp:hasCoverageGrid spec:blue_cup_grid .
+
+spec:blue_cup_grid a cp:CoverageGrid ;
+    cp:hasCell <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/0>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/1>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/2>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/3>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/4>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/5>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/6>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/7>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/8> ;
+    cp:numCellH 3 ;
+    cp:numCellW 3 .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/0> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 8.866666666666666666666666667 ;
+    cp:cellXMin 8.80 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "0"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/1> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 8.933333333333333333333333333 ;
+    cp:cellXMin 8.866666666666666666666666667 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "1"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/2> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 9.00 ;
+    cp:cellXMin 8.933333333333333333333333333 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "2"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/3> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 8.866666666666666666666666667 ;
+    cp:cellXMin 8.80 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "3"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/4> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 8.933333333333333333333333333 ;
+    cp:cellXMin 8.866666666666666666666666667 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "4"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/5> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 9.00 ;
+    cp:cellXMin 8.933333333333333333333333333 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "5"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/6> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 8.866666666666666666666666667 ;
+    cp:cellXMin 8.80 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "6"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/7> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 8.933333333333333333333333333 ;
+    cp:cellXMin 8.866666666666666666666666667 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "7"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/blue_cup_grid/cell/8> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 9.00 ;
+    cp:cellXMin 8.933333333333333333333333333 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "8"^^xsd:nonNegativeInteger .
+
+spec:blue_cup_requirement a cp:ObjectPositionRequirement ;
+    cp:hasAreaConfiguration spec:blue_cup_area ;
+    cp:hasTaskObject spec:blue_cup ;
+    cp:minEpisodesPerCell 2 .
+
+spec:pink_cup a cp:TaskObject ;
+    cp:name "pink_cup" .
+
+spec:pink_cup_area a cp:AreaConfiguration ;
+    cp:areaXMax 9.20 ;
+    cp:areaXMin 9.00 ;
+    cp:areaYMax 6.58 ;
+    cp:areaYMin 6.38 ;
+    cp:hasCoverageGrid spec:pink_cup_grid .
+
+spec:pink_cup_grid a cp:CoverageGrid ;
+    cp:hasCell <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/0>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/1>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/2>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/3>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/4>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/5>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/6>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/7>,
+        <http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/8> ;
+    cp:numCellH 3 ;
+    cp:numCellW 3 .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/0> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 9.066666666666666666666666667 ;
+    cp:cellXMin 9.00 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "0"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/1> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 9.133333333333333333333333333 ;
+    cp:cellXMin 9.066666666666666666666666667 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "1"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/2> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 0 ;
+    cp:cellXMax 9.20 ;
+    cp:cellXMin 9.133333333333333333333333333 ;
+    cp:cellYMax 6.446666666666666666666666667 ;
+    cp:cellYMin 6.38 ;
+    cp:index "2"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/3> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 9.066666666666666666666666667 ;
+    cp:cellXMin 9.00 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "3"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/4> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 9.133333333333333333333333333 ;
+    cp:cellXMin 9.066666666666666666666666667 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "4"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/5> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 1 ;
+    cp:cellXMax 9.20 ;
+    cp:cellXMin 9.133333333333333333333333333 ;
+    cp:cellYMax 6.513333333333333333333333333 ;
+    cp:cellYMin 6.446666666666666666666666667 ;
+    cp:index "5"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/6> a cp:Cell ;
+    cp:cellI 0 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 9.066666666666666666666666667 ;
+    cp:cellXMin 9.00 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "6"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/7> a cp:Cell ;
+    cp:cellI 1 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 9.133333333333333333333333333 ;
+    cp:cellXMin 9.066666666666666666666666667 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "7"^^xsd:nonNegativeInteger .
+
+<http://taica.course/cp/data/cup_v5_p6_150/spec/object_pose/pink_cup_grid/cell/8> a cp:Cell ;
+    cp:cellI 2 ;
+    cp:cellJ 2 ;
+    cp:cellXMax 9.20 ;
+    cp:cellXMin 9.133333333333333333333333333 ;
+    cp:cellYMax 6.58 ;
+    cp:cellYMin 6.513333333333333333333333333 ;
+    cp:index "8"^^xsd:nonNegativeInteger .
+
+spec:pink_cup_requirement a cp:ObjectPositionRequirement ;
+    cp:hasAreaConfiguration spec:pink_cup_area ;
+    cp:hasTaskObject spec:pink_cup ;
+    cp:minEpisodesPerCell 2 .
+
+spec:object_pose_axis a cp:ObjectPoseAxis ;
+    cp:hasRequirement spec:blue_cup_requirement,
+        spec:pink_cup_requirement .
+
