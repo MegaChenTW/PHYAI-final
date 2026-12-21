@@ -639,7 +639,14 @@ M144020014 developed demonstration controllers, collected data, trained ACT, ran
 
 ## 7. Resources
 
-[Personal experiment archive](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace) · [Team contribution](https://github.com/MegaChenTW/PHYAI-final/tree/b_M144020014/M144020014). Public dataset and checkpoint links await verification. Record the Hugging Face commit hash of every reported dataset and checkpoint.
+- **Dataset (M144020014, V5-150 training set):** https://huggingface.co/datasets/edu631200/cup_v5_p6_150
+  (revision `647d6b9d9b7ddd69b2efff692d7b504a0502a9d4`; 150 episodes, 135,258 frames, LeRobot v3)
+- **Checkpoint (M144020014, ACT V5-150, step 168,510; 45/50 on seed 20261230):** https://huggingface.co/edu631200/act_cup_v5_p6_150
+  (revision `efb6f0cda083ca2a2715396dad7b0e49781dd83a`)
+- **GitHub repository:** https://github.com/MegaChenTW/PHYAI-final (branch `b_M144020014`, folder `M144020014/`)
+- **Personal experiment archive:** https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace
+
+The team's best checkpoint is still to be selected with the other members.
 
 ---
 

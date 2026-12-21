@@ -4,7 +4,7 @@
 
 沿用 V5 狀態機，原 50 集加上新增 100 集，共 135,258 幀。訓練至 169,075 步，依[事前計畫](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/P6_EVAL_PLAN.md)只評估第 168,510 步的 V5-150。同更新數下比 T15 高 22 個百分點（探索性 p = 0.027）。主要比較同時增加示範與更新次數，無法單獨估計資料量的效果。
 
-[英文草稿](report_draft.md) §4.8 與[個人成果包](contribution/README.md)已收錄 P6。團隊選模、姓名與比例、HF 版本、英文 PDF 與簡報仍待確認。
+[英文草稿](report_draft.md) §4.8 與[個人成果包](contribution/README.md)已收錄 P6。HF 資料集與權重已公開並記錄 commit hash（見草稿 §7）。團隊選模、姓名與比例、英文 PDF 與簡報仍待確認。
 
 ## Entry Level 研究要求
 
@@ -28,7 +28,7 @@
 | 7–11 | Experimental Results | 先放 P6 主表及同場景對照，再列 P4、P5、驗證通過和未通過項目、覆蓋圖與內外分母、三條 loss、成功與失敗 rollout 截圖、迭代前後。篇幅不足優先縮減 V7 版本史及短測。 |
 | 12–13 | Discussion | 堆杯失敗、資料是否足夠、單一種子、篩選偏差、P6 等更新數比較及跨機續訓限制 |
 | 14 | Work Distribution | 待填真實姓名、職責及貢獻比例，合計 100% |
-| 14–15 | Resources | GitHub 分支見草稿 §7，待填公開資料集及團隊最佳模型。每份報告涉及的資料和 checkpoint 留 HF commit hash。保留引用空間。 |
+| 14–15 | Resources | 草稿 §7 已列 GitHub 分支、本組資料集與 V5-150 權重的 HF 連結及 commit hash。團隊最佳模型待定。團隊 repo 須在交件前公開。保留引用空間。 |
 
 ## 簡報與封裝
 
