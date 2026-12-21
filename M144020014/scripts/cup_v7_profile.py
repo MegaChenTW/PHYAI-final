@@ -126,7 +126,7 @@ class SCurveMove:
         self.limiter = limiter      # V7.3-B ProgressLimiter or None (original integer stepping)
         self.frac = 0.0             # progress fraction 0..1
         self.brake_steps = brake_steps
-        # V7.9 (PROJECT_HANDOFF.md 2.4.32): look-ahead of the first guard hold window. None = original (brake_steps
+        # V7.9: look-ahead of the first guard hold window. None = original (brake_steps
         # everywhere). Otherwise the first window that starts in the decel zone (k >= dec_start) uses this H, kept
         # until the first non-held step; a window that starts before the decel uses brake_steps and still counts as
         # the first one; after the first window brake_steps for good.
@@ -241,7 +241,7 @@ def smoothstep(u: float) -> float:
 
 
 class LateralFeedback:
-    """V7.2 (PROJECT_HANDOFF.md 2.4.3): bounded proportional feedback across a carry, off by default.
+    """V7.2: bounded proportional feedback across a carry, off by default.
 
     Fixed basis from the carry start and its goal (grip offset already in the goal): d along, n = (-d_y, d_x)
     to the left. The nominal reference r, the goal and the hand are never changed; only the command c sent
@@ -350,7 +350,7 @@ class LateralFeedback:
 
 
 class AlongFeedback:
-    """V7.4 (PROJECT_HANDOFF.md 2.4.10): bounded integral feedback along the carry, on top of the lateral one.
+    """V7.4: bounded integral feedback along the carry, on top of the lateral one.
 
     a >= 0 is how far the command is pulled back along the path; the command becomes c = r + b n - a d.
       e_k    = (h_k - r_(k-1)) . d     hand read before the command vs the previous nominal reference (+ = ahead)
@@ -361,14 +361,14 @@ class AlongFeedback:
     feasible, a stays and the step is flagged. A guard hold freezes a (and b); after the carry a is frozen.
     Only the a actually used is kept (no wind-up). Moves without a horizontal basis: off.
 
-    V7.5-A (hold_retreat=True, PROJECT_HANDOFF.md 2.4.12): on a guard hold in the decel with a forward hand speed,
+    V7.5-A (hold_retreat=True): on a guard hold in the decel with a forward hand speed,
         x = (h - g) . d,  v = (h - h_prev) . d,  p = max(0, x + 4 v)
         a_goal = min(A_MAX, a_entry + min(4 RATE, w p)),  da = clip(a_goal - a_prev, 0, RATE)
     a_entry = the a in use when this hold window began (taken once); p is recomputed each step, never summed.
     The reference, the progress and b stay frozen; a only grows or stays. Leaving the hold resumes the V7.4 update
     from the a in use (no catch-up, no release at once). Without h_prev, speed or decel weight: frozen as V7.4.
 
-    V7.7-A (damp=True, PROJECT_HANDOFF.md 2.4.21 section 3): only after the first hold window has ended, on non-held
+    V7.7-A (damp=True): only after the first hold window has ended, on non-held
     decel steps: u = e_k - e_(k-1), D_req = clip(kv w u, +-d_lim), dI = clip(Ki w e, +-RATE), a = I + D with
     [L, U] = path & step interval & a_prev +- RATE; D = clip(D_req, [-d_lim, d_lim] & [L - I, U - I]), then
     I = clip(I + dI, [0, A_MAX] & [L - D, U - D]); empty -> keep and mark infeasible. Leaving a hold: I = a, D = 0;
@@ -391,17 +391,17 @@ class AlongFeedback:
                  brake_steps=BRAKE_STEPS, damp=False, kv=KV, d_lim=D_LIM, anti_windup=False, tail=False,
                  tail_steps=TAIL_STEPS, tail_ki=TAIL_KI):
         self.lat = lat
-        # V7.8 (PROJECT_HANDOFF.md 2.4.29): after the first hold has ended, on non-held decel / waiting steps with
+        # V7.8: after the first hold has ended, on non-held decel / waiting steps with
         # R = max(0, planned_steps - k) <= tail_steps the integral gain is tail_ki instead of ki
         self.tail = bool(tail)
         self.tail_steps, self.tail_ki = int(tail_steps), float(tail_ki)
         self.last_tail = None             # (R, ki_eff, dI request, reason) of the latest non-held active step
         self.first_tail = None
-        # V7.7-B (PROJECT_HANDOFF.md 2.4.21 section 4): after the first hold has ended, on non-held decel steps the
+        # V7.7-B: after the first hold has ended, on non-held decel steps the
         # integral input is e_I = max(0, e + 4 u) while a lead is shrinking (e > 0, u < 0), else e
         self.anti_windup = bool(anti_windup)
         self.last_aw = None               # (e, u, e_I) of the latest step where the rule applied, metres
-        # V7.7-A (PROJECT_HANDOFF.md 2.4.21): after the first guard hold has ended, on non-held decel steps
+        # V7.7-A: after the first guard hold has ended, on non-held decel steps
         # a = I + D, I the kept position term (Ki), D = clip(kv w u, +-d_lim) the speed term of this step only,
         # u = e_k - e_(k-1) (hand speed minus reference speed along d). D is never added into I.
         self.damp = bool(damp)
@@ -414,7 +414,7 @@ class AlongFeedback:
         self.first_damp = None            # move.steps_taken of the first damped step
         self.last_damp = None             # (u, v_h, v_r, D_req, I, D) of the latest damped step, metres
         self.max_abs_d = 0.0
-        # V7.5-A (PROJECT_HANDOFF.md 2.4.12): while the guard holds, a may grow by at most 4 x RATE above the a
+        # V7.5-A: while the guard holds, a may grow by at most 4 x RATE above the a
         # it had when the hold began, towards the predicted pass x + 4 v (hand vs the original goal)
         self.hold_retreat = bool(hold_retreat)
         self.brake = int(brake_steps)
@@ -654,7 +654,7 @@ class AlongFeedback:
 
 
 class ProgressLimiter:
-    """V7.3-B (PROJECT_HANDOFF.md 2.4.6 section 3): slow the path progress late in the carry decel when the
+    """V7.3-B: slow the path progress late in the carry decel when the
     hand is already ahead of the nominal reference and still moving forward.
 
     Only in the decel (progress >= dec_start) and only when the guard did not hold this step (the guard is
@@ -739,7 +739,7 @@ def exact_along(p, goal, d) -> Fraction:
 
 
 class StrictCommand:
-    """V7.3-A (PROJECT_HANDOFF.md 2.4.6 section 2): the command sent to the IK, built and checked exactly.
+    """V7.3-A: the command sent to the IK, built and checked exactly.
 
     goal and d are the original carry goal and direction (never changed). For each step from the carry on:
       theory = (r - g) . d, exact, with r the nominal reference as stored (the lateral offset b n is

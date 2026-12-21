@@ -1,4 +1,4 @@
-"""P4 (LOCAL_EVAL_HANDOFF.md §4, handoff §3.4): check and analyse the formal paired evaluation written by run-p4.sh.
+"""P4: check and analyse the formal paired evaluation written by run-p4.sh.
 Reads existing files only; no simulator.
 
 usage (workspace root): physical-ai26-course-project/.venv/bin/python -I offline-checks/p4_check.py [--selftest]

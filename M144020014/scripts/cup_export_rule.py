@@ -1,4 +1,4 @@
-"""P2 (handoff §3.2): export decisions for V7.8-C2 auto recordings.
+"""P2: export decisions for V7.8-C2 auto recordings.
 
 Two decisions are computed for every attempt from the same record; record-cups.py applies only the one chosen
 with --export-mode. Control commands and raw diagnostics do not depend on this module.

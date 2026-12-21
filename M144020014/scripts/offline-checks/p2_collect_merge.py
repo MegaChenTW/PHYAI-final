@@ -1,4 +1,4 @@
-"""P2-3/P2-4 (handoff §3.2 steps 3-4): build the 50-episode cup_v78_c2_act dataset from the batch datasets and
+"""P2-3/P2-4: build the 50-episode cup_v78_c2_act dataset from the batch datasets and
 verify it against the batch originals. Batch datasets are never modified.
 
 usage (workspace root, project venv):

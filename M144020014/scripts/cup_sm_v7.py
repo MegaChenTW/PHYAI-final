@@ -1,6 +1,6 @@
 """V7: V6-A (state-based phase ends, no excursions) with S-curve horizontal moves and zero overshoot.
 
-Plan: PROJECT_HANDOFF.md section 2. Changes from V6 with --recover-frac 0:
+Changes from V6 with --recover-frac 0:
   * The two horizontal moves (1 above the blue cup, 5 carry) follow an S-curve speed profile
     (cup_v7_profile.SCurveMove): quintic accel, cruise at 1.8 mm/step, quintic decel to rest on the
     goal. The reference progress only increases and never passes the goal. A hand guard holds the
@@ -11,7 +11,7 @@ Plan: PROJECT_HANDOFF.md section 2. Changes from V6 with --recover-frac 0:
     `reject_reasons` lists violations and capped phases; the recorder refuses to save such episodes.
 Vertical moves, heights, grasp and release conditions are those of V6.
 
-V7.1 (configure(carry_dec=150), PROJECT_HANDOFF.md section 2.4) changes only the decel length of the
+V7.1 (configure(carry_dec=150)) changes only the decel length of the
 carry; phase 1 keeps 30/45. Measurement only, no control change:
   * after_step(): the hand, cups and finger width after the command ran, paired with that command,
     plus the Jacobian hand velocity J_pos(q) q_dot in world coordinates (sm_post_log)
@@ -20,14 +20,14 @@ carry; phase 1 keeps 30/45. Measurement only, no control change:
   * per-segment metrics (cup_v7_profile.segment_metrics): horizontal overshoot and lateral error,
     velocity before the descent, descent crossing of the previous goal and drift from its start
 
-V7.2 (configure(carry_dec=150, lat_fb=True), PROJECT_HANDOFF.md section 2.4.3): bounded lateral feedback
+V7.2 (configure(carry_dec=150, lat_fb=True)): bounded lateral feedback
 in the carry (cup_v7_profile.LateralFeedback), off by default. The nominal reference `_ref`, the goal
 `_goal_w`, the settle check, the hand guard and the overshoot monitors keep using the original goal; only
 the command passed to the course IK becomes c = r + b n. From the first place step on, b is frozen and
 added to the place, release and retreat commands. The command is checked against the goal too
 (moves.carry.overshoot_cmd); any positive value is a reject reason. lat_log records every command.
 
-V7.3 (PROJECT_HANDOFF.md section 2.4.6), all off by default (cmd_check='legacy' keeps V7.2 exactly):
+V7.3, all off by default (cmd_check='legacy' keeps V7.2 exactly):
   * cmd_check='strict': the command actually passed to the IK (read back from the tensor) is checked with
     exact rational arithmetic against the original goal, from the carry on; any positive value in the
     original window (carry + first step of the place) is a reject reason. Commands unchanged (V7.2 path).
@@ -39,7 +39,7 @@ V7.3 (PROJECT_HANDOFF.md section 2.4.6), all off by default (cmd_check='legacy' 
   * phases 6-8 diagnostics (late_log, late): cup orientation, finger positions, each cup's displacement
     from the place start, first move, largest single-step jump. Measurement only.
 
-V7.4 (configure(along_fb=True) on the V7.3-A settings, PROJECT_HANDOFF.md section 2.4.10): bounded integral
+V7.4 (configure(along_fb=True) on the V7.3-A settings): bounded integral
 feedback along the carry (cup_v7_profile.AlongFeedback). The command becomes r + b n - a d; the combined
 offset goes through the same exact command check. a and b are frozen from the place on. Off by default.
 """
@@ -65,7 +65,7 @@ RETREAT_DZ = 0.08
 SETTLE_XY = 0.003
 SETTLE_SPEED = 0.0003
 SETTLE_N = 3
-SETTLE_VH = 0.00002          # V7.7-C1/C2 (PROJECT_HANDOFF.md 2.4.26): |hand speed along d| <= 0.020 mm/step
+SETTLE_VH = 0.00002          # V7.7-C1/C2: |hand speed along d| <= 0.020 mm/step
 SETTLE_DA = 0.00001          # V7.7-C2: |change of the along pull-back a| <= 0.010 mm/step
 SETTLE_MODES = ('b', 'c1', 'c2')
 ARRIVE_Z = 0.002
@@ -151,7 +151,7 @@ class CupStackingStateMachineV7(_official.CupStackingStateMachine):
         if along_fb:
             along_default = (along_ki, along_rate, along_max) == (prof.AlongFeedback.KI, prof.AlongFeedback.RATE,
                                                                  prof.AlongFeedback.A_MAX)
-            # V7.5-B (handoff 2.4.12 / 2.4.14): V7.4 with only Ki lowered to 0.10 (hold freeze kept)
+            # V7.5-B: V7.4 with only Ki lowered to 0.10 (hold freeze kept)
             v75b = (along_ki, along_rate, along_max) == (0.10, prof.AlongFeedback.RATE, prof.AlongFeedback.A_MAX)
             self.variant = (('V7.4' if along_default else 'V7.5-B' if v75b else 'custom')
                             if self.variant == 'V7.3-A' else 'custom')
@@ -159,7 +159,7 @@ class CupStackingStateMachineV7(_official.CupStackingStateMachine):
             raise ValueError('hold_retreat needs along_fb (V7.5-A is V7.4 + the hold rule)')
         self.hold_retreat = bool(hold_retreat)
         if hold_retreat:
-            # V7.5-A = V7.4 + hold rule; V7.6 (handoff 2.4.17) = V7.5-B (Ki 0.10) + hold rule
+            # V7.5-A = V7.4 + hold rule; V7.6 = V7.5-B (Ki 0.10) + hold rule
             self.variant = {'V7.4': 'V7.5-A', 'V7.5-B': 'V7.6'}.get(self.variant, 'custom')
         if along_damp and not along_fb:
             raise ValueError('along_damp needs along_fb (V7.7-A is V7.6 + along speed damping)')
@@ -184,7 +184,7 @@ class CupStackingStateMachineV7(_official.CupStackingStateMachine):
         if settle_mode != 'b':                    # V7.7-C: only the carry changeover rule changes
             base = {'V7.7-B': 'V7.7', 'V7.8': 'V7.8'}.get(self.variant)
             self.variant = f'{base}-{settle_mode.upper()}' if base else 'custom'
-        # V7.9 (handoff 2.4.32): look-ahead of the carry's first guard hold window only (None = brake_steps)
+        # V7.9: look-ahead of the carry's first guard hold window only (None = brake_steps)
         if carry_first_brake is not None and int(carry_first_brake) < 1:
             raise ValueError('carry_first_brake must be >= 1')
         self.carry_first_brake = None if carry_first_brake is None else int(carry_first_brake)
@@ -320,7 +320,7 @@ class CupStackingStateMachineV7(_official.CupStackingStateMachine):
         return goal
 
     def _settle_carry(self, ee, moved, a_now, da, step) -> None:
-        """Carry changeover (PROJECT_HANDOFF.md 2.4.26). B: near (XY < 3 mm) and 3-D step < 0.3 mm; C1: B and
+        """Carry changeover. B: near (XY < 3 mm) and 3-D step < 0.3 mm; C1: B and
         |v_h| <= 0.020 mm/step (hand speed along d, from the readings before this command); C2: C1 and
         |da| <= 0.010 mm/step (a of this step, after its limits). Each its own counter, 3 steps in a row; any miss,
         a guard hold or a missing reading resets it. No direction (XY move < MIN_XY): C1/C2 fall back to B."""

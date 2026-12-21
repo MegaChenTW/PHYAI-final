@@ -111,7 +111,7 @@ Table 3 summarises the V7 series on the same three starts. The carry overshoot f
 | V7.9 / V7.9-B | first-window look-ahead 6 / 5 steps | 0.556 / 0.695 / 0; 0.672 / 0.514 / 0 | overshoot moved to the second approach; not kept |
 | V7.10 | approach deceleration 90 steps | 0.592 / 0.592 / 0.004 | hand still creeps past; not kept |
 
-*Table 3. Selected V7 versions (seed 505, attempts 1–3; one run each). Full list in Appendix A / handoff §0.3.*
+*Table 3. Selected V7 versions (seed 505, attempts 1–3; one run each). Full list in Appendix A.*
 
 ### 2.4 Dataset construction and quality control
 
@@ -674,4 +674,4 @@ paper (SAGE 10.1177/17298806261431130, not yet verified) and the trajectory-stan
 
 ## Appendix A (optional, if space allows)
 
-Full V7.0–V7.10 table (handoff §0.3) and the ACT failure-cause audit (handoff §0.4).
+Full V7.0–V7.10 table and the ACT failure-cause audit.
