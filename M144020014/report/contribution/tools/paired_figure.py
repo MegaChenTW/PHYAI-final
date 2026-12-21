@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 def wilson(k,n,z=1.959964):
     p=k/n; d=1+z*z/n; c=(p+z*z/(2*n))/d; h=z*math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d
     return 100*(c-h),100*(c+h)
-rows=[r for r in csv.DictReader(open("experiments.csv")) if r["id"]!="P4-ref"]
+rows=[r for r in csv.DictReader(open("experiments.csv")) if r["id"]!="P4-ref" and r["stage"]!="cross-team supplement"]
 B,C,TXT,SEC="#257de0","#f47230","#191919","#666666"
 fig,ax=plt.subplots(figsize=(9,4.8),dpi=200)
 labels=[]

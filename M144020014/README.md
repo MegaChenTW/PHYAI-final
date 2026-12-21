@@ -1,5 +1,7 @@
 # Cup Stacking with ACT: M144020014
 
+The seed 42 cross-team supplement matched all 50 scenes for both opponents. V5-150 scored 39/50, widepos 47/50 and widepos-aug 49/50. The exploratory paired tests gave Bonferroni-adjusted p-values of 0.0430 and 0.0127. [Episode records](records/seed42-tera/episodes.csv) · [Report §4.9](report/report_draft.md)
+
 These are the experiment results of member M144020014 on `HCIS-CupStacking-SingleArm-v0` (Entry Level, Franka Panda in Isaac Sim, ACT trained with LeRobot). This folder holds only a short version. The full record (raw evaluation outputs, diagnostics, logs and per-stage notes) is on branch [`cup-stacking-v7-results`](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace) of `z631200/physical-ai26-course-project`.
 
 ## P6 decision

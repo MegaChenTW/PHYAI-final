@@ -299,9 +299,18 @@ percentage split; it must total 100%.
 | HF datasets | **Public revision pending verification.** At least `cup_v5_p6_150` (training set of the best model) and `cup_v5_eval` (baseline). Record each commit hash |
 | HF best checkpoint | **Public revision pending verification.** V5-150, checkpoint 168510 (45/50) |
 
-**Note for the team.** A teammate's widepos policy also reached about 90% (47/50), but on evaluation seed 42,
-not on our seed 20261230. The two numbers cannot be compared directly. To choose the team's single best
-checkpoint, run both on the same seed and compare them pairwise.
+### Cross-team supplementary experiment (seed 42)
+
+On seed 42, V5-150 (step 168,510) succeeded in 39/50 scenes (78%). tera0406’s widepos succeeded in 47/50 (94%) and widepos-aug in 49/50 (98%). For each comparison, all 50 episode IDs matched exactly on both cups’ initial coordinates, lighting intensity and colour temperature, and instruction. The logs also agreed on evaluator hash, robot base, fixed objects, seed, environment count and 20 s limit.
+
+| Opponent | Both succeeded | V5-150 only | Opponent only | Both failed | V5-150 minus opponent | Exact McNemar p | Bonferroni p (2 tests) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| widepos | 38 | 1 | 9 | 2 | −16 pp | 0.0215 | 0.0430 |
+| widepos-aug | 38 | 1 | 11 | 0 | −20 pp | 0.0063 | 0.0127 |
+
+Both opponents outperformed V5-150 on these matched starts after correction. The comparisons are exploratory and use one evaluation seed. V5-150 ran on a local RTX 5070 Ti and tera0406 supplied existing Glows.ai runs. Differences in training and execution limit attribution to any individual change, including augmentation. The prespecified P6 test on seed 20261230 selected V5-150 over V5 (45/50 vs 25/50, +40 pp, p = 0.000036).
+
+[Episode records](../../records/seed42-tera/episodes.csv) · [Statistical summary](../../records/seed42-tera/summary.json)
 
 ## References used in my part
 

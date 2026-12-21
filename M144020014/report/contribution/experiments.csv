@@ -9,3 +9,5 @@ C5,formal,Do forward-recovery demonstrations (C1) help?,20261223,50,V5 056170,21
 P6-T15,formal,"Exploratory: same 50 demos, ~3x updates (T15)",20261230,50,V5 056170,25,36.6–63.4%,T15 168510,34,54.2–79.2%,19,15,6,10,18,0.078,Exploratory; p>0.05,experiment_records/p6/eval/README.md
 P6-main,formal,Primary: 150 demos (V5-150) vs V5,20261230,50,V5 056170,25,36.6–63.4%,V5-150 168510,45,78.6–95.7%,23,22,2,3,40,3.6e-05,Replace V5 with V5-150,experiment_records/p6/eval-v150/README.md
 P6-V150-T15,formal,Exploratory: 150 vs 50 demos at equal updates (V5-150 vs T15),20261230,50,T15 168510,34,54.2–79.2%,V5-150 168510,45,78.6–95.7%,29,16,5,0,22,0.027,Exploratory; supports data quantity,experiment_records/p6/eval-v150/README.md
+S42-widepos,cross-team supplement,V5-150 vs tera0406 widepos,42,50,widepos,47,83.8–97.9%,V5-150 168510,39,64.8–87.2%,38,1,9,2,-16,0.021,Exploratory matched comparison,experiment_records/p6/seed42-tera/README.md
+S42-widepos-aug,cross-team supplement,V5-150 vs tera0406 widepos-aug,42,50,widepos-aug,49,89.5–99.6%,V5-150 168510,39,64.8–87.2%,38,1,11,0,-20,0.006,Exploratory matched comparison,experiment_records/p6/seed42-tera/README.md

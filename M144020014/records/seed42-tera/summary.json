@@ -1,0 +1,231 @@
+{
+  "role": "Cross-team supplementary experiment (exploratory). The P6 primary result remains V5-150 45/50 at seed 20261230.",
+  "seed": 42,
+  "episodes": 50,
+  "success_rule": "official first-success (status field of the official JSONL)",
+  "models": {
+    "v150": {
+      "label": "V5-150 168510",
+      "official": "physical-ai26-course-project/outputs/p6/seed42-tera/v150/official.jsonl",
+      "original_name": "20261221-214613.jsonl",
+      "claimed_path": "physical-ai26-course-project/outputs/rollout/20261221-214613.jsonl",
+      "sha256": "d5c0bc6366e209313aa5f363bcb4859df880eaf0d581de823b5c96951979b82f",
+      "checkpoint": "physical-ai26-course-project/outputs/p6/seed42-tera/v150/pretrained_model",
+      "weights_source": "glows-results/p6/physical-ai26-course-project/outputs/train/cup_v5_p6_150/checkpoints/168510/pretrained_model",
+      "weights_manifest": "glows-results/p6/cup_v5_p6_150-candidate.sha256",
+      "model_sha256": "ff73105a98e06a163aa72675ee155b6fbe6dfcbf85b11f1590d57ede9b908cfa",
+      "command": "python -u ../rollout-p5w.py --diag-out physical-ai26-course-project/outputs/p6/seed42-tera/v150/diag.jsonl --task=eval/cup_stacking_eval.py --policy_type=lerobot-act --policy_checkpoint_path=physical-ai26-course-project/outputs/p6/seed42-tera/v150/pretrained_model --device=cuda --enable_cameras --eval_rounds=50 --seed=42 --num_envs=1 --policy_action_horizon=100 --episode_length_s=20",
+      "gpu": "local RTX 5070 Ti",
+      "compare": {
+        "store": "stores/cup_v5_p6_150",
+        "in_coverage": "39/50",
+        "outside": "0/0"
+      },
+      "successes": 39,
+      "n": 50,
+      "rate": 0.78,
+      "wilson95": [
+        0.6475845041874634,
+        0.8724608402978559
+      ]
+    },
+    "widepos": {
+      "label": "tera0406 act-cupstack-widepos",
+      "official": "physical-ai26-course-project/outputs/p6/seed42-tera/tera0406/rollout_widepos.jsonl",
+      "sha256": "9561c9e01d1aae4ab47fb6d3860977cd60a8ace6504d93614b0ed34c4f6926bf",
+      "git_blob_prefix": "3489adf",
+      "checkpoint": "outputs/train/act-cupstack-widepos/checkpoints/last/pretrained_model",
+      "historical_score": "47/50",
+      "recomputed_score": "47/50",
+      "extracted_from": "貼上的文字.txt lines 2893-2943",
+      "gpu": "Glows.ai (per their rollout_*.txt logs)",
+      "successes": 47,
+      "n": 50,
+      "rate": 0.94,
+      "wilson95": [
+        0.8378290831116182,
+        0.979385029651026
+      ]
+    },
+    "widepos_aug": {
+      "label": "tera0406 act-cupstack-widepos-aug",
+      "official": "physical-ai26-course-project/outputs/p6/seed42-tera/tera0406/rollout_widepos-aug.jsonl",
+      "sha256": "f0c953e8a60c4bfe9f95dcdd8c2eb310745ecaabb9a070aa6448b2358fdf618d",
+      "git_blob_prefix": "d75b6ab",
+      "checkpoint": "outputs/train/act-cupstack-widepos-aug/checkpoints/last/pretrained_model",
+      "historical_score": "49/50",
+      "recomputed_score": "49/50",
+      "extracted_from": "貼上的文字.txt lines 2575-2625",
+      "gpu": "Glows.ai (per their rollout_*.txt logs)",
+      "successes": 49,
+      "n": 50,
+      "rate": 0.98,
+      "wilson95": [
+        0.8950455641036219,
+        0.9964607407283539
+      ]
+    }
+  },
+  "scene_checks": {
+    "widepos": {
+      "matched_episodes": 50,
+      "of": 50,
+      "header": {
+        "robot_base": {
+          "match": true,
+          "ours": {
+            "pos": [
+              9.0,
+              6.0,
+              0.8999999761581421
+            ],
+            "rot": [
+              0.7070000171661377,
+              0.0,
+              0.0,
+              0.7070000171661377
+            ]
+          },
+          "theirs": {
+            "pos": [
+              9.0,
+              6.0,
+              0.8999999761581421
+            ],
+            "rot": [
+              0.7070000171661377,
+              0.0,
+              0.0,
+              0.7070000171661377
+            ]
+          }
+        },
+        "fixed_objects": {
+          "match": true,
+          "ours": {},
+          "theirs": {}
+        },
+        "task": {
+          "match": true,
+          "ours": "Public-CupStacking-Eval-v0",
+          "theirs": "Public-CupStacking-Eval-v0"
+        },
+        "eval_sha256": {
+          "match": true,
+          "ours": "5e9afa822474f600885af7c8a79fa6d0b5988bf34450e8aca6e582d06f6b83cf",
+          "theirs": "5e9afa822474f600885af7c8a79fa6d0b5988bf34450e8aca6e582d06f6b83cf"
+        },
+        "seed": {
+          "match": true,
+          "ours": 42,
+          "theirs": 42
+        },
+        "num_envs": {
+          "match": true,
+          "ours": 1,
+          "theirs": 1
+        },
+        "episode_length_s": {
+          "match": true,
+          "ours": 20.0,
+          "theirs": 20
+        }
+      },
+      "header_all_match": true,
+      "differences": []
+    },
+    "widepos_aug": {
+      "matched_episodes": 50,
+      "of": 50,
+      "header": {
+        "robot_base": {
+          "match": true,
+          "ours": {
+            "pos": [
+              9.0,
+              6.0,
+              0.8999999761581421
+            ],
+            "rot": [
+              0.7070000171661377,
+              0.0,
+              0.0,
+              0.7070000171661377
+            ]
+          },
+          "theirs": {
+            "pos": [
+              9.0,
+              6.0,
+              0.8999999761581421
+            ],
+            "rot": [
+              0.7070000171661377,
+              0.0,
+              0.0,
+              0.7070000171661377
+            ]
+          }
+        },
+        "fixed_objects": {
+          "match": true,
+          "ours": {},
+          "theirs": {}
+        },
+        "task": {
+          "match": true,
+          "ours": "Public-CupStacking-Eval-v0",
+          "theirs": "Public-CupStacking-Eval-v0"
+        },
+        "eval_sha256": {
+          "match": true,
+          "ours": "5e9afa822474f600885af7c8a79fa6d0b5988bf34450e8aca6e582d06f6b83cf",
+          "theirs": "5e9afa822474f600885af7c8a79fa6d0b5988bf34450e8aca6e582d06f6b83cf"
+        },
+        "seed": {
+          "match": true,
+          "ours": 42,
+          "theirs": 42
+        },
+        "num_envs": {
+          "match": true,
+          "ours": 1,
+          "theirs": 1
+        },
+        "episode_length_s": {
+          "match": true,
+          "ours": 20.0,
+          "theirs": 20
+        }
+      },
+      "header_all_match": true,
+      "differences": []
+    }
+  },
+  "comparisons": {
+    "v150_vs_widepos": {
+      "role": "exploratory",
+      "matched": 50,
+      "both": 38,
+      "only_v150": 1,
+      "only_teammate": 9,
+      "neither": 2,
+      "difference_pp": -16.0,
+      "mcnemar_two_sided_exact": 0.021484375,
+      "mcnemar_bonferroni_2": 0.04296875,
+      "multiple_comparison_correction": "none on mcnemar_two_sided_exact; Bonferroni x2 shown for reference"
+    },
+    "v150_vs_widepos_aug": {
+      "role": "exploratory",
+      "matched": 50,
+      "both": 38,
+      "only_v150": 1,
+      "only_teammate": 11,
+      "neither": 0,
+      "difference_pp": -20.0,
+      "mcnemar_two_sided_exact": 0.00634765625,
+      "mcnemar_bonferroni_2": 0.0126953125,
+      "multiple_comparison_correction": "none on mcnemar_two_sided_exact; Bonferroni x2 shown for reference"
+    }
+  }
+}

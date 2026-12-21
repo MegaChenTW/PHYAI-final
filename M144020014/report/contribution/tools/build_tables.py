@@ -19,6 +19,8 @@ rows=[
 ("P6-T15","formal","Exploratory: same 50 demos, ~3x updates (T15)",20261230,50,"V5 056170",25,"T15 168510",34,19,15,6,10,"Exploratory; p>0.05","experiment_records/p6/eval/README.md"),
 ("P6-main","formal","Primary: 150 demos (V5-150) vs V5",20261230,50,"V5 056170",25,"V5-150 168510",45,23,22,2,3,"Replace V5 with V5-150","experiment_records/p6/eval-v150/README.md"),
 ("P6-V150-T15","formal","Exploratory: 150 vs 50 demos at equal updates (V5-150 vs T15)",20261230,50,"T15 168510",34,"V5-150 168510",45,29,16,5,0,"Exploratory; supports data quantity","experiment_records/p6/eval-v150/README.md"),
+('S42-widepos', 'cross-team supplement', 'V5-150 vs tera0406 widepos', 42, 50, 'widepos', 47, 'V5-150 168510', 39, 38, 1, 9, 2, 'Exploratory matched comparison', 'experiment_records/p6/seed42-tera/README.md'),
+('S42-widepos-aug', 'cross-team supplement', 'V5-150 vs tera0406 widepos-aug', 42, 50, 'widepos-aug', 49, 'V5-150 168510', 39, 38, 1, 11, 0, 'Exploratory matched comparison', 'experiment_records/p6/seed42-tera/README.md'),
 ]
 out=[]
 for r in rows:

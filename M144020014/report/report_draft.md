@@ -492,6 +492,19 @@ Four V5-150 failures occurred before lift. One occurred after alignment. Episode
 ![Episode 0, V5 failed](contribution/figures/fig_rollout_p6_v5_ep00_failure.png)
 ![Episode 0, V5-150 succeeded](contribution/figures/fig_rollout_p6_v150_ep00_success.png)
 
+### 4.9 Cross-team supplementary experiment (seed 42)
+
+On seed 42, V5-150 (step 168,510) succeeded in 39/50 scenes (78%). tera0406’s widepos succeeded in 47/50 (94%) and widepos-aug in 49/50 (98%). For each comparison, all 50 episode IDs matched exactly on both cups’ initial coordinates, lighting intensity and colour temperature, and instruction. The logs also agreed on evaluator hash, robot base, fixed objects, seed, environment count and 20 s limit.
+
+| Opponent | Both succeeded | V5-150 only | Opponent only | Both failed | V5-150 minus opponent | Exact McNemar p | Bonferroni p (2 tests) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| widepos | 38 | 1 | 9 | 2 | −16 pp | 0.0215 | 0.0430 |
+| widepos-aug | 38 | 1 | 11 | 0 | −20 pp | 0.0063 | 0.0127 |
+
+Both opponents outperformed V5-150 on these matched starts after correction. The comparisons are exploratory and use one evaluation seed. V5-150 ran on a local RTX 5070 Ti and tera0406 supplied existing Glows.ai runs. Differences in training and execution limit attribution to any individual change, including augmentation. The prespecified P6 test on seed 20261230 selected V5-150 over V5 (45/50 vs 25/50, +40 pp, p = 0.000036).
+
+[Episode records](../records/seed42-tera/episodes.csv) · [Statistical summary](../records/seed42-tera/summary.json)
+
 ## 5. Discussion
 
 P6 was the first prespecified replacement test to pass. The equal-update result supports a benefit from broader demonstration sampling. Training history differs between T15 and V5-150, and one training seed and one P6 evaluation seed limit generalisation. The T15 comparison with V5 remains inconclusive. Earlier decisions below describe each round at the time.
