@@ -1,6 +1,6 @@
 # Cup Stacking with ACT: M144020014
 
-These are the experiment results of member M144020014 on `HCIS-CupStacking-SingleArm-v0` (Entry Level, Franka Panda in Isaac Sim, ACT trained with LeRobot). Everything from this member is in this folder. The full personal record (diagnostics, per-stage notes and every earlier run) is on branch [`cup-stacking-v7-results`](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace) of `z631200/physical-ai26-course-project`.
+These are the experiment results of member M144020014 on `HCIS-CupStacking-SingleArm-v0` (Entry Level, Franka Panda in Isaac Sim, ACT trained with LeRobot). Everything from this member is in this folder.
 
 ## Result: V5-150
 
@@ -63,11 +63,11 @@ The seed 42 comparison matched all 50 scenes for both opponents from member B123
 | [`scripts/`](scripts/) | State machines, recording, P6 merge, training, evaluation and check scripts (see below) |
 | [`specs/`](specs/) | object_pose verification spec and the Cup Stacking plan |
 
-Local absolute paths in `records/` and `results/` were shortened to paths relative to the workspace. Source paths in the contribution tables and figure scripts refer to the full personal workspace. Restore that workspace before rebuilding figures.
+Local absolute paths in `records/` and `results/` were shortened to paths relative to the working folder that holds `physical-ai26-course-project/`. Source paths in the contribution tables and figure scripts refer to the original working folder, which is not part of this branch.
 
 ## Reproducing V5-150
 
-The scripts in [`scripts/`](scripts/) expect the layout of the personal workspace. Copy the contents of `scripts/` into the folder that holds the course repository, so that `record-cups.py` sits next to `physical-ai26-course-project/`. Copy `specs/object_pose.ttl` to `physical-ai26-course-project/my_specs/object_pose.ttl`. Set up the two course environments as in the [course documentation](../docs/getting_started.md). `activate-sim.sh` loads the simulator environment and `activate-act.sh` loads the training environment.
+The scripts in [`scripts/`](scripts/) expect the layout of the original working folder. Copy the contents of `scripts/` into the folder that holds the course repository, so that `record-cups.py` sits next to `physical-ai26-course-project/`. Copy `specs/object_pose.ttl` to `physical-ai26-course-project/my_specs/object_pose.ttl`. Set up the two course environments as in the [course documentation](../docs/getting_started.md). `activate-sim.sh` loads the simulator environment and `activate-act.sh` loads the training environment.
 
 | Script | Purpose |
 |---|---|
@@ -93,7 +93,7 @@ Then continue with step 3 to verify the data, or step 5 to evaluate the checkpoi
 
 **Option B: rebuild everything.**
 
-1. Record the demonstrations from the workspace folder. The original 50 episodes and the 100 new ones:
+1. Record the demonstrations from the working folder. The original 50 episodes and the 100 new ones:
 
    ```bash
    bash record-cups.sh auto --sm v5 --cup-range eval --light-range eval --seed 505 --count 50 --name cup_v5_eval --stop-on-fail

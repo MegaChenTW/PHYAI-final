@@ -644,7 +644,6 @@ M144020014 developed demonstration controllers, collected data, trained ACT, ran
 - **Checkpoint (M144020014, ACT V5-150, step 168,510; 45/50 on seed 20261230):** https://huggingface.co/edu631200/act_cup_v5_p6_150
   (revision `efb6f0cda083ca2a2715396dad7b0e49781dd83a`)
 - **GitHub repository:** https://github.com/MegaChenTW/PHYAI-final (branch `b_M144020014`, folder `M144020014/`)
-- **Personal experiment archive:** https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace
 
 The team's best checkpoint is still to be selected with the other members.
 

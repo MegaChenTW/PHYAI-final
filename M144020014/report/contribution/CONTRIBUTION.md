@@ -1,4 +1,4 @@
-# Member contribution: Cup Stacking with ACT (z631200 / M144020014)
+# Member contribution: Cup Stacking with ACT (M144020014)
 
 *Entry Level · `HCIS-CupStacking-SingleArm-v0` · Franka Panda in Isaac Sim · ACT (LeRobot)*
 *Status: 2026-12-21 21:30 (Taipei). All planned experiments are complete. Best model: **V5-150, checkpoint
@@ -288,14 +288,14 @@ itself: about 2 of 279 earlier failures could have been time-limited.
   tests) and the failure diagnostics.
 - Drafted the long English report and the figures.
 
-*(This list is a draft for z631200 to confirm before it goes into the team table.)* The team decides the
+*(This list is a draft for M144020014 to confirm before it goes into the team table.)* The team decides the
 percentage split; it must total 100%.
 
 ## 7. Resources
 
 | Resource | Status |
 |---|---|
-| GitHub | Code and records are on `z631200/physical-ai26-course-project` (branch `cup-stacking-v7-results`) and on the team repo branch `b_M144020014`. The team must choose which link the report uses |
+| GitHub | Code and records are on the team repo branch `b_M144020014`, folder `M144020014/` |
 | HF datasets | **Public revision pending verification.** At least `cup_v5_p6_150` (training set of the best model) and `cup_v5_eval` (baseline). Record each commit hash |
 | HF best checkpoint | **Public revision pending verification.** V5-150, checkpoint 168510 (45/50) |
 

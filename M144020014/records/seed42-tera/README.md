@@ -9,4 +9,4 @@ On seed 42, V5-150 (step 168,510) succeeded in 39/50 scenes (78%). tera0406’s 
 
 Both opponents outperformed V5-150 on these matched starts after correction. The comparisons are exploratory and use one evaluation seed. V5-150 ran on a local RTX 5070 Ti and tera0406 supplied existing Glows.ai runs. Differences in training and execution limit attribution to any individual change, including augmentation. The prespecified P6 test on seed 20261230 selected V5-150 over V5 (45/50 vs 25/50, +40 pp, p = 0.000036).
 
-[Episode records](episodes.csv) · [Statistics](summary.json) · [Official logs](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace/experiment_records/p6/seed42-tera/official)
+[Episode records](episodes.csv) · [Statistics](summary.json)

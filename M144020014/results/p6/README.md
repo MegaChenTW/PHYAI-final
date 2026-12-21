@@ -16,7 +16,7 @@ Raw outputs behind the P6 decision: dataset verification, training and the match
 
 Every run used the unmodified `eval/cup_stacking_eval.py`, action horizon 100, one environment and 20 s episodes.
 
-Absolute local paths were shortened to paths relative to the workspace root, the folder that holds `physical-ai26-course-project/`. The edited text files therefore no longer match the SHA-256 values recorded at run time. The unedited originals are in the [personal archive](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace/experiment_records/p6). Screenshots and per-step diagnostics were left out because of their size.
+Absolute local paths were shortened to paths relative to the working folder that holds `physical-ai26-course-project/`. The edited text files therefore no longer match the SHA-256 values recorded at run time. Screenshots and per-step diagnostics were left out because of their size.
 
 The dataset and the V5-150 checkpoint are on Hugging Face:
 
