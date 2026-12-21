@@ -13,3 +13,5 @@ cup_v78_c2_act_b808,v7.8-c2,808,eval,eval,10,8,8,7751,60,success=10,diagnostics/
 cup_v78_c2_act,v7.8-c2,,,,,,50,47133,60,,,,"P2 formal training set: first 50 of b505/b707/b808 (p2_collect_selection.json), packet-copy merge"
 cup_p5a_hybrid_r1,p5a r1 (--p5a-tail-guard),505,eval,eval,50,50,50,48781,60,success=50,diagnostics/cup_p5a_hybrid_r1.jsonl,record-cup_p5a_hybrid_r1.log,"P5-A3 formal set (E61): V5 phases 1-4/6-8, V7.8-C2 carry; 50/50 paired with cup_v5_eval starts"
 cup_p5c_recovery,V5 + P5-C1,,,,,,50,45400,60,,,,"E71: 40 original V5 and 10 new forward recovery episodes, seed 505 (p5/c3/sources.csv)"
+cup_v5_p6_add100,v5,1010,eval,eval,100,100,100,90323,60,success=100,diagnostics/cup_v5_p6_add100.jsonl,experiment_records/p6/record-seed1010.log,P6 new saves only
+cup_v5_p6_150,v5,505+1010,eval,eval,,,150,135258,60,,,,P6 merge of 50 original and 100 new episodes. No additional attempts.

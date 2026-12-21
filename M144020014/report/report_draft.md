@@ -1,6 +1,6 @@
 <!--
-DRAFT 0.6 (2026-12-21). Entry Level, 15 pages including references and appendices.
-P4 is complete. P5-A (A3 collection, A4 training, A5 evaluation, A6 analysis; E61–E63) is complete. P5-W training and evaluation (E64–E65) are complete. P5-T (E66–E68) is complete. C1 through C7 are complete. B1 has not started. Verify figures, references, contributions and public resource revisions before submission.
+DRAFT 0.7 (2026-12-21). Entry Level, 15 pages including references and appendices.
+P4 is complete. P5-A (A3 collection, A4 training, A5 evaluation, A6 analysis; E61–E63) is complete. P5-W training and evaluation (E64–E65) are complete. P5-T (E66–E68) is complete. C1 through C7 are complete. P6 is complete. Verify figures, references, contributions and public resource revisions before submission.
 See report/SOURCES.md for the evidence behind each result.
 
 -->
@@ -11,8 +11,9 @@ See report/SOURCES.md for the evidence behind each result.
 
 **Research question.** Can failures found during evaluation be used to fix the position coverage and the
 trajectories of scripted demonstrations, and does that improve the lift, carry, descent and stacking success of an
-ACT policy? The main comparison tests each demonstration method as a whole; it cannot isolate the effect of each
-individual feedback term or velocity profile.
+ACT policy? Earlier rounds compared demonstration methods. P6 kept the controller fixed and expanded the dataset.
+
+On 50 matched scenes (seed 20261230), **V5-150 `168510` succeeded in 45/50 (90%)**. V5 `056170` succeeded in 25/50 (50%) and T15 `168510` in 34/50 (68%). The prespecified comparison with V5 gained 40 percentage points (two-sided exact McNemar p = 0.000036). **M144020014 selected V5-150** under the replacement rule. Team selection remains open.
 
 ---
 
@@ -119,7 +120,7 @@ rule `eval` keeps an attempt only if both the official state-machine check and t
 For V7.8-C2 the recorder's ACT export mode keeps these checks and every V7 rejection reason except a hand-only
 overshoot of the approach or carry phase, which is logged as a continuous diagnostic. It also requires a natural C2
 settle, no phase cap, at most 1,200 steps and a blue-to-pink XY distance of at most 3 mm when placing starts.
-Table 4 lists the five datasets used in the main coverage and training comparisons.
+Table 4 lists the five collections through P4.
 
 | Dataset | Controller | Seed | Ranges | Attempts | Saved | Frames | Frames / episode | Use |
 |---|---|---|---|---:|---:|---:|---|---|
@@ -142,6 +143,12 @@ conditions. V7.8-C2 shared 36 with V5 and drew 14 from supplementary batches. We
 episode once. Separate smoke tests, the keyboard test and development pilots are outside these totals.
 
 ---
+
+### 2.5 Expanding the V5 dataset
+
+We kept all 50 seed-505 demonstrations (44,935 frames). The unchanged V5 controller saved 100 of 100 attempts with seed 1010 (90,323 frames). We verified the merged actions, states and both camera streams. Both cups covered 9/9 cells with at least two examples per cell. Distinct blue–pink cell pairs increased from 34/81 to 64/81. We kept four episodes with one out-of-range cup and excluded that cup from its grid count.
+
+Across [eight collection batches](contribution/datasets.csv), 440 attempts yielded 407 saved episodes. The course controller supplied 40 (9.8%), our controllers 367 (90.2%) and manual control zero. This includes seven surplus V7.8-C2 saves. Hybrid, recovery and P6 added 50, 10 and 100 saves respectively after Table 4. Reusing episodes in a merge adds no new saves.
 
 ## 3. Policy Training
 
@@ -181,6 +188,12 @@ about 4.77 passes over 47,133 frames. Its last logged loss was 0.044 at update 5
 *Table 6. Training settings.*
 
 ---
+
+### 3.3 P6 training and checkpoint selection
+
+We trained ACT from scratch on a Glows.ai RTX 6000 Ada for 1 h 50 min 14 s using seed 123, batch size 4, AdamW, learning rate 1e-5 and no image augmentation. With 33,815 batches per nominal pass, five passes took 169,075 updates. Checkpoints at 56,170, 112,340, 168,510 and 169,075 all loaded successfully. Only the prespecified 168,510 checkpoint (4.98 passes) entered evaluation. The last logged loss was 0.027 at step 169,000.
+
+![ACT training loss for the three P6 policies](contribution/figures/fig_loss_p6.png)
 
 ## 4. Experimental Results
 
@@ -306,6 +319,10 @@ For 056170, it was 1/5 (20.0%) and 12/30 (40.0%), respectively. The batches used
 sample sizes, so these changes cannot establish improvement or deterioration in either policy.
 
 ### 4.4 Quantitative policy evaluation
+
+For P6, we preselected the 168,510-update ACT checkpoint trained on 150 demonstrations for comparison with V5 (50 demonstrations, 56,170 updates). We used 50 matched starts and a two-sided exact McNemar test at the 5% level. Power is limited and depends on the number of discordant pairs. With 20 discordant pairs, a 15–5 split gives p = 0.0414, whereas 14–6 gives p = 0.1153. A non-significant result would leave small gains unresolved.
+
+The primary comparison changes both dataset size and update count. T15 matches the candidate's update count, but its training resumed on a different machine with a rebuilt data order. Each training run uses one seed. We retained all 150 demonstrations, including four with one cup initially outside its specified area. The affected cup positions were excluded from grid counts.
 
 Table 8 reports the earlier development tests with the official `scripts/rollout.py`, seed 42, five episodes
 per setting and a 20 s limit. A lift requires a closed gripper command and a rise of more than 30 mm from the
@@ -450,7 +467,34 @@ attempts on shared starts. They do not establish a causal effect of checkpoint c
 
 ---
 
+### 4.8 P6 results on matched scenes
+
+On 50 matched scenes (seed 20261230), **V5-150 `168510` succeeded in 45/50 (90%)**. V5 `056170` succeeded in 25/50 (50%) and T15 `168510` in 34/50 (68%). The prespecified comparison with V5 gained 40 percentage points (two-sided exact McNemar p = 0.000036). **M144020014 selected V5-150** under the replacement rule. Team selection remains open.
+
+All three policies ran on the same RTX 5070 Ti with one environment, 60 Hz, a 20 s limit, action horizon 100 and temporal ensembling off. We checked that cup positions, lighting and instructions matched across all 50 unique scenes. V5 and T15 ran concurrently. V5-150 ran separately.
+
+| Policy | Demos | Updates | Official success | Wilson 95% interval | Lifted | Success after lift |
+|---|---:|---:|---:|---:|---:|---:|
+| V5 | 50 | 56,170 | 25/50 (50%) | 36.6–63.4% | 36/50 | 25/36 |
+| T15 | 50 | 168,510 | 34/50 (68%) | 54.2–79.2% | 40/50 | 34/40 |
+| **V5-150** | **150** | **168,510** | **45/50 (90%)** | **78.6–95.7%** | **46/50** | **45/46** |
+
+| Comparison | Both succeeded | First only | Second only | Both failed | Difference | Exact p |
+|---|---:|---:|---:|---:|---:|---:|
+| V5-150 vs V5 (primary) | 23 | 22 | 2 | 3 | +40 pp | 0.000036 |
+| V5-150 vs T15 (exploratory) | 29 | 16 | 5 | 0 | +22 pp | 0.027 |
+| T15 vs V5 (exploratory) | 19 | 15 | 6 | 10 | +18 pp | 0.078 |
+
+All 50 scenes fell within each policy's per-cup coverage. Outside-coverage success is undefined (0/0). Joint cell pairs give a finer breakdown. On previously covered pairs, V5, T15 and V5-150 succeeded in 12, 14 and 20 of 22 scenes. On newly covered pairs they succeeded in 7, 11 and 13 of 15. On pairs absent even after expansion they succeeded in 6, 9 and 12 of 13. These small subgroups are descriptive.
+
+Four V5-150 failures occurred before lift. One occurred after alignment. Episode 0 shows the same start under two policies. [Episode 3](contribution/figures/fig_rollout_p6_v150_ep03_failure.png) illustrates a remaining V5-150 failure.
+
+![Episode 0, V5 failed](contribution/figures/fig_rollout_p6_v5_ep00_failure.png)
+![Episode 0, V5-150 succeeded](contribution/figures/fig_rollout_p6_v150_ep00_success.png)
+
 ## 5. Discussion
+
+P6 was the first prespecified replacement test to pass. The equal-update result supports a benefit from broader demonstration sampling. Training history differs between T15 and V5-150, and one training seed and one P6 evaluation seed limit generalisation. The T15 comparison with V5 remains inconclusive. Earlier decisions below describe each round at the time.
 
 **Does demonstration quality help?** Correcting the collection ranges and centres raised coverage from 4/9
 blue and 1/9 pink cells to 9/9 for both. In P4, V5 succeeded on 18/50 starts and V3 on 8/50.
@@ -535,7 +579,7 @@ Each scene fell within per-cup position coverage. Out-of-coverage success was N/
 
 Both succeeded in 17 scenes, only T10 in nine, only V5 in seven, and neither in 17.
 The paired difference of +4 percentage points lacked evidence of improvement (two-sided exact
-McNemar p = 0.804). We retained V5. T10 failed less often after alignment but missed three
+McNemar p = 0.804). We retained V5 at that stage. T10 failed less often after alignment but missed three
 more lifts. Ten of V5’s 14 failures after alignment lost alignment before descent.
 
 **Recovery demonstrations (P5-C).** We kept 40 V5 demonstrations and replaced ten with
@@ -552,7 +596,7 @@ earlier and closed nine steps earlier (median paired differences). Replaying ide
 training observations 60 steps before closure gave both policies a median absolute timing
 error of one step. These exploratory findings motivate checking horizontal alignment during
 closed-loop descent. One training seed and outcome-defined subsets limit causal claims.
-We retained V5.
+We retained V5 at that stage.
 
 **Closed-loop input replay (C7).** In 20 separate development pairs (seed 20261229),
 V5 and C1 lifted 17 and 13 times and succeeded 11 and 13 times, respectively. We replayed
@@ -578,11 +622,11 @@ the demonstrations from retraining variance, and it detects only large paired di
 
 ## 6. Work Distribution
 
-Pending team confirmation of each member’s name, responsibilities and percentage contribution (100% total).
+M144020014 developed demonstration controllers, collected data, trained ACT, ran paired evaluations and analysed failures. Pending team confirmation of each member’s name, responsibilities and percentage contribution (100% total).
 
 ## 7. Resources
 
-Pending public links for the datasets used, the best final checkpoint and the GitHub repository. Record the Hugging Face commit hash of every reported dataset and checkpoint.
+[Personal experiment archive](https://github.com/z631200/physical-ai26-course-project/tree/cup-stacking-v7-results/local_workspace) · [Team contribution](https://github.com/MegaChenTW/PHYAI-final/tree/b_M144020014/M144020014). Public dataset and checkpoint links await verification. Record the Hugging Face commit hash of every reported dataset and checkpoint.
 
 ---
 

@@ -1,0 +1,9 @@
+dataset,controller,method_category,collection_seed,attempts,saved,used_for_training,frames,coverage_blue_cells,coverage_pink_cells,role,source
+cup_a,course state machine (default ranges),state machine (course),202,50,40,0,23800,4/9,1/9,coverage baseline (iteration 0),report/report_draft.md Table 4
+cup_v3_wide,V3 (own state machine; eval-size ranges; offset centre),state machine (own),404,50,50,0,46457,8/9,7/9,coverage diagnosis (iteration 1),report/report_draft.md Table 4
+cup_v3_eval,V3 (corrected centres),state machine (own),505,50,50,50,46901,9/9,9/9,ACT V3,report/report_draft.md Table 4
+cup_v5_eval,V5 (simplified phases; constant-speed carry),state machine (own),505,50,50,50,44935,9/9,9/9,ACT V5 = baseline for all later rounds,report/report_draft.md Table 4
+cup_v78_c2_act,V7.8-C2 (S-curve + closed-loop carry feedback),state machine (own),505+707+808,80,57,50,47133,9/9,9/9,ACT V7.8-C2 (P4),report/report_draft.md Table 4
+cup_p5a_hybrid_r1,V5 with V7.8-C2 carry (Hybrid R1),state machine (own),505 (same starts as V5),50,50,50,48781,9/9,9/9,ACT Hybrid and Weighted Hybrid (P5-A; P5-W),experiment_records/p5/A3.md
+cup_p5c_ten,V5 + forward overshoot-and-return (C1),state machine (own),505 (starts 1/6/11/.../46),10,10,10,9583,—,—,10 recovery demos merged with 40 V5 demos = cup_p5c_recovery (45400 frames),experiment_records/p5/c3/README.md
+cup_v5_p6_add100,V5 (unchanged),state machine (own),1010,100,100,100,90323,—,—,merged with cup_v5_eval = cup_v5_p6_150 (150 eps; 135258 frames; 9/9 + 9/9; 64/81 cell pairs),experiment_records/p6/README.md

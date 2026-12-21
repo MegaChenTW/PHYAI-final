@@ -1,0 +1,679 @@
+{
+  "stage": "three",
+  "seed": 20261230,
+  "rounds": 50,
+  "store": {
+    "v5": "cup_v5_eval",
+    "t15": "cup_v5_eval",
+    "v150": "cup_v5_p6_150"
+  },
+  "models": {
+    "v5": {
+      "overall": {
+        "n": 50,
+        "successes": 25,
+        "wilson95": [
+          0.3664451431682858,
+          0.6335548568317142
+        ]
+      },
+      "classes": {
+        "aligned, failed": 10,
+        "not lifted": 14,
+        "success": 25,
+        "lifted, never aligned": 1
+      },
+      "events": {
+        "lift": 36,
+        "A": 35,
+        "D": 36,
+        "Z": 10,
+        "R": 12
+      },
+      "after_alignment": {
+        "n": 35,
+        "successes": 25,
+        "wilson95": [
+          0.5494506513681738,
+          0.836734637635653
+        ]
+      },
+      "after_lift": {
+        "n": 36,
+        "successes": 25,
+        "wilson95": [
+          0.5314372714948967,
+          0.8199554840517007
+        ]
+      },
+      "high_close": 3,
+      "high_close_lift": 0,
+      "approach": {
+        "h200": {
+          "n": 50,
+          "median": 15.82
+        },
+        "close_z": {
+          "n": 50,
+          "median": 67.35
+        },
+        "close_xy": {
+          "n": 50,
+          "median": 7.8725000000000005
+        },
+        "close_step": {
+          "n": 50,
+          "median": 414.5
+        }
+      },
+      "descent_failures": {
+        "3": {
+          "misaligned during descent": 5,
+          "misaligned before D": 5
+        },
+        "5": {
+          "misaligned during descent": 5,
+          "misaligned before D": 5
+        },
+        "7": {
+          "misaligned during descent": 3,
+          "misaligned before D": 7
+        }
+      },
+      "breakdown": {
+        "in_distribution": {
+          "True": {
+            "n": 50,
+            "successes": 25,
+            "wilson95": [
+              0.3664451431682858,
+              0.6335548568317142
+            ]
+          },
+          "False": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        },
+        "pair_seen_own": {
+          "True": {
+            "n": 22,
+            "successes": 12,
+            "wilson95": [
+              0.34659795320734943,
+              0.7307970581918667
+            ]
+          },
+          "False": {
+            "n": 28,
+            "successes": 13,
+            "wilson95": [
+              0.2953156998279538,
+              0.6418731076553209
+            ]
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        }
+      },
+      "pair_strata": {
+        "original 50": {
+          "n": 22,
+          "successes": 12,
+          "wilson95": [
+            0.34659795320734943,
+            0.7307970581918667
+          ]
+        },
+        "new 100 only": {
+          "n": 15,
+          "successes": 7,
+          "wilson95": [
+            0.2480953536573739,
+            0.698830199745016
+          ]
+        },
+        "neither": {
+          "n": 13,
+          "successes": 6,
+          "wilson95": [
+            0.23206067809538308,
+            0.7085620428549398
+          ]
+        },
+        "null": {
+          "n": 0,
+          "successes": 0,
+          "wilson95": null
+        }
+      },
+      "frames": 512,
+      "official": "20261221-182658",
+      "official_path": "physical-ai26-course-project/outputs/rollout/20261221-182658.jsonl",
+      "official_sha256": "8e0d22fed3d567b2bc0e098fe63a9a4ef188a477ad71cc7e12ba08fdef61adb5",
+      "step": "056170",
+      "coverage": {
+        "compare_in_distribution": {
+          "runs": 50,
+          "successes": 25
+        },
+        "inside": {
+          "n": 50,
+          "successes": 25,
+          "wilson95": [
+            0.3664451431682858,
+            0.6335548568317142
+          ]
+        },
+        "outside": "N/A (0 runs outside coverage)"
+      },
+      "store": "stores/cup_v5_eval"
+    },
+    "t15": {
+      "overall": {
+        "n": 50,
+        "successes": 34,
+        "wilson95": [
+          0.5418970269185593,
+          0.7924178373934315
+        ]
+      },
+      "classes": {
+        "success": 34,
+        "not lifted": 10,
+        "aligned, failed": 6
+      },
+      "events": {
+        "lift": 40,
+        "A": 40,
+        "D": 38,
+        "Z": 8,
+        "R": 10
+      },
+      "after_alignment": {
+        "n": 40,
+        "successes": 34,
+        "wilson95": [
+          0.709276756335103,
+          0.9293881228267964
+        ]
+      },
+      "after_lift": {
+        "n": 40,
+        "successes": 34,
+        "wilson95": [
+          0.709276756335103,
+          0.9293881228267964
+        ]
+      },
+      "high_close": 1,
+      "high_close_lift": 0,
+      "approach": {
+        "h200": {
+          "n": 50,
+          "median": 12.4525
+        },
+        "close_z": {
+          "n": 50,
+          "median": 68.55
+        },
+        "close_xy": {
+          "n": 50,
+          "median": 5.614
+        },
+        "close_step": {
+          "n": 50,
+          "median": 394.0
+        }
+      },
+      "descent_failures": {
+        "3": {
+          "D unknown": 1,
+          "misaligned before D": 4,
+          "misaligned during descent": 1
+        },
+        "5": {
+          "D unknown": 2,
+          "misaligned before D": 3,
+          "misaligned during descent": 1
+        },
+        "7": {
+          "D unknown": 2,
+          "misaligned before D": 4
+        }
+      },
+      "breakdown": {
+        "in_distribution": {
+          "True": {
+            "n": 50,
+            "successes": 34,
+            "wilson95": [
+              0.5418970269185593,
+              0.7924178373934315
+            ]
+          },
+          "False": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        },
+        "pair_seen_own": {
+          "True": {
+            "n": 22,
+            "successes": 14,
+            "wilson95": [
+              0.42951708090131013,
+              0.8026679532963387
+            ]
+          },
+          "False": {
+            "n": 28,
+            "successes": 20,
+            "wilson95": [
+              0.5294071156670429,
+              0.847460039433309
+            ]
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        }
+      },
+      "pair_strata": {
+        "original 50": {
+          "n": 22,
+          "successes": 14,
+          "wilson95": [
+            0.42951708090131013,
+            0.8026679532963387
+          ]
+        },
+        "new 100 only": {
+          "n": 15,
+          "successes": 11,
+          "wilson95": [
+            0.48049565944019434,
+            0.8910254667430761
+          ]
+        },
+        "neither": {
+          "n": 13,
+          "successes": 9,
+          "wilson95": [
+            0.42369343180549046,
+            0.8731929634428949
+          ]
+        },
+        "null": {
+          "n": 0,
+          "successes": 0,
+          "wilson95": null
+        }
+      },
+      "frames": 477,
+      "official": "20261221-182811",
+      "official_path": "physical-ai26-course-project/outputs/rollout/20261221-182811.jsonl",
+      "official_sha256": "bc99a6112dcbc9050ab151be4b836f63cf3a1c751274ed20c64d78ea9bfc6878",
+      "step": "168510",
+      "coverage": {
+        "compare_in_distribution": {
+          "runs": 50,
+          "successes": 34
+        },
+        "inside": {
+          "n": 50,
+          "successes": 34,
+          "wilson95": [
+            0.5418970269185593,
+            0.7924178373934315
+          ]
+        },
+        "outside": "N/A (0 runs outside coverage)"
+      },
+      "store": "stores/cup_v5_eval"
+    },
+    "v150": {
+      "overall": {
+        "n": 50,
+        "successes": 45,
+        "wilson95": [
+          0.7863976856252035,
+          0.9565242350681096
+        ]
+      },
+      "classes": {
+        "success": 45,
+        "aligned, failed": 1,
+        "not lifted": 4
+      },
+      "events": {
+        "lift": 46,
+        "A": 46,
+        "D": 46,
+        "Z": 3,
+        "R": 3
+      },
+      "after_alignment": {
+        "n": 46,
+        "successes": 45,
+        "wilson95": [
+          0.8866470547848865,
+          0.9961521457419497
+        ]
+      },
+      "after_lift": {
+        "n": 46,
+        "successes": 45,
+        "wilson95": [
+          0.8866470547848865,
+          0.9961521457419497
+        ]
+      },
+      "high_close": 0,
+      "high_close_lift": 0,
+      "approach": {
+        "h200": {
+          "n": 50,
+          "median": 6.756500000000001
+        },
+        "close_z": {
+          "n": 50,
+          "median": 67.25
+        },
+        "close_xy": {
+          "n": 50,
+          "median": 6.2915
+        },
+        "close_step": {
+          "n": 50,
+          "median": 382.5
+        }
+      },
+      "descent_failures": {
+        "3": {
+          "misaligned during descent": 1
+        },
+        "5": {
+          "misaligned during descent": 1
+        },
+        "7": {
+          "misaligned during descent": 1
+        }
+      },
+      "breakdown": {
+        "in_distribution": {
+          "True": {
+            "n": 50,
+            "successes": 45,
+            "wilson95": [
+              0.7863976856252035,
+              0.9565242350681096
+            ]
+          },
+          "False": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        },
+        "pair_seen_own": {
+          "True": {
+            "n": 22,
+            "successes": 20,
+            "wilson95": [
+              0.7218505315839419,
+              0.9747045710090048
+            ]
+          },
+          "False": {
+            "n": 28,
+            "successes": 25,
+            "wilson95": [
+              0.7280414845132785,
+              0.9628816331707
+            ]
+          },
+          "None": {
+            "n": 0,
+            "successes": 0,
+            "wilson95": null
+          }
+        }
+      },
+      "pair_strata": {
+        "original 50": {
+          "n": 22,
+          "successes": 20,
+          "wilson95": [
+            0.7218505315839419,
+            0.9747045710090048
+          ]
+        },
+        "new 100 only": {
+          "n": 15,
+          "successes": 13,
+          "wilson95": [
+            0.6211801716767764,
+            0.9626387408969346
+          ]
+        },
+        "neither": {
+          "n": 13,
+          "successes": 12,
+          "wilson95": [
+            0.6668604907890041,
+            0.9862895787574433
+          ]
+        },
+        "null": {
+          "n": 0,
+          "successes": 0,
+          "wilson95": null
+        }
+      },
+      "frames": 430,
+      "official": "20261221-204802",
+      "official_path": "physical-ai26-course-project/outputs/rollout/20261221-204802.jsonl",
+      "official_sha256": "4ab2dc1b4b8da334b019c6fb5be1b90dccb18c57d600d3687337ea6126feea76",
+      "step": "168510",
+      "coverage": {
+        "compare_in_distribution": {
+          "runs": 50,
+          "successes": 45
+        },
+        "inside": {
+          "n": 50,
+          "successes": 45,
+          "wilson95": [
+            0.7863976856252035,
+            0.9565242350681096
+          ]
+        },
+        "outside": "N/A (0 runs outside coverage)"
+      },
+      "store": "stores/cup_v5_p6_150"
+    }
+  },
+  "comparisons": {
+    "v150_vs_v5": {
+      "role": "P6 primary comparison (150 vs 50 demonstrations, 168510 vs 56170 updates); supports replacing V5 only if the difference is positive and p < 0.05",
+      "success": {
+        "matched": 50,
+        "both": 23,
+        "only_v150": 22,
+        "only_v5": 2,
+        "neither": 3,
+        "difference": 0.4,
+        "mcnemar_two_sided": 3.5881996154785156e-05,
+        "verdict": "supports v150 better"
+      },
+      "lift": {
+        "matched": 50,
+        "both": 35,
+        "only_v150": 11,
+        "only_v5": 1,
+        "neither": 3,
+        "difference": 0.2,
+        "mcnemar_two_sided": 0.00634765625,
+        "verdict": "supports v150 better"
+      },
+      "both_lifted_success": {
+        "matched": 35,
+        "both": 23,
+        "only_v150": 11,
+        "only_v5": 1,
+        "neither": 0,
+        "difference": 0.2857142857142857,
+        "mcnemar_two_sided": 0.00634765625,
+        "verdict": "supports v150 better"
+      },
+      "by_pair_stratum": {
+        "original 50": {
+          "matched": 22,
+          "both": 11,
+          "only_v150": 9,
+          "only_v5": 1,
+          "neither": 1,
+          "difference": 0.36363636363636365,
+          "mcnemar_two_sided": 0.021484375,
+          "verdict": "supports v150 better"
+        },
+        "new 100 only": {
+          "matched": 15,
+          "both": 6,
+          "only_v150": 7,
+          "only_v5": 1,
+          "neither": 1,
+          "difference": 0.4,
+          "mcnemar_two_sided": 0.0703125,
+          "verdict": "insufficient evidence"
+        },
+        "neither": {
+          "matched": 13,
+          "both": 6,
+          "only_v150": 6,
+          "only_v5": 0,
+          "neither": 1,
+          "difference": 0.46153846153846156,
+          "mcnemar_two_sided": 0.03125,
+          "verdict": "supports v150 better"
+        },
+        "None": {
+          "matched": 0,
+          "both": 0,
+          "only_v150": 0,
+          "only_v5": 0,
+          "neither": 0,
+          "difference": null,
+          "mcnemar_two_sided": null,
+          "verdict": "no matched episodes"
+        }
+      }
+    },
+    "v150_vs_t15": {
+      "role": "P6 exploratory comparison (150 vs 50 demonstrations, same 168510 updates)",
+      "success": {
+        "matched": 50,
+        "both": 29,
+        "only_v150": 16,
+        "only_t15": 5,
+        "neither": 0,
+        "difference": 0.22,
+        "mcnemar_two_sided": 0.02660369873046875,
+        "verdict": "supports v150 better"
+      },
+      "lift": {
+        "matched": 50,
+        "both": 36,
+        "only_v150": 10,
+        "only_t15": 4,
+        "neither": 0,
+        "difference": 0.12,
+        "mcnemar_two_sided": 0.1795654296875,
+        "verdict": "insufficient evidence"
+      },
+      "both_lifted_success": {
+        "matched": 36,
+        "both": 29,
+        "only_v150": 6,
+        "only_t15": 1,
+        "neither": 0,
+        "difference": 0.1388888888888889,
+        "mcnemar_two_sided": 0.125,
+        "verdict": "insufficient evidence"
+      }
+    },
+    "t15_vs_v5": {
+      "role": "P6 exploratory comparison (same 50 demonstrations, 3x the updates)",
+      "success": {
+        "matched": 50,
+        "both": 19,
+        "only_t15": 15,
+        "only_v5": 6,
+        "neither": 10,
+        "difference": 0.18,
+        "mcnemar_two_sided": 0.0783538818359375,
+        "verdict": "insufficient evidence"
+      },
+      "lift": {
+        "matched": 50,
+        "both": 33,
+        "only_t15": 7,
+        "only_v5": 3,
+        "neither": 7,
+        "difference": 0.08,
+        "mcnemar_two_sided": 0.34375,
+        "verdict": "insufficient evidence"
+      },
+      "both_lifted_success": {
+        "matched": 33,
+        "both": 19,
+        "only_t15": 8,
+        "only_v5": 4,
+        "neither": 2,
+        "difference": 0.12121212121212122,
+        "mcnemar_two_sided": 0.3876953125,
+        "verdict": "insufficient evidence"
+      }
+    }
+  },
+  "training_pairs": {
+    "original_50": 34,
+    "all_150": 64
+  },
+  "scenes_identical": {
+    "models": [
+      "v5",
+      "t15",
+      "v150"
+    ],
+    "episodes": 50,
+    "fields": [
+      "factors (cup start poses, lighting)",
+      "instruction"
+    ]
+  },
+  "development_overlap": 0
+}

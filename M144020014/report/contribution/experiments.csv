@@ -1,0 +1,11 @@
+id,stage,question,eval_seed,n_pairs,baseline,baseline_success,baseline_wilson95,candidate,candidate_success,candidate_wilson95,both_success,candidate_only,baseline_only,neither,diff_pp,mcnemar_p,decision,source
+P4,formal,Do zero-overshoot demonstrations (V7.8-C2) beat V5?,20261217,50,V5 056170,18,24.1–49.9%,V7.8-C2 056170,17,22.4–47.8%,6,11,12,21,-2,1.000,Keep V5,report/report_draft.md Table 8b; experiment_records/p4/
+P4-ref,formal,Reference: V5 vs V3 (different trajectories and budgets),20261217,50,V3 058630,8,8.3–28.5%,V5 056170,18,24.1–49.9%,,12,2,,20,0.013,V5 becomes baseline,report/report_draft.md §4.4
+P1-B,development,Is checkpoint 044936 better than the final 056170?,20261219,30,V5 056170,12,24.6–57.7%,V5 044936,8,14.2–44.4%,5,3,7,15,-13,0.344,Keep final 056170,report/report_draft.md Table 7b
+P5-A,formal,Does the V7.8-C2 carry inside V5 (Hybrid R1) help?,20261221,50,V5 056170,20,27.6–53.8%,Hybrid R1 056170,14,17.5–41.7%,7,7,13,23,-12,0.263,Keep V5,experiment_records/p5/A6.md
+P5-W,formal,Does reweighting grasp-phase samples fix Hybrid's grasp loss?,20261224,50,Hybrid R1 056170,14,17.5–41.7%,Weighted Hybrid 056170,12,14.3–37.4%,5,7,9,29,-4,0.804,Close branch,experiment_records/p5/weighted/RESULTS.md
+P5-T,formal,"Does training longer (T10, ~10 passes) help?",20261226,50,V5 056170,24,34.8–61.5%,T10 112340,26,38.5–65.2%,17,9,7,17,4,0.804,Keep V5,experiment_records/p5/continuation/RESULTS.md
+C5,formal,Do forward-recovery demonstrations (C1) help?,20261223,50,V5 056170,21,29.4–55.8%,C1 056170,20,27.6–53.8%,14,6,7,23,-2,1.000,Keep V5,experiment_records/p5/c5/README.md
+P6-T15,formal,"Exploratory: same 50 demos, ~3x updates (T15)",20261230,50,V5 056170,25,36.6–63.4%,T15 168510,34,54.2–79.2%,19,15,6,10,18,0.078,Exploratory; p>0.05,experiment_records/p6/eval/README.md
+P6-main,formal,Primary: 150 demos (V5-150) vs V5,20261230,50,V5 056170,25,36.6–63.4%,V5-150 168510,45,78.6–95.7%,23,22,2,3,40,3.6e-05,Replace V5 with V5-150,experiment_records/p6/eval-v150/README.md
+P6-V150-T15,formal,Exploratory: 150 vs 50 demos at equal updates (V5-150 vs T15),20261230,50,T15 168510,34,54.2–79.2%,V5-150 168510,45,78.6–95.7%,29,16,5,0,22,0.027,Exploratory; supports data quantity,experiment_records/p6/eval-v150/README.md

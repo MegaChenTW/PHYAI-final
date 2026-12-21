@@ -1,6 +1,15 @@
 # Sources of the numbers in report_draft.md
 
-All paths are relative to the workspace root (`~/桌面/phyai_team`). Every figure can be rebuilt offline (no simulator,
+## P6 evidence for sections 2.5, 3.3 and 4.8
+
+- [Collection and merge checks](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p6/README.md) and [source batches](contribution/datasets.csv). Count each save once.
+- [Training plan](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/P6_PLAN.md), [training log](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/glows-results/p6/cup_v5_p6_150-train.log) and [checkpoint manifest](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/glows-results/p6/cup_v5_p6_150-candidate.sha256). The selected step was 168,510. The run ended at 169,075.
+- [Evaluation protocol](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/P6_EVAL_PLAN.md), [paired results](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p6/eval-v150/README.md), [summary](../records/p6/summary.json) and [150 episode records](../records/p6/episodes.csv). The initial two-policy evaluation is included once in the three-policy table.
+- In the restored workspace run `physical-ai26-course-project/.venv/bin/python offline-checks/p6_eval_check.py three --verify`. See the [figure and table guide](contribution/README.md). Six formal seeds cover 15 policy runs of 50 episodes each. P1-B is a separate development check.
+
+## Earlier experiments
+
+All paths are relative to the workspace root (personal archive). Every figure can be rebuilt offline (no simulator,
 no GPU) with `physical-ai26-course-project/.venv/bin/python experiment_records/<script>`.
 
 | Report item | Source | Rebuild |
@@ -68,7 +77,7 @@ Notes
   `glows-results/p3/cup_v78_c2_act-train.log`. The four local runs in `training_runs.csv` exclude E55.
 - P5-A pilot in §5 uses [E59](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p5/A2.md) and [E60](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p5/A2R.md). Both use the same ten development starts. The E60 temporary dataset is no longer present. The audit JSON and diagnostics remain. P5 ACT results (E63) are in [A5](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p5/A5.md) and [A6](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/p5/A6.md); seed 20261221 differs from P4, so Table 8c is kept separate from Table 8b. The grasp numbers in §5 come from the first `close` event in each `diag.jsonl` attempt; the lift McNemar (p = 0.013) and seen/unseen splits are post hoc.
 - Table 4 uses 40 + 50 + 50 + 50 + 57 saves, with 7 surplus excluded only from the selected count. The merged dataset is counted once. The last row reports frames for its 50 selected episodes.
-- [Assignment checklist](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/report/REQUIREMENTS.md) and [P5 protocol](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/P5_RUNBOOK.md) track remaining work. The [public dataset audit](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/hf_20261220/README.md) informs experiment design only. Its revisions do not substitute for the team's resource links.
+- [Assignment checklist](REQUIREMENTS.md) and [P5 protocol](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/P5_RUNBOOK.md) track remaining work. The [public dataset audit](https://github.com/z631200/physical-ai26-course-project/blob/cup-stacking-v7-results/local_workspace/experiment_records/hf_20261220/README.md) informs experiment design only. Its revisions do not substitute for the team's resource links.
 
 ## P5-C recovery and grasp analysis
 
