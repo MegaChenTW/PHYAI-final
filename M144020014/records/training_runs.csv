@@ -1,0 +1,8 @@
+run,dataset,policy,train_seed,batch_size,steps,chunk_size,n_action_steps,lr,kl_weight,use_vae,image_aug,inputs,first_logged_loss,final_epoch,final_logged_loss,checkpoints,train_log
+cup_smoke,local/cup_auto_01,act,123,4,100,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,48.984,0.67,5.079,000100,smoke-train.log
+cup_v3_pilot,local/cup_v3_pilot,act,123,4,5000,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,12.397,1.07,0.505,001000 002000 003000 004000 005000,cup_v3_pilot-train.log
+cup_v3_eval,local/cup_v3_eval,act,123,4,58630,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,5.575,4.99,0.046,011726 023452 035178 046904 058630,cup_v3_eval-train.log
+cup_v5_eval,local/cup_v5_eval,act,123,4,56170,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,5.511,4.98,0.043,011234 022468 033702 044936 056170,cup_v5_eval-train.log
+cup_p5a_hybrid_r1,local/cup_p5a_hybrid_r1,act,123,4,56170,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,5.539,4.59,0.046,011234 022468 033702 044936 056170,glows-results/p5a/cup_p5a_hybrid_r1-train.log
+cup_p5w_r1,local/cup_p5a_hybrid_r1,act,123,4,56170,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,5.482,4.59,0.044,011234 022468 033702 044936 056170,glows-results/p5w/cup_p5w_r1-train.log
+cup_p5t_r1,local/cup_v5_eval,act,123,4,224680,100,100,1e-05,10.0,True,False,observation.state+observation.images.wrist+observation.images.front,0.041,19.98,0.022,112340 168510 224680,glows-results/p5t/cup_p5t_r1-train.log
